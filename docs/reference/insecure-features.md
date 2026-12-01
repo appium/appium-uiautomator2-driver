@@ -28,7 +28,9 @@ Enables broadcasting the device screen over MJPEG using the [`mobile: startScree
 execute method.
 
 !!! warning "Deprecated"
-    The GStreamer-based screen streaming methods are deprecated and will be removed in a future version.
+    This feature is deprecated and will be removed in a future version, together with the GStreamer-based
+    [`mobile: startScreenStreaming`](./execute-methods.md#mobile-startscreenstreaming) and
+    [`mobile: stopScreenStreaming`](./execute-methods.md#mobile-stopscreenstreaming) methods that it guards.
     Use [`mobile: startMediaStream`](./execute-methods.md#mobile-startmediastream) instead, which
     does not require this feature.
 

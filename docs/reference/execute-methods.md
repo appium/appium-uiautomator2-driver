@@ -555,6 +555,11 @@ and cropping it to the visible viewport (returned by [`mobile: viewportRect`](#m
 
 ### `mobile: startScreenStreaming`
 
+!!! warning "Deprecated"
+    This method is deprecated and will be removed in a future version, because it requires GStreamer
+    on the host. Use [`mobile: startMediaStream`](#mobile-startmediastream) instead, which is based
+    on MediaProjection and does not need any host dependencies.
+
 Starts an MJPEG server for broadcasting the screen of the device under test. The [`adb_screen_streaming`](./insecure-features.md#adb_screen_streaming)
 insecure feature must be enabled, and the host machine must have [GStreamer](https://gstreamer.freedesktop.org/)
 installed and available on `PATH`, along with the `gst-plugins-base`, `gst-plugins-good`,
@@ -587,6 +592,10 @@ To stream the screen without any host dependencies, see [`mobile: startMediaStre
 `null`
 
 ### `mobile: stopScreenStreaming`
+
+!!! warning "Deprecated"
+    This method is deprecated and will be removed in a future version. Use
+    [`mobile: stopMediaStream`](#mobile-stopmediastream) instead.
 
 Stops the MJPEG screen broadcasting server previously started using [`mobile: startScreenStreaming`](#mobile-startscreenstreaming).
 The method will return immediately if no streaming server is running.

@@ -27,6 +27,11 @@ Available since driver version 6.7.0.
 Enables broadcasting the device screen over MJPEG using the [`mobile: startScreenStreaming`](./execute-methods.md#mobile-startscreenstreaming)
 execute method.
 
+!!! warning "Deprecated"
+    The GStreamer-based screen streaming methods are deprecated and will be removed in a future version.
+    Use [`mobile: startMediaStream`](./execute-methods.md#mobile-startmediastream) instead, which
+    does not require this feature.
+
 ## `adb_shell`
 
 Enables shell-related functionality for the underlying `adb` instance. Can be used in execute

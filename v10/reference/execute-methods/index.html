@@ -10750,6 +10750,12 @@ and cropping it to the visible viewport (returned by <a href="#mobile-viewportre
 <h4 id="response_20">Response<a class="headerlink" href="#response_20" title="Permanent link">&para;</a></h4>
 <p><code>string</code> - a base64-encoded PNG image of the current viewport</p>
 <h3 id="mobile-startscreenstreaming"><code>mobile: startScreenStreaming</code><a class="headerlink" href="#mobile-startscreenstreaming" title="Permanent link">&para;</a></h3>
+<div class="admonition warning">
+<p class="admonition-title">Deprecated</p>
+<p>This method is deprecated and will be removed in a future version, because it requires GStreamer
+on the host. Use <a href="#mobile-startmediastream"><code>mobile: startMediaStream</code></a> instead, which is based
+on MediaProjection and does not need any host dependencies.</p>
+</div>
 <p>Starts an MJPEG server for broadcasting the screen of the device under test. The <a href="../insecure-features/#adb_screen_streaming"><code>adb_screen_streaming</code></a>
 insecure feature must be enabled, and the host machine must have <a href="https://gstreamer.freedesktop.org/">GStreamer</a>
 installed and available on <code>PATH</code>, along with the <code>gst-plugins-base</code>, <code>gst-plugins-good</code>,
@@ -10824,6 +10830,11 @@ To stream the screen without any host dependencies, see <a href="#mobile-startme
 <h4 id="response_21">Response<a class="headerlink" href="#response_21" title="Permanent link">&para;</a></h4>
 <p><code>null</code></p>
 <h3 id="mobile-stopscreenstreaming"><code>mobile: stopScreenStreaming</code><a class="headerlink" href="#mobile-stopscreenstreaming" title="Permanent link">&para;</a></h3>
+<div class="admonition warning">
+<p class="admonition-title">Deprecated</p>
+<p>This method is deprecated and will be removed in a future version. Use
+<a href="#mobile-stopmediastream"><code>mobile: stopMediaStream</code></a> instead.</p>
+</div>
 <p>Stops the MJPEG screen broadcasting server previously started using <a href="#mobile-startscreenstreaming"><code>mobile: startScreenStreaming</code></a>.
 The method will return immediately if no streaming server is running.</p>
 <p>For the built-in device MJPEG stream (no GStreamer), see the <a href="../../guides/mjpeg/">MJPEG guide</a>.</p>
@@ -13854,7 +13865,7 @@ should look like within the accessibility representation.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="November 24, 2026 18:45:46 UTC"><span class="timeago" datetime="2026-11-24T18:45:46+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="November 24, 2026 18:45:46 UTC">2026-11-24</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 2, 2026 07:20:57 UTC"><span class="timeago" datetime="2026-12-02T07:20:57+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 2, 2026 07:20:57 UTC">2026-12-02</span>
   </span>
 
     

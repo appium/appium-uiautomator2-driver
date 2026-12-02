@@ -1,3 +1,9 @@
+## [10.4.2](https://github.com/appium/appium-uiautomator2-driver/compare/v10.4.1...v10.4.2) (2026-12-02)
+
+### Miscellaneous Chores
+
+* bump appium-android-driver to ^16.1.9 and deprecate screen streaming docs ([#1098](https://github.com/appium/appium-uiautomator2-driver/issues/1098)) ([a5f5dc2](https://github.com/appium/appium-uiautomator2-driver/commit/a5f5dc2db9f103553c086310d4c860bff6422e15))
+
 ## [10.4.1](https://github.com/appium/appium-uiautomator2-driver/compare/v10.4.0...v10.4.1) (2026-11-27)
 
 ### Miscellaneous Chores

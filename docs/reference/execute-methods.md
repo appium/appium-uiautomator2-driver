@@ -1470,6 +1470,27 @@ guide for more details.
 
 `null`
 
+### `mobile: shake`
+
+Shakes the device under test. Only supported on emulators, because Android has no API to inject
+motion on real devices. The XCUITest driver's `mobile: shake` is likewise simulator-only.
+
+The emulated accelerometer swings by 25 m/s² to alternating sides along the device x axis (the y
+axis in landscape), twenty times for 150 ms each, and then returns to the value it had before the
+call. The device reports about 2.7 g during the shake, which common shake detectors (for example
+[Seismic](https://github.com/square/seismic) or React Native's developer menu) recognise. Like a
+real shake of that length, it may be reported to the app more than once. The screen orientation
+does not change.
+
+The call returns when the shake is over: after about 3 seconds, or about 14 seconds on Android 11
+(API level 30) emulator images. Those images get sensor values only every 800 ms, so there the
+accelerometer swings sixteen times for 900 ms each. Make sure the HTTP read timeout of your client
+is longer than that.
+
+#### Response
+
+`null`
+
 ### `mobile: fingerprint`
 
 Emulates authentication using a virtual fingerprint with the specified ID. Only supported on

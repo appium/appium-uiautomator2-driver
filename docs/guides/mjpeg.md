@@ -116,12 +116,18 @@ For long-running or parallel streaming, start with moderate defaults (for exampl
 
 The driver also supports [`mobile: startScreenStreaming`](../reference/execute-methods.md#mobile-startscreenstreaming)
 and [`mobile: stopScreenStreaming`](../reference/execute-methods.md#mobile-stopscreenstreaming).
-These are **different** from the built-in device MJPEG server:
+
+!!! warning "Deprecated"
+    These methods are deprecated and will be removed in a future version. Use
+    [`mobile: startMediaStream`](../reference/execute-methods.md#mobile-startmediastream) instead
+    (see [Streaming over BiDi](#streaming-over-bidi)).
+
+They are **different** from the built-in device MJPEG server:
 
 - They start or stop a **host-side** MJPEG server that uses **GStreamer** (and optionally ADB) to capture and broadcast the device screen. They require the `adb_screen_streaming` feature and GStreamer with `gst-plugins-base`, `gst-plugins-good`, and `gst-plugins-bad` on the **host**.
 - The **device MJPEG server** described in this guide runs entirely on the device, is built into the UiAutomator2 server, and does not require GStreamer.
 
-Use the device MJPEG server (with `appium:mjpegServerPort` and optionally `appium:mjpegScreenshotUrl`) when you only need a simple TCP MJPEG stream from the device. Use `mobile: startScreenStreaming` when you need the host-based GStreamer pipeline (e.g. for specific encoding or network options).
+Use the device MJPEG server (with `appium:mjpegServerPort` and optionally `appium:mjpegScreenshotUrl`) when you only need a simple TCP MJPEG stream from the device. Use `mobile: startMediaStream` when you need to receive the screen on the client as JPEG frames or H.264/HEVC video.
 
 ## Streaming over BiDi
 
@@ -133,7 +139,7 @@ See the [Media Streaming over BiDi guide](media-stream.md) for details and an ex
 
 - For **device-side MJPEG streaming** itself, no extra tools are required beyond a compatible Android device and the UiAutomator2 server; the broadcaster runs entirely on the device.
 - For **tools that consume the stream** (for example, screen recording on the host), you must ensure whatever tool you use (such as `ffmpeg` or a custom recorder) understands MJPEG over HTTP and can connect to the forwarded MJPEG URL.
-- For **`mobile: startScreenStreaming` / `stopScreenStreaming`**, which are host-side and GStreamer-based, you must have GStreamer with `gst-plugins-base`, `gst-plugins-good`, and `gst-plugins-bad` installed and available on the host `PATH`.
+- For the deprecated **`mobile: startScreenStreaming` / `stopScreenStreaming`**, which are host-side and GStreamer-based, you must have GStreamer with `gst-plugins-base`, `gst-plugins-good`, and `gst-plugins-bad` installed and available on the host `PATH`.
 
 ## Summary
 
@@ -143,4 +149,4 @@ See the [Media Streaming over BiDi guide](media-stream.md) for details and an ex
 | Screenshot from the MJPEG stream | Also set `appium:mjpegScreenshotUrl` to the stream URL. |
 | Tune framerate, size, or quality on the device | Use Settings API: `mjpegServerFramerate`, `mjpegScalingFactor`, `mjpegServerScreenshotQuality`, `mjpegBilinearFiltering`. |
 | Stream the screen to the client over BiDi, as JPEG or H.264/HEVC video with audio | Use [`mobile: startMediaStream`](../reference/execute-methods.md#mobile-startmediastream), see the [Media Streaming guide](media-stream.md). |
-| Host-side GStreamer-based streaming | Use `mobile: startScreenStreaming` / `mobile: stopScreenStreaming`. |
+| Host-side GStreamer-based streaming (deprecated) | Use [`mobile: startMediaStream`](../reference/execute-methods.md#mobile-startmediastream) instead of `mobile: startScreenStreaming` / `mobile: stopScreenStreaming`. |

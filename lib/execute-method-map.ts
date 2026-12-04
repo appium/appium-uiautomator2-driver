@@ -198,6 +198,13 @@ export const executeMethodMap = {
     command: 'mobileResetAccessibilityCache',
   },
 
+  'mobile: shake': {
+    command: 'mobileShake',
+    params: {
+      optional: ['durationMs'],
+    },
+  },
+
   'mobile: listWindows': {
     command: 'mobileListWindows',
     params: {

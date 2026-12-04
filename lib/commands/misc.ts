@@ -1,4 +1,6 @@
 import type {Orientation, Rotation, StringRecord} from '@appium/types';
+import {errors} from 'appium/driver.js';
+import {util} from 'appium/support.js';
 
 import type {AndroidUiautomator2Driver} from '../driver.js';
 
@@ -16,6 +18,7 @@ declare module '../driver.js' {
     mobileResetAccessibilityCache(
       ...args: Parameters<typeof mobileResetAccessibilityCache>
     ): ReturnType<typeof mobileResetAccessibilityCache>;
+    mobileShake(...args: Parameters<typeof mobileShake>): ReturnType<typeof mobileShake>;
   }
 }
 
@@ -106,4 +109,22 @@ export async function mobileGetDeclaredOrientation(this: AndroidUiautomator2Driv
  */
 export async function mobileResetAccessibilityCache(this: AndroidUiautomator2Driver): Promise<void> {
   await this.uiautomator2.jwproxy.command('/appium/reset_ax_cache', 'POST', {});
+}
+
+/**
+ * Shakes the emulator by swinging its accelerometer through the emulator console.
+ * Real devices are not supported.
+ * @param durationMs - How long the shake lasts, in milliseconds.
+ * 3000 by default (14400 on API level 30, whose images get sensor values only every 800 ms).
+ * @throws {errors.UnsupportedOperationError} If the device is not an emulator.
+ * @throws {errors.InvalidArgumentError} If durationMs is not a positive integer.
+ */
+export async function mobileShake(this: AndroidUiautomator2Driver, durationMs?: number): Promise<void> {
+  if (!this.isEmulator()) {
+    throw new errors.UnsupportedOperationError('mobile: shake is only available for emulators');
+  }
+  if (util.hasValue(durationMs) && !(Number.isInteger(durationMs) && durationMs > 0)) {
+    throw new errors.InvalidArgumentError(`'durationMs' must be a positive integer, got '${durationMs}'`);
+  }
+  await this.adb.shake(util.hasValue(durationMs) ? {durationMs} : {});
 }

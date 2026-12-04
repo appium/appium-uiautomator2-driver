@@ -1475,17 +1475,24 @@ guide for more details.
 Shakes the device under test. Only supported on emulators, because Android has no API to inject
 motion on real devices. The XCUITest driver's `mobile: shake` is likewise simulator-only.
 
-The emulated accelerometer swings by 25 m/s² to alternating sides along the device x axis (the y
-axis in landscape), twenty times for 150 ms each, and then returns to the value it had before the
-call. The device reports about 2.7 g during the shake, which common shake detectors (for example
-[Seismic](https://github.com/square/seismic) or React Native's developer menu) recognise. Like a
-real shake of that length, it may be reported to the app more than once. The screen orientation
-does not change.
+The emulated accelerometer swings by 33 m/s² to alternating sides along the device x axis (the y
+axis in landscape), holding each swing for 150 ms, and then returns to the value it had before the
+call. The device reports about 3.5 g during the shake, which common shake detectors (for example
+[Seismic](https://github.com/square/seismic), React Native's developer menu, or listeners with a
+g-force threshold of up to 3.5 g) recognise. Apps that listen to the linear acceleration sensor see
+the same swings, because Android derives that sensor from the accelerometer. The uncalibrated
+accelerometer of API level 33 and later images does not move. Like a real shake, it may be reported to the app more than once. The
+screen orientation does not change.
 
-The call returns when the shake is over: after about 3 seconds, or about 14 seconds on Android 11
-(API level 30) emulator images. Those images get sensor values only every 800 ms, so there the
-accelerometer swings sixteen times for 900 ms each. Make sure the HTTP read timeout of your client
-is longer than that.
+The call returns when the shake is over. Android 11 (API level 30) emulator images get sensor
+values only every 800 ms, so there each swing lasts 900 ms. Make sure the HTTP read timeout of your
+client is longer than the shake.
+
+#### Parameters
+
+|<div style="width:6em">Name</div>|Type|Description|
+|--|--|--|
+|`durationMs?`|`integer`|How long the shake lasts, in milliseconds. It is rounded to a whole number of swings. `3000` by default (`14400` on API level 30). React Native's developer menu needs sixteen swings, so shorter shakes may not open it.|
 
 #### Response
 

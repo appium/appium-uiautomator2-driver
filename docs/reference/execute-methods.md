@@ -1495,7 +1495,7 @@ Available since driver version 10.5.0.
 
 |<div style="width:6em">Name</div>|Type|Description|
 |--|--|--|
-|`durationMs?`|`integer`|How long the shake lasts, in milliseconds, from `100` to `60000`. It is rounded to a whole number of swings. `3000` by default (`14400` on API level 30). React Native's developer menu needs sixteen swings, so shorter shakes may not open it.|
+|`durationMs?`|`integer`|How long the shake lasts, in milliseconds, from `500` to `60000`. It is rounded to a whole number of swings. `3000` by default (`14400` on API level 30). React Native's developer menu needs sixteen swings, so shorter shakes may not open it.|
 
 #### Response
 

@@ -111,17 +111,17 @@ export async function mobileResetAccessibilityCache(this: AndroidUiautomator2Dri
   await this.uiautomator2.jwproxy.command('/appium/reset_ax_cache', 'POST', {});
 }
 
-// The same bounds as the Espresso driver's mobile: shake
-const MIN_SHAKE_DURATION_MS = 100;
+// The bounds proposed for the Espresso driver's mobile: shake in appium/appium-espresso-driver#1268
+const MIN_SHAKE_DURATION_MS = 500;
 const MAX_SHAKE_DURATION_MS = 60000;
 
 /**
  * Shakes the emulator by swinging its accelerometer through the emulator console.
  * Real devices are not supported.
- * @param durationMs - How long the shake lasts, in milliseconds, from 100 to 60000.
+ * @param durationMs - How long the shake lasts, in milliseconds, from 500 to 60000.
  * 3000 by default (14400 on API level 30, whose images get sensor values only every 800 ms).
  * @throws {errors.UnsupportedOperationError} If the device is not an emulator.
- * @throws {errors.InvalidArgumentError} If durationMs is not an integer from 100 to 60000.
+ * @throws {errors.InvalidArgumentError} If durationMs is not an integer from 500 to 60000.
  */
 export async function mobileShake(this: AndroidUiautomator2Driver, durationMs?: number): Promise<void> {
   if (!this.isEmulator()) {

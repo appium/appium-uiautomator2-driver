@@ -111,20 +111,29 @@ export async function mobileResetAccessibilityCache(this: AndroidUiautomator2Dri
   await this.uiautomator2.jwproxy.command('/appium/reset_ax_cache', 'POST', {});
 }
 
+// The same bounds as the Espresso driver's mobile: shake
+const MIN_SHAKE_DURATION_MS = 100;
+const MAX_SHAKE_DURATION_MS = 60000;
+
 /**
  * Shakes the emulator by swinging its accelerometer through the emulator console.
  * Real devices are not supported.
- * @param durationMs - How long the shake lasts, in milliseconds.
+ * @param durationMs - How long the shake lasts, in milliseconds, from 100 to 60000.
  * 3000 by default (14400 on API level 30, whose images get sensor values only every 800 ms).
  * @throws {errors.UnsupportedOperationError} If the device is not an emulator.
- * @throws {errors.InvalidArgumentError} If durationMs is not a positive integer.
+ * @throws {errors.InvalidArgumentError} If durationMs is not an integer from 100 to 60000.
  */
 export async function mobileShake(this: AndroidUiautomator2Driver, durationMs?: number): Promise<void> {
   if (!this.isEmulator()) {
     throw new errors.UnsupportedOperationError('mobile: shake is only available for emulators');
   }
-  if (util.hasValue(durationMs) && !(Number.isInteger(durationMs) && durationMs > 0)) {
-    throw new errors.InvalidArgumentError(`'durationMs' must be a positive integer, got '${durationMs}'`);
+  if (
+    util.hasValue(durationMs) &&
+    !(Number.isInteger(durationMs) && durationMs >= MIN_SHAKE_DURATION_MS && durationMs <= MAX_SHAKE_DURATION_MS)
+  ) {
+    throw new errors.InvalidArgumentError(
+      `'durationMs' must be an integer from ${MIN_SHAKE_DURATION_MS} to ${MAX_SHAKE_DURATION_MS}, got '${durationMs}'`,
+    );
   }
   await this.adb.shake(util.hasValue(durationMs) ? {durationMs} : {});
 }

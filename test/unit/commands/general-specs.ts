@@ -84,17 +84,19 @@ describe('General', function () {
       mockAdb.expects('shake').once().withExactArgs({}).resolves();
       await driver.execute('mobile: shake', {});
     });
-    it('should pass durationMs to the shake', async function () {
-      mockDriver.expects('isEmulator').once().returns(true);
-      mockAdb.expects('shake').once().withExactArgs({durationMs: 6000}).resolves();
-      await driver.execute('mobile: shake', {durationMs: 6000});
-    });
+    for (const durationMs of [100, 6000, 60000]) {
+      it(`should pass durationMs ${durationMs} to the shake`, async function () {
+        mockDriver.expects('isEmulator').once().returns(true);
+        mockAdb.expects('shake').once().withExactArgs({durationMs}).resolves();
+        await driver.execute('mobile: shake', {durationMs});
+      });
+    }
     it('should reject real devices', async function () {
       mockDriver.expects('isEmulator').once().returns(false);
       mockAdb.expects('shake').never();
       await assert.rejects(driver.execute('mobile: shake', {}), /only available for emulators/);
     });
-    for (const durationMs of [0, -1, 1.5, '3000']) {
+    for (const durationMs of [0, -1, 1.5, '3000', 99, 60001, 3600000]) {
       it(`should reject durationMs ${JSON.stringify(durationMs)}`, async function () {
         mockDriver.expects('isEmulator').once().returns(true);
         mockAdb.expects('shake').never();

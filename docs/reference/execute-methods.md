@@ -1481,18 +1481,21 @@ call. The device reports about 3.5 g during the shake, which common shake detect
 [Seismic](https://github.com/square/seismic), React Native's developer menu, or listeners with a
 g-force threshold of up to 3.5 g) recognise. Apps that listen to the linear acceleration sensor see
 the same swings, because Android derives that sensor from the accelerometer. The uncalibrated
-accelerometer of API level 33 and later images does not move. Like a real shake, it may be reported to the app more than once. The
-screen orientation does not change.
+accelerometer of API level 33 and later images does not move. Like a real shake, it may be reported
+to the app more than once. The screen orientation does not change.
 
-The call returns when the shake is over. Android 11 (API level 30) emulator images get sensor
-values only every 800 ms, so there each swing lasts 900 ms. Make sure the HTTP read timeout of your
-client is longer than the shake.
+The call returns when the shake is over, slightly later than `durationMs` because each swing waits
+for the emulator console (a little over 3 s by default). Android 11 (API level 30) emulator images
+get sensor values only every 800 ms, so there each swing lasts 900 ms and the default shake takes
+about 14.5 s. Set the HTTP read timeout of your client a few seconds above the shake duration.
+
+Available since driver version 10.5.0.
 
 #### Parameters
 
 |<div style="width:6em">Name</div>|Type|Description|
 |--|--|--|
-|`durationMs?`|`integer`|How long the shake lasts, in milliseconds. It is rounded to a whole number of swings. `3000` by default (`14400` on API level 30). React Native's developer menu needs sixteen swings, so shorter shakes may not open it.|
+|`durationMs?`|`integer`|How long the shake lasts, in milliseconds, from `100` to `60000`. It is rounded to a whole number of swings. `3000` by default (`14400` on API level 30). React Native's developer menu needs sixteen swings, so shorter shakes may not open it.|
 
 #### Response
 

@@ -64,7 +64,7 @@
   },
   "dependencies": {
     "@appium/css-locator-to-native": "^2.0.1",
-    "appium-adb": "^17.0.3",
+    "appium-adb": "^17.1.0",
     "appium-android-driver": "^16.2.0",
     "appium-uiautomator2-server": "^11.6.0",
     "asyncbox": "^7.0.0",

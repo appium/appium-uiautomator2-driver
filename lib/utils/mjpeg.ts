@@ -58,13 +58,16 @@ export class MjpegFrameParser extends Transform {
         this.isReading = true;
       }
 
-      const endIdx = chunk.indexOf(JPEG_EOI, pos);
-      const copyEnd = endIdx > -1 ? endIdx + JPEG_EOI.length : chunk.length;
-      // Buffer.copy() silently truncates if the destination has less room than requested,
-      // so bytesWritten must track what was actually copied, not the requested range size.
+      const remaining = this.expectedLength - this.bytesWritten;
+      const frameEndLimit = Math.min(chunk.length, pos + remaining);
+      const rawEndIdx = chunk.indexOf(JPEG_EOI, pos);
+      // Only treat an EOI as belonging to the current frame if it ends within the
+      // remaining declared byte budget; otherwise it belongs to a coalesced later frame.
+      const endIdx = rawEndIdx > -1 && rawEndIdx + JPEG_EOI.length <= frameEndLimit ? rawEndIdx : -1;
+      const copyEnd = endIdx > -1 ? endIdx + JPEG_EOI.length : frameEndLimit;
       const copied = chunk.copy(this.buffer, this.bytesWritten, pos, copyEnd);
       this.bytesWritten += copied;
-      pos = endIdx > -1 ? copyEnd : pos + copied;
+      pos += copied;
 
       if (endIdx > -1 || this.bytesWritten >= this.expectedLength) {
         this.emitFrame();

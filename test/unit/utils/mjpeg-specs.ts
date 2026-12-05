@@ -254,4 +254,27 @@ describe('MjpegFrameParser', function () {
       done();
     });
   });
+
+  it('should emit frame 2 when frame 1 EOI is split across chunks and frame 2 is coalesced into chunk 2', function (_t, done) {
+    const frame1 = Buffer.from([0xff, 0xd8, 0xaa, 0xbb, 0xff, 0xd9]);
+    const frame2 = Buffer.from([0xff, 0xd8, 0xcc, 0xdd, 0xff, 0xd9]);
+    // Split frame 1 right between 0xff and 0xd9 of its EOI marker.
+    const chunk1 = Buffer.concat([
+      Buffer.from(`--frame\r\nContent-Length: ${frame1.length}\r\n\r\n`),
+      frame1.subarray(0, frame1.length - 1),
+    ]);
+    const chunk2 = Buffer.concat([
+      frame1.subarray(frame1.length - 1),
+      Buffer.from('\r\n'),
+      buildMultipartFrame(frame2),
+    ]);
+    parser.write(chunk1, () => {
+      parser.write(chunk2, () => {
+        assert.strictEqual(frames.length, 2);
+        assert.deepStrictEqual(frames[0], frame1);
+        assert.deepStrictEqual(frames[1], frame2);
+        done();
+      });
+    });
+  });
 });

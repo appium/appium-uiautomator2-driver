@@ -1,3 +1,9 @@
+## [10.4.3](https://github.com/appium/appium-uiautomator2-driver/compare/v10.4.2...v10.4.3) (2026-12-04)
+
+### Miscellaneous Chores
+
+* bump appium-android-driver to ^16.2.0 and document mobile: sensorGet ([#1101](https://github.com/appium/appium-uiautomator2-driver/issues/1101)) ([0b69a40](https://github.com/appium/appium-uiautomator2-driver/commit/0b69a400c100f297a4d9065e25a68517ae8a7705))
+
 ## [10.4.2](https://github.com/appium/appium-uiautomator2-driver/compare/v10.4.1...v10.4.2) (2026-12-02)
 
 ### Miscellaneous Chores

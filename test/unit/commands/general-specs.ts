@@ -65,6 +65,16 @@ describe('General', function () {
     });
   });
 
+  describe('mobile: sensorGet', function () {
+    it('should call sensorGet and return its value', async function () {
+      mockDriver.expects('sensorGet').once().withExactArgs('acceleration').resolves([0, 9.77631, 0.812349]);
+      assert.deepStrictEqual(
+        await driver.execute('mobile: sensorGet', {sensorType: 'acceleration'}),
+        [0, 9.77631, 0.812349],
+      );
+    });
+  });
+
   describe('mobile: shake', function () {
     let adb: ADB;
     let mockAdb: sinon.SinonMock;

@@ -1470,6 +1470,24 @@ guide for more details.
 
 `null`
 
+### `mobile: sensorGet`
+
+Gets the current value of a specific hardware sensor on the device under test, for example to check
+the result of [`mobile: sensorSet`](#mobile-sensorset). Only supported on emulators.
+
+Available since driver version 10.4.3.
+
+#### Parameters
+
+|<div style="width:6em">Name</div>|Type|Description|
+|--|--|--|
+|`sensorType`|`string`|Type of sensor to get the value of. Supported values can be found in the [`appium-adb` source code here](https://github.com/appium/appium-android/blob/main/packages/adb/lib/tools/emu-constants.ts#L32).|
+
+#### Response
+
+`number[]` - the components of the sensor value, for example `[0, 9.77631, 0.812349]` for
+`acceleration` (x, y and z in m/s²) or `[1013.25]` for `pressure` (hPa)
+
 ### `mobile: shake`
 
 Shakes the device under test. Only supported on emulators, because Android has no API to inject

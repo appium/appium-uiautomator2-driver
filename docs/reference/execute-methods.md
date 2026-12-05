@@ -1492,7 +1492,7 @@ Available since driver version 10.4.3.
 
 Shakes the device under test. Only supported on emulators, because Android has no API to inject
 motion on real devices. The XCUITest driver's `mobile: shake` is likewise simulator-only. On real
-devices, use the Espresso driver's [`mobile: shake`](https://github.com/appium/appium-espresso-driver/blob/master/docs/reference/execute-methods.md#mobile-shake),
+devices, use the Espresso driver's [`mobile: shake`](https://appium.github.io/appium-espresso-driver/latest/reference/execute-methods/#mobile-shake),
 which feeds accelerometer samples directly to the sensor listeners of the app under test.
 
 The emulated accelerometer swings by 33 m/s² to alternating sides along the device x axis (the y

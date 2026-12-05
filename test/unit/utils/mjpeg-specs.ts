@@ -106,6 +106,22 @@ describe('MJpegStream', function () {
     await assert.rejects(stream.start(200), /Cannot connect to the MJPEG stream/);
   });
 
+  it('should report HTTP error status without throwing a circular JSON error', async function () {
+    const errorServer = http.createServer((_req, res) => {
+      res.writeHead(503, 'Service Unavailable', {'Content-Type': 'text/plain'});
+      res.end('backend unavailable');
+    });
+    await new Promise<void>((resolve) => errorServer.listen(0, '127.0.0.1', resolve));
+    try {
+      const address = errorServer.address();
+      const port = typeof address === 'object' && address ? address.port : 0;
+      stream = new MJpegStream(`http://127.0.0.1:${port}`);
+      await assert.rejects(stream.start(5000), /Cannot connect to the MJPEG stream.*503/);
+    } finally {
+      await new Promise<void>((resolve) => errorServer.close(() => resolve()));
+    }
+  });
+
   it('should reject if no frame arrives before the timeout', {timeout: 20000}, async function () {
     framesToSend = [];
     stream = new MJpegStream(serverUrl);
@@ -186,6 +202,77 @@ describe('MjpegFrameParser', function () {
       parser.write(chunk2, () => {
         assert.strictEqual(frames.length, 1);
         assert.deepStrictEqual(frames[0], Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
+        done();
+      });
+    });
+  });
+
+  it('should skip leading header bytes when SOI arrives in a later chunk after Content-Length', function (_t, done) {
+    const frame = Buffer.from([0xff, 0xd8, 0x01, 0x02, 0xff, 0xd9]);
+    const chunk1 = Buffer.from(`--frame\r\nContent-Length: ${frame.length}`);
+    const chunk2 = Buffer.concat([Buffer.from('\r\n\r\n'), frame]);
+    parser.write(chunk1, () => {
+      parser.write(chunk2, () => {
+        assert.strictEqual(frames.length, 1);
+        assert.deepStrictEqual(frames[0], frame);
+        done();
+      });
+    });
+  });
+
+  it('should emit both frames when frame 1 EOI and a complete frame 2 arrive in the same chunk', function (_t, done) {
+    const frame1 = Buffer.from([0xff, 0xd8, 0xaa, 0xbb, 0xff, 0xd9]);
+    const frame2 = Buffer.from([0xff, 0xd8, 0xcc, 0xdd, 0xff, 0xd9]);
+    const chunk1 = Buffer.concat([
+      Buffer.from(`--frame\r\nContent-Length: ${frame1.length}\r\n\r\n`),
+      frame1.subarray(0, 3),
+    ]);
+    const chunk2 = Buffer.concat([
+      frame1.subarray(3),
+      Buffer.from(`\r\n--frame\r\nContent-Length: ${frame2.length}\r\n\r\n`),
+      frame2,
+      Buffer.from('\r\n'),
+    ]);
+    parser.write(chunk1, () => {
+      parser.write(chunk2, () => {
+        assert.strictEqual(frames.length, 2);
+        assert.deepStrictEqual(frames[0], frame1);
+        assert.deepStrictEqual(frames[1], frame2);
+        done();
+      });
+    });
+  });
+
+  it('should emit multiple complete frames coalesced into a single chunk', function (_t, done) {
+    const frame1 = Buffer.from([0xff, 0xd8, 0x11, 0xff, 0xd9]);
+    const frame2 = Buffer.from([0xff, 0xd8, 0x22, 0x33, 0xff, 0xd9]);
+    const combined = Buffer.concat([buildMultipartFrame(frame1), buildMultipartFrame(frame2)]);
+    parser.write(combined, () => {
+      assert.strictEqual(frames.length, 2);
+      assert.deepStrictEqual(frames[0], frame1);
+      assert.deepStrictEqual(frames[1], frame2);
+      done();
+    });
+  });
+
+  it('should emit frame 2 when frame 1 EOI is split across chunks and frame 2 is coalesced into chunk 2', function (_t, done) {
+    const frame1 = Buffer.from([0xff, 0xd8, 0xaa, 0xbb, 0xff, 0xd9]);
+    const frame2 = Buffer.from([0xff, 0xd8, 0xcc, 0xdd, 0xff, 0xd9]);
+    // Split frame 1 right between 0xff and 0xd9 of its EOI marker.
+    const chunk1 = Buffer.concat([
+      Buffer.from(`--frame\r\nContent-Length: ${frame1.length}\r\n\r\n`),
+      frame1.subarray(0, frame1.length - 1),
+    ]);
+    const chunk2 = Buffer.concat([
+      frame1.subarray(frame1.length - 1),
+      Buffer.from('\r\n'),
+      buildMultipartFrame(frame2),
+    ]);
+    parser.write(chunk1, () => {
+      parser.write(chunk2, () => {
+        assert.strictEqual(frames.length, 2);
+        assert.deepStrictEqual(frames[0], frame1);
+        assert.deepStrictEqual(frames[1], frame2);
         done();
       });
     });

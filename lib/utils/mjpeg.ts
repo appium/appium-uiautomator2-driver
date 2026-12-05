@@ -24,65 +24,62 @@ export class MjpegFrameParser extends Transform {
 
   /* eslint-disable promise/prefer-await-to-callbacks -- Transform._transform is callback-based */
   override _transform(chunk: Buffer, _encoding: BufferEncoding, callback: TransformCallback): void {
-    const startIdx = chunk.indexOf(JPEG_SOI);
-    const endIdx = chunk.indexOf(JPEG_EOI);
-    const lengthMatch = CONTENT_LENGTH_RE.exec(chunk.toString('latin1'));
+    let pos = 0;
+    while (pos < chunk.length) {
+      if (!this.buffer) {
+        const lengthMatch = CONTENT_LENGTH_RE.exec(chunk.subarray(pos).toString('latin1'));
+        if (!lengthMatch) {
+          break;
+        }
+        pos += lengthMatch.index + lengthMatch[0].length;
+        const length = Number(lengthMatch[1]);
+        if (length > 0) {
+          this.expectedLength = length;
+          this.buffer = Buffer.alloc(length);
+          this.bytesWritten = 0;
+          this.isReading = false;
+        }
+        continue;
+      }
 
-    if (this.buffer && (this.isReading || startIdx > -1)) {
-      this.appendChunk(chunk, endIdx);
-    }
-    if (lengthMatch) {
-      this.startFrame(Number(lengthMatch[1]), chunk, startIdx, endIdx);
+      if (!this.isReading) {
+        const startIdx = chunk.indexOf(JPEG_SOI, pos);
+        if (startIdx === -1) {
+          // If a new Content-Length header arrives before the previous frame's SOI ever
+          // appeared, abandon the incomplete header instead of stalling forever.
+          const nextHeader = CONTENT_LENGTH_RE.exec(chunk.subarray(pos).toString('latin1'));
+          if (nextHeader) {
+            this.resetFrame();
+            continue;
+          }
+          break;
+        }
+        pos = startIdx;
+        this.isReading = true;
+      }
+
+      const remaining = this.expectedLength - this.bytesWritten;
+      const frameEndLimit = Math.min(chunk.length, pos + remaining);
+      const rawEndIdx = chunk.indexOf(JPEG_EOI, pos);
+      // Only treat an EOI as belonging to the current frame if it ends within the
+      // remaining declared byte budget; otherwise it belongs to a coalesced later frame.
+      const endIdx = rawEndIdx > -1 && rawEndIdx + JPEG_EOI.length <= frameEndLimit ? rawEndIdx : -1;
+      const copyEnd = endIdx > -1 ? endIdx + JPEG_EOI.length : frameEndLimit;
+      const copied = chunk.copy(this.buffer, this.bytesWritten, pos, copyEnd);
+      this.bytesWritten += copied;
+      pos += copied;
+
+      if (endIdx > -1 || this.bytesWritten >= this.expectedLength) {
+        this.emitFrame();
+      } else {
+        break;
+      }
     }
     callback();
   }
   /* eslint-enable promise/prefer-await-to-callbacks */
 
-  private startFrame(length: number, chunk: Buffer, start: number, end: number): void {
-    this.expectedLength = length;
-    this.buffer = Buffer.alloc(length);
-    this.bytesWritten = 0;
-    this.isReading = false;
-
-    if (start < 0) {
-      return;
-    }
-    const hasEnd = end > start;
-    const copyEnd = hasEnd ? end + JPEG_EOI.length : chunk.length;
-    // Buffer.copy() silently truncates if the destination has less room than requested,
-    // so bytesWritten must track what was actually copied, not the requested range size.
-    this.bytesWritten = chunk.copy(this.buffer, 0, start, copyEnd);
-
-    if (hasEnd) {
-      this.emitFrame();
-    } else {
-      this.isReading = true;
-    }
-  }
-
-  private appendChunk(chunk: Buffer, end: number): void {
-    if (!this.buffer) {
-      return;
-    }
-    // We are continuing a frame that is already open, so the whole chunk belongs to it
-    // and must be copied starting at offset 0. A JPEG SOI marker found anywhere in this
-    // chunk can only belong to the *next* frame (it necessarily comes after our own EOI),
-    // so it must never be used as the copy start here, or the current frame's tail bytes
-    // between offset 0 and that marker would be skipped, truncating it.
-    const copyEnd = end > -1 ? end + JPEG_EOI.length : chunk.length;
-    // Buffer.copy() silently truncates if the destination has less room than requested,
-    // so bytesWritten must track what was actually copied, not the requested range size.
-    this.bytesWritten += chunk.copy(this.buffer, this.bytesWritten, 0, copyEnd);
-
-    if (end > -1 || this.bytesWritten === this.expectedLength) {
-      this.emitFrame();
-    } else {
-      this.isReading = true;
-    }
-  }
-
   private emitFrame(): void {
-    this.isReading = false;
     if (this.buffer) {
       // Only push what was actually copied: the buffer is allocated to `expectedLength`
       // up front, so pushing it as-is would leak trailing zero bytes whenever fewer
@@ -92,6 +89,11 @@ export class MjpegFrameParser extends Transform {
     // Clear the frame state so an unrelated later chunk (e.g. one with a JPEG SOI
     // marker but no Content-Length header) cannot be appended onto a buffer that
     // has already been pushed downstream.
+    this.resetFrame();
+  }
+
+  private resetFrame(): void {
+    this.isReading = false;
     this.buffer = null;
     this.expectedLength = 0;
     this.bytesWritten = 0;
@@ -180,8 +182,12 @@ export class MJpegStream extends Writable {
         ).data as Readable;
       } catch (e) {
         let message: string;
-        if (e && typeof e === 'object' && 'response' in e) {
-          message = JSON.stringify((e as {response: unknown}).response);
+        const resp =
+          e && typeof e === 'object' && 'response' in e
+            ? (e as {response?: {status?: number; statusText?: string}}).response
+            : undefined;
+        if (resp?.status) {
+          message = `HTTP ${resp.status}${resp.statusText ? ` ${resp.statusText}` : ''}`;
         } else if (e instanceof Error) {
           message = e.message;
         } else {

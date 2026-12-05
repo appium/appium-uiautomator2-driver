@@ -96,7 +96,7 @@ describe('General', function () {
       mockAdb.expects('shake').never();
       await assert.rejects(driver.execute('mobile: shake', {}), /only available for emulators/);
     });
-    for (const durationMs of [0, -1, 1.5, '3000', 100, 499, 60001, 3600000]) {
+    for (const durationMs of [0, -1, 500.5, '3000', 100, 499, 60001, 3600000]) {
       it(`should reject durationMs ${JSON.stringify(durationMs)}`, async function () {
         mockDriver.expects('isEmulator').once().returns(true);
         mockAdb.expects('shake').never();

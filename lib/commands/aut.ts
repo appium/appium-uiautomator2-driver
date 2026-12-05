@@ -5,7 +5,7 @@ import {SETTINGS_HELPER_ID} from 'io.appium.settings';
 import type {AndroidUiautomator2Driver} from '../driver.js';
 import {APKS_EXTENSION, APK_EXTENSION} from '../extensions.js';
 import {SERVER_PACKAGE_ID, SERVER_TEST_PACKAGE_ID} from '../uiautomator2-server/index.js';
-import {signApp} from '../utils/index.js';
+import {resolveAppPath, signApp} from '../utils/index.js';
 
 declare module '../driver.js' {
   interface AndroidUiautomator2Driver {
@@ -20,7 +20,8 @@ declare module '../driver.js' {
 export async function prepareSessionApp(this: AndroidUiautomator2Driver): Promise<void> {
   if (this.opts.app) {
     // find and copy, or download and unzip an app url or path
-    this.opts.app = await this.helpers.configureApp(this.opts.app, [APK_EXTENSION, APKS_EXTENSION]);
+    const resolvedApp = await resolveAppPath(this.opts.app);
+    this.opts.app = await this.helpers.configureApp(resolvedApp, [APK_EXTENSION, APKS_EXTENSION]);
     await this.checkAppPresent();
   } else if (this.opts.appPackage) {
     // the app isn't an actual app file but rather something we want to
@@ -59,7 +60,9 @@ export async function initAUT(this: AndroidUiautomator2Driver): Promise<void> {
       throw this.log.errorWithException(`Could not parse "otherApps" capability: ${(e as Error).message}`);
     }
     otherApps = await Promise.all(
-      otherApps.map((app) => this.helpers.configureApp(app, [APK_EXTENSION, APKS_EXTENSION])),
+      otherApps.map(async (app) =>
+        this.helpers.configureApp(await resolveAppPath(app), [APK_EXTENSION, APKS_EXTENSION]),
+      ),
     );
     await this.installOtherApks(otherApps);
   }

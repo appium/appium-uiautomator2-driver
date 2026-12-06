@@ -70,7 +70,7 @@
     "asyncbox": "^7.0.0",
     "axios": "^1.18.0",
     "io.appium.settings": "^9.2.0",
-    "picomatch": "^4",
+    "picomatch": "^4.0.4",
     "teen_process": "^5.0.0"
   },
   "devDependencies": {

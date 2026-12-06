@@ -600,8 +600,8 @@ character classes like `[0-9]`, or braces like `{debug,release}`) in the filenam
 example, `/path/to/app-*.apk`). Wildcards in directory segments are not supported. The pattern must
 match **exactly one** file (regular file or symlink to a file); matching zero or multiple files
 fails session startup. Dotfiles are not matched unless the pattern starts with `.`, and matching is
-case-insensitive on Windows and case-sensitive on POSIX systems. Without this insecure feature
-enabled, wildcard characters are treated as literal path characters.
+case-sensitive except on Windows. Without this insecure feature enabled, wildcard characters are
+treated as literal path characters.
 
 Do not set this capability in combination with [`browserName`](#browsername).
 

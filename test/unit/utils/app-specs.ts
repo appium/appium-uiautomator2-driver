@@ -135,5 +135,64 @@ describe('utils/app', function () {
         await fs.rm(targetDir, {recursive: true, force: true});
       }
     });
+
+    it('returns existing literal files unchanged when filename contains () or []', async function () {
+      const bracketFile = path.join(tmpDir, 'app[1].apk');
+      await fs.writeFile(bracketFile, 'literal-bracket');
+      await fs.writeFile(path.join(tmpDir, 'app1.apk'), 'sibling');
+
+      const parenFile = path.join(tmpDir, 'app (1).apk');
+      await fs.writeFile(parenFile, 'literal-paren');
+      await fs.writeFile(path.join(tmpDir, 'app 1.apk'), 'sibling');
+
+      assert.strictEqual(await resolveAppPath(bracketFile), bracketFile);
+      assert.strictEqual(await resolveAppPath(parenFile), parenFile);
+    });
+
+    it('returns existing literal files unchanged when parent directory contains () or []', async function () {
+      const parenDir = path.join(tmpDir, 'builds (1)');
+      const bracketDir = path.join(tmpDir, 'builds [1]');
+      await fs.mkdir(parenDir);
+      await fs.mkdir(bracketDir);
+
+      const parenApp = path.join(parenDir, 'app.apk');
+      const bracketApp = path.join(bracketDir, 'app.apk');
+      await fs.writeFile(parenApp, 'apk');
+      await fs.writeFile(bracketApp, 'apk');
+
+      assert.strictEqual(await resolveAppPath(parenApp), parenApp);
+      assert.strictEqual(await resolveAppPath(bracketApp), bracketApp);
+    });
+
+    it('resolves filename wildcards inside existing parent directories containing () or []', async function () {
+      const parenDir = path.join(tmpDir, 'builds (1)');
+      const bracketDir = path.join(tmpDir, 'builds [1]');
+      await fs.mkdir(parenDir);
+      await fs.mkdir(bracketDir);
+
+      const parenApp = path.join(parenDir, 'app-1.apk');
+      const bracketApp = path.join(bracketDir, 'app-2.apk');
+      await fs.writeFile(parenApp, 'apk');
+      await fs.writeFile(bracketApp, 'apk');
+
+      assert.strictEqual(await resolveAppPath(path.join(parenDir, '*.apk')), parenApp);
+      assert.strictEqual(await resolveAppPath(path.join(bracketDir, 'app-*.apk')), bracketApp);
+    });
+
+    it('throws when non-existent () or [] patterns match nothing and keeps escaped paths unexpanded', async function () {
+      await fs.writeFile(path.join(tmpDir, 'a.apk'), 'apk');
+
+      await assert.rejects(
+        () => resolveAppPath(path.join(tmpDir, 'app[1].apk')),
+        /No app file matched wildcard pattern/,
+      );
+      await assert.rejects(
+        () => resolveAppPath(path.join(tmpDir, 'app (1).apk')),
+        /No app file matched wildcard pattern/,
+      );
+
+      const escapedPath = path.join(tmpDir, String.raw`\[a\].apk`);
+      assert.strictEqual(await resolveAppPath(escapedPath), escapedPath);
+    });
   });
 });

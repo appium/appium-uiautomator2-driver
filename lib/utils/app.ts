@@ -13,8 +13,8 @@ function toScanInput(filePath: string): string {
 
 /**
  * Resolves a local app path whose filename contains glob wildcard characters
- * (e.g. `/path/to/*.apk`) to a single matching file path. Remote URLs and
- * literal paths are returned unchanged.
+ * (e.g. `/path/to/*.apk`) to a single matching file path. Remote URLs,
+ * existing literal paths on disk, and non-glob paths are returned unchanged.
  *
  * @param appPath - App capability value (local path, wildcard pattern, or remote URL)
  * @param log - Optional logger used to record matched file paths server-side on ambiguity
@@ -22,6 +22,10 @@ function toScanInput(filePath: string): string {
  */
 export async function resolveAppPath(appPath: string, log?: AppiumLogger): Promise<string> {
   if (REMOTE_APP_PATTERN.test(appPath)) {
+    return appPath;
+  }
+
+  if (await fs.exists(appPath)) {
     return appPath;
   }
 
@@ -33,7 +37,7 @@ export async function resolveAppPath(appPath: string, log?: AppiumLogger): Promi
   const dir = path.dirname(appPath);
   const filePattern = path.basename(appPath);
 
-  if (picomatch.scan(toScanInput(dir), matcherOptions).isGlob) {
+  if (picomatch.scan(toScanInput(dir), matcherOptions).isGlob && !(await fs.exists(dir))) {
     throw new Error(`Wildcard patterns are only supported in the filename, not in directory segments: '${appPath}'`);
   }
 

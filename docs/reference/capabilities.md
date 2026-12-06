@@ -593,6 +593,16 @@ Refer to [the MJPEG guide](../guides/mjpeg.md) for more details.
 Full path to a file on the host machine, or URL to a remote location, that contains the application
 under test. The app file must have either the `.apk` or `.apks` extension.
 
+When the [`app_path_wildcards` insecure feature](./insecure-features.md#app_path_wildcards) is
+enabled (`--allow-insecure uiautomator2:app_path_wildcards`), local paths may use glob wildcard
+patterns (using [picomatch](https://github.com/micromatch/picomatch) syntax such as `*`, `?`,
+character classes like `[0-9]`, or braces like `{debug,release}`) in the filename segment (for
+example, `/path/to/app-*.apk`). Wildcards in directory segments are not supported. The pattern must
+match **exactly one** file (regular file or symlink to a file); matching zero or multiple files
+fails session startup. Dotfiles are not matched unless the pattern starts with `.`, and matching is
+case-insensitive on Windows and case-sensitive on POSIX systems. Without this insecure feature
+enabled, wildcard characters are treated as literal path characters.
+
 Do not set this capability in combination with [`browserName`](#browsername).
 
 This capability is always required for driver versions 2.31.2 or earlier.
@@ -826,6 +836,14 @@ launching the app under test. By default, the app is launched using the currentl
 One or more application packages (either filepaths on the host machine, or URLs to remote locations)
 that should be installed on the device along with the application under test. The app files must
 have either the `.apk` or `.apks` extension.
+
+When the [`app_path_wildcards` insecure feature](./insecure-features.md#app_path_wildcards) is
+enabled (`--allow-insecure uiautomator2:app_path_wildcards`), each local path entry may use glob
+wildcard patterns in the filename segment (using
+[picomatch](https://github.com/micromatch/picomatch) syntax such as `*`, `?`, `[0-9]`, or `{a,b}`).
+Wildcards in directory segments are not supported, and each pattern must match **exactly one** file
+(zero or multiple matches fail session startup). Without this insecure feature enabled, wildcard
+characters are treated as literal path characters.
 
 ### uninstallOtherPackages
 

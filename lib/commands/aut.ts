@@ -7,6 +7,8 @@ import {APKS_EXTENSION, APK_EXTENSION} from '../extensions.js';
 import {SERVER_PACKAGE_ID, SERVER_TEST_PACKAGE_ID} from '../uiautomator2-server/index.js';
 import {resolveAppPath, signApp} from '../utils/index.js';
 
+const APP_PATH_WILDCARDS_FEATURE = 'app_path_wildcards';
+
 declare module '../driver.js' {
   interface AndroidUiautomator2Driver {
     prepareSessionApp(...args: Parameters<typeof prepareSessionApp>): ReturnType<typeof prepareSessionApp>;
@@ -20,7 +22,9 @@ declare module '../driver.js' {
 export async function prepareSessionApp(this: AndroidUiautomator2Driver): Promise<void> {
   if (this.opts.app) {
     // find and copy, or download and unzip an app url or path
-    const resolvedApp = await resolveAppPath(this.opts.app);
+    const resolvedApp = this.isFeatureEnabled(APP_PATH_WILDCARDS_FEATURE)
+      ? await resolveAppPath(this.opts.app, this.log)
+      : this.opts.app;
     this.opts.app = await this.helpers.configureApp(resolvedApp, [APK_EXTENSION, APKS_EXTENSION]);
     await this.checkAppPresent();
   } else if (this.opts.appPackage) {
@@ -59,9 +63,13 @@ export async function initAUT(this: AndroidUiautomator2Driver): Promise<void> {
     } catch (e) {
       throw this.log.errorWithException(`Could not parse "otherApps" capability: ${(e as Error).message}`);
     }
+    const allowWildcards = this.isFeatureEnabled(APP_PATH_WILDCARDS_FEATURE);
     otherApps = await Promise.all(
       otherApps.map(async (app) =>
-        this.helpers.configureApp(await resolveAppPath(app), [APK_EXTENSION, APKS_EXTENSION]),
+        this.helpers.configureApp(allowWildcards ? await resolveAppPath(app, this.log) : app, [
+          APK_EXTENSION,
+          APKS_EXTENSION,
+        ]),
       ),
     );
     await this.installOtherApks(otherApps);

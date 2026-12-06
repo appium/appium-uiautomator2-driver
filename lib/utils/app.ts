@@ -9,6 +9,14 @@ import {SUPPORTED_APP_EXTENSIONS} from '../extensions.js';
 
 const REMOTE_APP_PATTERN = /^https?:\/\//i;
 const DIRECTORY_WILDCARD_PATTERN = /[*?]/;
+const MAX_WILDCARD_PATTERN_LENGTH = 512;
+const MAX_LOGGED_MATCHES = 5;
+
+interface WildcardMatchResult {
+  selected: string;
+  candidateCount: number;
+  previewPaths: string[];
+}
 
 function toScanInput(filePath: string): string {
   return path.sep === '\\' ? filePath.replaceAll('\\', '/') : filePath;
@@ -18,6 +26,10 @@ function getMatcherOptions(): picomatch.PicomatchOptions {
   return {
     dot: false,
     nocase: system.isWindows(),
+    // Use `noextglob` instead of `noext` because `picomatch.scan` marks all patterns as non-glob when `noext: true`
+    noextglob: true,
+    nonegate: true,
+    maxLength: MAX_WILDCARD_PATTERN_LENGTH,
   };
 }
 
@@ -46,35 +58,37 @@ async function isRegularFile(filePath: string, log?: AppiumLogger): Promise<bool
   }
 }
 
-async function findMatchingAppFiles(
+async function findMatchingAppFile(
   dir: string,
   filePattern: string,
   appPath: string,
   matcherOptions: picomatch.PicomatchOptions,
   log?: AppiumLogger,
-): Promise<string[]> {
+): Promise<WildcardMatchResult | undefined> {
   const isMatch = picomatch(filePattern, matcherOptions);
   const entries = await readDirectoryEntries(dir, appPath, log);
-  const matches: string[] = [];
+  const candidates = entries.filter((entry) => hasSupportedAppExtension(entry) && isMatch(entry)).sort();
 
-  for (const entry of entries) {
-    if (!hasSupportedAppExtension(entry) || !isMatch(entry)) {
-      continue;
-    }
-    const fullPath = path.join(dir, entry);
+  for (let i = 0; i < candidates.length; i++) {
+    const fullPath = path.join(dir, candidates[i]);
     if (await isRegularFile(fullPath, log)) {
-      matches.push(fullPath);
+      const remaining = candidates.slice(i);
+      return {
+        selected: fullPath,
+        candidateCount: remaining.length,
+        previewPaths: remaining.slice(0, MAX_LOGGED_MATCHES).map((entry) => path.join(dir, entry)),
+      };
     }
   }
 
-  return matches.sort();
+  return undefined;
 }
 
 /**
  * Resolves a local app path whose filename contains glob wildcard characters
  * (e.g. `/path/to/*.apk`) to a matching supported app file path (`.apk`/`.apks`).
- * When multiple supported files match, matches are sorted in lexicographical order,
- * a warning is logged, and the first match is returned. Remote URLs, existing
+ * When multiple supported files match, candidates are sorted in lexicographical order,
+ * a warning is logged, and the first regular file match is returned. Remote URLs, existing
  * literal paths on disk, and non-glob paths are returned unchanged.
  *
  * @param appPath - App capability value (local path, wildcard pattern, or remote URL)
@@ -99,17 +113,26 @@ export async function resolveAppPath(appPath: string, log?: AppiumLogger): Promi
     return appPath;
   }
 
-  const matches = await findMatchingAppFiles(dir, filePattern, appPath, matcherOptions, log);
-  if (matches.length === 0) {
-    throw new Error(`No app file matched wildcard pattern '${appPath}'`);
-  }
-  if (matches.length > 1) {
-    log?.warn(
-      `Multiple app files (${matches.length}) matched wildcard pattern '${appPath}': ` +
-        `${matches.join(', ')}. Selecting '${matches[0]}'`,
+  if (filePattern.length > MAX_WILDCARD_PATTERN_LENGTH) {
+    throw new Error(
+      `Wildcard pattern exceeds maximum length of ${MAX_WILDCARD_PATTERN_LENGTH} characters: '${appPath}'`,
     );
   }
-  return matches[0];
+
+  const match = await findMatchingAppFile(dir, filePattern, appPath, matcherOptions, log);
+  if (!match) {
+    throw new Error(`No app file matched wildcard pattern '${appPath}'`);
+  }
+  if (match.candidateCount > 1) {
+    const extraCount = match.candidateCount - match.previewPaths.length;
+    const preview =
+      extraCount > 0 ? `${match.previewPaths.join(', ')}, ... (+${extraCount} more)` : match.previewPaths.join(', ');
+    log?.warn(
+      `Multiple app files (${match.candidateCount}) matched wildcard pattern '${appPath}': ` +
+        `${preview}. Selecting '${match.selected}'`,
+    );
+  }
+  return match.selected;
 }
 
 /**

@@ -284,5 +284,50 @@ describe('utils/app', function () {
       const escapedPath = path.join(tmpDir, String.raw`\[a\].apk`);
       assert.strictEqual(await resolveAppPath(escapedPath), escapedPath);
     });
+
+    it('disables extglobs and leading negation to prevent catastrophic backtracking', async function () {
+      await fs.writeFile(path.join(tmpDir, `${'a'.repeat(30)}.apks`), 'apks');
+      await fs.writeFile(path.join(tmpDir, 'other.apk'), 'apk');
+
+      const nestedExtglob = path.join(tmpDir, '*(a*(a*(a*(a*(a*(a)))))).apk');
+      const startMs = Date.now();
+      await assert.rejects(() => resolveAppPath(nestedExtglob), /No app file matched wildcard pattern/);
+      assert.ok(Date.now() - startMs < 1000);
+
+      const negatedLiteral = path.join(tmpDir, '!other.apk');
+      assert.strictEqual(await resolveAppPath(negatedLiteral), negatedLiteral);
+
+      const extglobPlus = path.join(tmpDir, '+(other|app).apk');
+      await assert.rejects(() => resolveAppPath(extglobPlus), /No app file matched wildcard pattern/);
+    });
+
+    it('rejects overly long wildcard filename patterns', async function () {
+      const longPattern = path.join(tmpDir, `${'a'.repeat(510)}*.apk`);
+      await assert.rejects(() => resolveAppPath(longPattern), /exceeds maximum length/);
+    });
+
+    it('stops stating after the first sorted regular file and bounds multi-match warning output', async function () {
+      const created: string[] = [];
+      for (let i = 1; i <= 12; i++) {
+        const file = path.join(tmpDir, `build-${String(i).padStart(2, '0')}.apk`);
+        await fs.writeFile(file, `apk-${i}`);
+        created.push(file);
+      }
+
+      const statSpy = sandbox.spy(appiumFs, 'stat');
+      const warnSpy = sinon.spy();
+      const pattern = path.join(tmpDir, 'build-*.apk');
+      const resolved = await resolveAppPath(pattern, {warn: warnSpy} as any);
+
+      assert.strictEqual(resolved, created[0]);
+      assert.strictEqual(statSpy.callCount, 1);
+      assert.strictEqual(warnSpy.calledOnce, true);
+      const loggedMessage = String(warnSpy.firstCall.args[0]);
+      assert.ok(loggedMessage.includes('(12)'));
+      assert.ok(loggedMessage.includes(created[0]));
+      assert.ok(loggedMessage.includes(created[4]));
+      assert.ok(loggedMessage.includes('+7 more'));
+      assert.ok(!loggedMessage.includes(created[11]));
+    });
   });
 });

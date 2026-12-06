@@ -3,19 +3,18 @@ import {fs} from 'appium/support.js';
 import {SETTINGS_HELPER_ID} from 'io.appium.settings';
 
 import type {AndroidUiautomator2Driver} from '../driver.js';
-import {APKS_EXTENSION, APK_EXTENSION} from '../extensions.js';
+import {SUPPORTED_APP_EXTENSIONS} from '../extensions.js';
 import {SERVER_PACKAGE_ID, SERVER_TEST_PACKAGE_ID} from '../uiautomator2-server/index.js';
 import {resolveAppPath, signApp} from '../utils/index.js';
 
 const APP_PATH_WILDCARDS_FEATURE = 'app_path_wildcards';
-const SUPPORTED_APP_EXTENSIONS = [APK_EXTENSION, APKS_EXTENSION];
 
 async function resolveAndConfigureApp(driver: AndroidUiautomator2Driver, app: unknown): Promise<string> {
   if (typeof app !== 'string') {
     throw driver.log.errorWithException(`App path must be a string, received ${typeof app} (${String(app)})`);
   }
   const resolvedApp = driver.isFeatureEnabled(APP_PATH_WILDCARDS_FEATURE) ? await resolveAppPath(app, driver.log) : app;
-  return await driver.helpers.configureApp(resolvedApp, SUPPORTED_APP_EXTENSIONS);
+  return await driver.helpers.configureApp(resolvedApp, [...SUPPORTED_APP_EXTENSIONS]);
 }
 
 declare module '../driver.js' {

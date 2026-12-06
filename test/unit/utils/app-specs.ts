@@ -4,12 +4,14 @@ import os from 'node:os';
 import path from 'node:path';
 import {afterEach, beforeEach, describe, it} from 'node:test';
 
+import {fs as appiumFs} from 'appium/support.js';
 import sinon from 'sinon';
 
 import {resolveAppPath} from '../../../lib/utils/app.js';
 
 describe('utils/app', function () {
   describe('resolveAppPath', function () {
+    const sandbox = sinon.createSandbox();
     let tmpDir: string;
 
     beforeEach(async function () {
@@ -17,6 +19,7 @@ describe('utils/app', function () {
     });
 
     afterEach(async function () {
+      sandbox.restore();
       await fs.rm(tmpDir, {recursive: true, force: true});
     });
 
@@ -71,11 +74,72 @@ describe('utils/app', function () {
     });
 
     it('rejects wildcards in directory segments with a clear message', async function () {
-      const pattern = path.join(tmpDir, '*', 'app.apk');
+      for (const pattern of [
+        path.join(tmpDir, '*', 'app.apk'),
+        path.join(tmpDir, 'builds*', 'app.apk'),
+        path.join(tmpDir, 'builds?', 'app.apk'),
+        '/ci/builds*/app.apk',
+      ]) {
+        await assert.rejects(
+          () => resolveAppPath(pattern),
+          /Wildcard patterns are only supported in the filename, not in directory segments/,
+        );
+      }
+    });
+
+    it('returns non-existent paths with (), [], or {} in directory segments unchanged', async function () {
+      for (const nonExistentPath of [
+        '/ci/builds (2)/app.apk',
+        path.join(tmpDir, 'builds (2)', 'app.apk'),
+        path.join(tmpDir, 'builds [2]', 'app.apk'),
+        path.join(tmpDir, 'builds {1,2}', 'app.apk'),
+      ]) {
+        assert.strictEqual(await resolveAppPath(nonExistentPath), nonExistentPath);
+      }
+    });
+
+    it('maps ENOTDIR and EACCES readdir failures to the generic no-match error and logs details at debug level', async function () {
+      const regularFile = path.join(tmpDir, 'not-a-directory');
+      await fs.writeFile(regularFile, 'plain-file');
+      const filePattern = path.join(regularFile, '*.apk');
+      const debugSpy = sinon.spy();
+
       await assert.rejects(
-        () => resolveAppPath(pattern),
-        /Wildcard patterns are only supported in the filename, not in directory segments/,
+        () => resolveAppPath(filePattern, {debug: debugSpy} as any),
+        (err: Error) => {
+          assert.strictEqual(err.message, `No app file matched wildcard pattern '${filePattern}'`);
+          assert.ok(!err.message.includes('ENOTDIR'));
+          assert.ok(!err.message.includes('scandir'));
+          return true;
+        },
       );
+      assert.strictEqual(debugSpy.calledOnce, true);
+
+      for (const {code, message} of [
+        {code: 'ENOTDIR', message: "ENOTDIR: not a directory, scandir '/secret/file'"},
+        {code: 'EACCES', message: "EACCES: permission denied, scandir '/restricted/dir'"},
+      ]) {
+        sandbox.restore();
+        const fsErr = Object.assign(new Error(message), {code});
+        sandbox.stub(appiumFs, 'readdir').rejects(fsErr);
+        const pattern = path.join(tmpDir, '*.apk');
+        const stubDebugSpy = sinon.spy();
+
+        await assert.rejects(
+          () => resolveAppPath(pattern, {debug: stubDebugSpy} as any),
+          (err: Error) => {
+            assert.strictEqual(err.message, `No app file matched wildcard pattern '${pattern}'`);
+            assert.ok(!err.message.includes(code));
+            assert.ok(!err.message.includes('scandir'));
+            assert.ok(!err.message.includes('/secret/file'));
+            assert.ok(!err.message.includes('/restricted/dir'));
+            assert.strictEqual(err.cause, fsErr);
+            return true;
+          },
+        );
+        assert.strictEqual(stubDebugSpy.calledOnce, true);
+        assert.ok(String(stubDebugSpy.firstCall.args[0]).includes(message));
+      }
     });
 
     it('warns and deterministically selects the first lexicographical match when multiple files match', async function () {

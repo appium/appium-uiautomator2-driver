@@ -82,7 +82,7 @@ The following items are supported:
 - `scroll` scrolls the content at the given position. Parameters:
     - `x` and `y` (mandatory) set the scroll position. For the `viewport` origin (the default) these
       are absolute screen coordinates. If `origin` is an element, then these are offsets from the
-      element center, so `0` and `0` scroll at the center of the element. The `pointer` origin is
+      element center, so setting both values to `0` scrolls at the center of the element. The `pointer` origin is
       not supported. The position must be inside of the display selected by the
       [`currentDisplayId`](../reference/settings.md#currentdisplayid) setting, otherwise the request fails
       with the `move target out of bounds` error

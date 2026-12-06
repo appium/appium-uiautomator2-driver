@@ -3408,6 +3408,39 @@
 
 <!-- Table of contents item -->
 <li class="md-nav__item">
+  <a href="#mobile-shake" class="md-nav__link">
+    <span class="md-ellipsis"> mobile: shake </span>
+  </a>
+
+  <!-- Table of contents list -->
+  
+</li>  <!--
+  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to
+  deal in the Software without restriction, including without limitation the
+  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+  sell copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+  IN THE SOFTWARE.
+-->
+
+<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
+     for the purpose of not showing all heading objects in the TOC -->
+
+<!-- Table of contents item -->
+<li class="md-nav__item">
   <a href="#mobile-fingerprint" class="md-nav__link">
     <span class="md-ellipsis"> mobile: fingerprint </span>
   </a>
@@ -8161,6 +8194,39 @@
 
 <!-- Table of contents item -->
 <li class="md-nav__item">
+  <a href="#mobile-shake" class="md-nav__link">
+    <span class="md-ellipsis"> mobile: shake </span>
+  </a>
+
+  <!-- Table of contents list -->
+  
+</li>  <!--
+  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to
+  deal in the Software without restriction, including without limitation the
+  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+  sell copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+  IN THE SOFTWARE.
+-->
+
+<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
+     for the purpose of not showing all heading objects in the TOC -->
+
+<!-- Table of contents item -->
+<li class="md-nav__item">
   <a href="#mobile-fingerprint" class="md-nav__link">
     <span class="md-ellipsis"> mobile: fingerprint </span>
   </a>
@@ -12204,6 +12270,43 @@ the result of <a href="#mobile-sensorset"><code>mobile: sensorSet</code></a>. On
 <h4 id="response_67">Response<a class="headerlink" href="#response_67" title="Permanent link">&para;</a></h4>
 <p><code>number[]</code> - the components of the sensor value, for example <code>[0, 9.77631, 0.812349]</code> for
 <code>acceleration</code> (x, y and z in m/s²) or <code>[1013.25]</code> for <code>pressure</code> (hPa)</p>
+<h3 id="mobile-shake"><code>mobile: shake</code><a class="headerlink" href="#mobile-shake" title="Permanent link">&para;</a></h3>
+<p>Shakes the device under test. Only supported on emulators, because Android has no API to inject
+motion on real devices. The XCUITest driver's <code>mobile: shake</code> is likewise simulator-only. On real
+devices, use the Espresso driver's <a href="https://appium.github.io/appium-espresso-driver/latest/reference/execute-methods/#mobile-shake"><code>mobile: shake</code></a>,
+which feeds accelerometer samples directly to the sensor listeners of the app under test.</p>
+<p>The emulated accelerometer swings by 33 m/s² to alternating sides along the device x axis (the y
+axis in landscape), holding each swing for 150 ms, and then returns to the value it had before the
+call. The device reports about 3.5 g during the shake, which common shake detectors (for example
+<a href="https://github.com/square/seismic">Seismic</a>, React Native's developer menu, or listeners with a
+g-force threshold of up to 3.5 g) recognise. Apps that listen to the linear acceleration sensor see
+the same swings, because Android derives that sensor from the accelerometer. The uncalibrated
+accelerometer of API level 33 and later images does not move. Like a real shake, it may be reported
+to the app more than once. The screen orientation does not change.</p>
+<p>The call returns when the shake is over, slightly later than <code>durationMs</code> because each swing waits
+for the emulator console (a little over 3 s by default). Android 11 (API level 30) emulator images
+get sensor values only every 800 ms, so there each swing lasts 900 ms and the default shake takes
+about 14.5 s. Set the HTTP read timeout of your client a few seconds above the shake duration.</p>
+<p>Available since driver version 10.5.0.</p>
+<h4 id="parameters_43">Parameters<a class="headerlink" href="#parameters_43" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th><div style="width:6em">Name</div></th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>durationMs?</code></td>
+<td><code>integer</code></td>
+<td>How long the shake lasts, in milliseconds, from <code>500</code> to <code>60000</code>. It is rounded to a whole number of swings. <code>3000</code> by default (<code>14400</code> on API level 30). React Native's developer menu needs sixteen swings, so shorter shakes may not open it.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="response_68">Response<a class="headerlink" href="#response_68" title="Permanent link">&para;</a></h4>
+<p><code>null</code></p>
 <h3 id="mobile-fingerprint"><code>mobile: fingerprint</code><a class="headerlink" href="#mobile-fingerprint" title="Permanent link">&para;</a></h3>
 <p>Emulates authentication using a virtual fingerprint with the specified ID. Only supported on
 emulators running Android 6 (Marshmallow / API level 23) or later.</p>
@@ -12211,7 +12314,7 @@ emulators running Android 6 (Marshmallow / API level 23) or later.</p>
 settings and running this command with the ID that the fingerprint should be assigned to. Once
 registered, the command and ID can be used in fingerprint authentication prompts.</p>
 <p>Available since driver version 2.22.0.</p>
-<h4 id="parameters_43">Parameters<a class="headerlink" href="#parameters_43" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_44">Parameters<a class="headerlink" href="#parameters_44" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -12228,14 +12331,14 @@ registered, the command and ID can be used in fingerprint authentication prompts
 </tr>
 </tbody>
 </table>
-<h4 id="response_68">Response<a class="headerlink" href="#response_68" title="Permanent link">&para;</a></h4>
+<h4 id="response_69">Response<a class="headerlink" href="#response_69" title="Permanent link">&para;</a></h4>
 <p><code>null</code></p>
 <h2 id="applications">Applications<a class="headerlink" href="#applications" title="Permanent link">&para;</a></h2>
 <h3 id="mobile-listapps"><code>mobile: listApps</code><a class="headerlink" href="#mobile-listapps" title="Permanent link">&para;</a></h3>
 <p>Retrieves information about installed applications on the device under test. Only supported since
 Android 8 (Oreo / API level 26).</p>
 <p>Available since driver version 6.9.0.</p>
-<h4 id="parameters_44">Parameters<a class="headerlink" href="#parameters_44" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_45">Parameters<a class="headerlink" href="#parameters_45" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -12252,7 +12355,7 @@ Android 8 (Oreo / API level 26).</p>
 </tr>
 </tbody>
 </table>
-<h4 id="response_69">Response<a class="headerlink" href="#response_69" title="Permanent link">&para;</a></h4>
+<h4 id="response_70">Response<a class="headerlink" href="#response_70" title="Permanent link">&para;</a></h4>
 <p><code>Record&lt;string, Record&lt;string, any&gt;&gt;</code> - mapping of package names to their details. The
 <code>versionCode</code> property is only populated for devices running Android 9 (Pie / API level 28) or
 later.</p>
@@ -12262,7 +12365,7 @@ names.</p>
 <p>Determines whether the application with the specified package identifier is installed on the device
 under test.</p>
 <p>Available since driver version 2.5.0.</p>
-<h4 id="parameters_45">Parameters<a class="headerlink" href="#parameters_45" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_46">Parameters<a class="headerlink" href="#parameters_46" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -12284,13 +12387,13 @@ under test.</p>
 </tr>
 </tbody>
 </table>
-<h4 id="response_70">Response<a class="headerlink" href="#response_70" title="Permanent link">&para;</a></h4>
+<h4 id="response_71">Response<a class="headerlink" href="#response_71" title="Permanent link">&para;</a></h4>
 <p><code>boolean</code> - <code>true</code> if the app is installed, otherwise <code>false</code></p>
 <h3 id="mobile-queryappstate"><code>mobile: queryAppState</code><a class="headerlink" href="#mobile-queryappstate" title="Permanent link">&para;</a></h3>
 <p>Retrieves the state of the application with the specified package identifier on the device under
 test.</p>
 <p>Available since driver version 2.5.0.</p>
-<h4 id="parameters_46">Parameters<a class="headerlink" href="#parameters_46" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_47">Parameters<a class="headerlink" href="#parameters_47" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -12307,7 +12410,7 @@ test.</p>
 </tr>
 </tbody>
 </table>
-<h4 id="response_71">Response<a class="headerlink" href="#response_71" title="Permanent link">&para;</a></h4>
+<h4 id="response_72">Response<a class="headerlink" href="#response_72" title="Permanent link">&para;</a></h4>
 <p><code>integer</code> - a number indicating the app state:</p>
 <table>
 <thead>
@@ -12340,7 +12443,7 @@ test.</p>
 simulating a tap on the app icon on the Android UI.</p>
 <p>For devices running Android 6 (Marshmallow / API level 23) or older, this method calls the <code>monkey</code> tool under the hood, which <a href="https://stackoverflow.com/questions/56684778/adb-shell-monkey-command-changing-device-orientation-lock">turns on auto-rotation</a>.</p>
 <p>Available since driver version 2.5.0.</p>
-<h4 id="parameters_47">Parameters<a class="headerlink" href="#parameters_47" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_48">Parameters<a class="headerlink" href="#parameters_48" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -12357,13 +12460,13 @@ simulating a tap on the app icon on the Android UI.</p>
 </tr>
 </tbody>
 </table>
-<h4 id="response_72">Response<a class="headerlink" href="#response_72" title="Permanent link">&para;</a></h4>
+<h4 id="response_73">Response<a class="headerlink" href="#response_73" title="Permanent link">&para;</a></h4>
 <p><code>null</code></p>
 <h3 id="mobile-terminateapp"><code>mobile: terminateApp</code><a class="headerlink" href="#mobile-terminateapp" title="Permanent link">&para;</a></h3>
 <p>Terminates the application with the specified package identifier and waits until its app process
 has stopped.</p>
 <p>Available since driver version 2.5.0.</p>
-<h4 id="parameters_48">Parameters<a class="headerlink" href="#parameters_48" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_49">Parameters<a class="headerlink" href="#parameters_49" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -12385,13 +12488,13 @@ has stopped.</p>
 </tr>
 </tbody>
 </table>
-<h4 id="response_73">Response<a class="headerlink" href="#response_73" title="Permanent link">&para;</a></h4>
+<h4 id="response_74">Response<a class="headerlink" href="#response_74" title="Permanent link">&para;</a></h4>
 <p><code>boolean</code> - <code>true</code> if the app was terminated, otherwise <code>false</code></p>
 <h3 id="mobile-backgroundapp"><code>mobile: backgroundApp</code><a class="headerlink" href="#mobile-backgroundapp" title="Permanent link">&para;</a></h3>
 <p>Moves the active app to the background and optionally restores it into the foreground after a
 specified duration. The call is blocking.</p>
 <p>Available since driver version 2.19.0.</p>
-<h4 id="parameters_49">Parameters<a class="headerlink" href="#parameters_49" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_50">Parameters<a class="headerlink" href="#parameters_50" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -12408,14 +12511,14 @@ specified duration. The call is blocking.</p>
 </tr>
 </tbody>
 </table>
-<h4 id="response_74">Response<a class="headerlink" href="#response_74" title="Permanent link">&para;</a></h4>
+<h4 id="response_75">Response<a class="headerlink" href="#response_75" title="Permanent link">&para;</a></h4>
 <p><code>null</code></p>
 <h3 id="mobile-installapp"><code>mobile: installApp</code><a class="headerlink" href="#mobile-installapp" title="Permanent link">&para;</a></h3>
 <p>Installs the specified application on the device under test. </p>
 <p>If a newer version of the application was already installed, the <code>INSTALL_FAILED_VERSION_DOWNGRADE</code>
 error may be raised.</p>
 <p>Available since driver version 2.5.0.</p>
-<h4 id="parameters_50">Parameters<a class="headerlink" href="#parameters_50" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_51">Parameters<a class="headerlink" href="#parameters_51" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -12467,12 +12570,12 @@ error may be raised.</p>
 </tr>
 </tbody>
 </table>
-<h4 id="response_75">Response<a class="headerlink" href="#response_75" title="Permanent link">&para;</a></h4>
+<h4 id="response_76">Response<a class="headerlink" href="#response_76" title="Permanent link">&para;</a></h4>
 <p><code>null</code></p>
 <h3 id="mobile-installmultipleapks"><code>mobile: installMultipleApks</code><a class="headerlink" href="#mobile-installmultipleapks" title="Permanent link">&para;</a></h3>
 <p>Installs one or more applications on the device under test. Uses the <code>install-multiple</code> option of
 <code>adb</code> under the hood.</p>
-<h4 id="parameters_51">Parameters<a class="headerlink" href="#parameters_51" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_52">Parameters<a class="headerlink" href="#parameters_52" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -12536,12 +12639,12 @@ error may be raised.</p>
 </tr>
 </tbody>
 </table>
-<h4 id="response_76">Response<a class="headerlink" href="#response_76" title="Permanent link">&para;</a></h4>
+<h4 id="response_77">Response<a class="headerlink" href="#response_77" title="Permanent link">&para;</a></h4>
 <p><code>null</code></p>
 <h3 id="mobile-clearapp"><code>mobile: clearApp</code><a class="headerlink" href="#mobile-clearapp" title="Permanent link">&para;</a></h3>
 <p>Clears all data associated with the application with the specified package identifier: user data,
 cache, and settings. Calls <code>adb shell pm clear &lt;appId&gt;</code> under the hood.</p>
-<h4 id="parameters_52">Parameters<a class="headerlink" href="#parameters_52" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_53">Parameters<a class="headerlink" href="#parameters_53" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -12558,12 +12661,12 @@ cache, and settings. Calls <code>adb shell pm clear &lt;appId&gt;</code> under t
 </tr>
 </tbody>
 </table>
-<h4 id="response_77">Response<a class="headerlink" href="#response_77" title="Permanent link">&para;</a></h4>
+<h4 id="response_78">Response<a class="headerlink" href="#response_78" title="Permanent link">&para;</a></h4>
 <p><code>null</code></p>
 <h3 id="mobile-removeapp"><code>mobile: removeApp</code><a class="headerlink" href="#mobile-removeapp" title="Permanent link">&para;</a></h3>
 <p>Uninstalls the application with the specified package identifier from the device under test.</p>
 <p>Available since driver version 2.5.0.</p>
-<h4 id="parameters_53">Parameters<a class="headerlink" href="#parameters_53" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_54">Parameters<a class="headerlink" href="#parameters_54" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -12595,13 +12698,13 @@ cache, and settings. Calls <code>adb shell pm clear &lt;appId&gt;</code> under t
 </tr>
 </tbody>
 </table>
-<h4 id="response_78">Response<a class="headerlink" href="#response_78" title="Permanent link">&para;</a></h4>
+<h4 id="response_79">Response<a class="headerlink" href="#response_79" title="Permanent link">&para;</a></h4>
 <p><code>boolean</code> - <code>true</code> if the app was removed, otherwise <code>false</code></p>
 <h3 id="mobile-getappstrings"><code>mobile: getAppStrings</code><a class="headerlink" href="#mobile-getappstrings" title="Permanent link">&para;</a></h3>
 <p>Retrieves string resources for the specified app language. An error is thrown if strings cannot be
 fetched, or no strings exist for the specified language.</p>
 <p>Available since driver version 2.15.0.</p>
-<h4 id="parameters_54">Parameters<a class="headerlink" href="#parameters_54" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_55">Parameters<a class="headerlink" href="#parameters_55" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -12623,11 +12726,11 @@ fetched, or no strings exist for the specified language.</p>
 </tr>
 </tbody>
 </table>
-<h4 id="response_79">Response<a class="headerlink" href="#response_79" title="Permanent link">&para;</a></h4>
+<h4 id="response_80">Response<a class="headerlink" href="#response_80" title="Permanent link">&para;</a></h4>
 <p><code>Record&lt;string, string&gt;</code> - mapping of resource identifiers to localized strings</p>
 <h3 id="mobile-getpermissions"><code>mobile: getPermissions</code><a class="headerlink" href="#mobile-getpermissions" title="Permanent link">&para;</a></h3>
 <p>Retrieves runtime permissions for a specified application package.</p>
-<h4 id="parameters_55">Parameters<a class="headerlink" href="#parameters_55" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_56">Parameters<a class="headerlink" href="#parameters_56" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -12649,14 +12752,14 @@ fetched, or no strings exist for the specified language.</p>
 </tr>
 </tbody>
 </table>
-<h4 id="response_80">Response<a class="headerlink" href="#response_80" title="Permanent link">&para;</a></h4>
+<h4 id="response_81">Response<a class="headerlink" href="#response_81" title="Permanent link">&para;</a></h4>
 <p><code>Array&lt;string&gt;</code> - list of permission names. Could be empty</p>
 <h3 id="mobile-changepermissions"><code>mobile: changePermissions</code><a class="headerlink" href="#mobile-changepermissions" title="Permanent link">&para;</a></h3>
 <p>Changes runtime permissions for a specified application package.</p>
 <p>This function supports two modes, <code>pm</code> and <code>appops</code>, which can be distinguished using the <code>target</code>
 parameter. Use of the <code>appops</code> mode requires driver version 2.11.0 or later, and the
 <a href="../insecure-features/#adb_shell"><code>adb_shell</code></a> insecure feature to be enabled.</p>
-<h4 id="parameters_56">Parameters<a class="headerlink" href="#parameters_56" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_57">Parameters<a class="headerlink" href="#parameters_57" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -12688,21 +12791,21 @@ parameter. Use of the <code>appops</code> mode requires driver version 2.11.0 or
 </tr>
 </tbody>
 </table>
-<h4 id="response_81">Response<a class="headerlink" href="#response_81" title="Permanent link">&para;</a></h4>
+<h4 id="response_82">Response<a class="headerlink" href="#response_82" title="Permanent link">&para;</a></h4>
 <p><code>null</code></p>
 <h3 id="mobile-getcurrentpackage"><code>mobile: getCurrentPackage</code><a class="headerlink" href="#mobile-getcurrentpackage" title="Permanent link">&para;</a></h3>
 <p>Retrieves the package name of the currently focused app.</p>
 <p>Available since driver version 2.20.0.</p>
-<h4 id="response_82">Response<a class="headerlink" href="#response_82" title="Permanent link">&para;</a></h4>
+<h4 id="response_83">Response<a class="headerlink" href="#response_83" title="Permanent link">&para;</a></h4>
 <p><code>string</code> - name of the focused app package. Could be <code>null</code></p>
 <h3 id="mobile-getcurrentactivity"><code>mobile: getCurrentActivity</code><a class="headerlink" href="#mobile-getcurrentactivity" title="Permanent link">&para;</a></h3>
 <p>Retrieves the name of the currently focused app activity.</p>
 <p>Available since driver version 2.20.0.</p>
-<h4 id="response_83">Response<a class="headerlink" href="#response_83" title="Permanent link">&para;</a></h4>
+<h4 id="response_84">Response<a class="headerlink" href="#response_84" title="Permanent link">&para;</a></h4>
 <p><code>string</code> - name of the focused app activity. Could be <code>null</code></p>
 <h3 id="mobile-startactivity"><code>mobile: startActivity</code><a class="headerlink" href="#mobile-startactivity" title="Permanent link">&para;</a></h3>
 <p>Starts the specified app activity using <code>adb shell am start-activity</code>.</p>
-<h4 id="parameters_57">Parameters<a class="headerlink" href="#parameters_57" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_58">Parameters<a class="headerlink" href="#parameters_58" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -12871,11 +12974,11 @@ are as follows:</p>
 </tr>
 </tbody>
 </table>
-<h4 id="response_84">Response<a class="headerlink" href="#response_84" title="Permanent link">&para;</a></h4>
+<h4 id="response_85">Response<a class="headerlink" href="#response_85" title="Permanent link">&para;</a></h4>
 <p><code>string</code> - output of the respective <code>adb</code> command</p>
 <h3 id="mobile-startservice"><code>mobile: startService</code><a class="headerlink" href="#mobile-startservice" title="Permanent link">&para;</a></h3>
 <p>Starts a specified service intent using <code>adb shell am start-service</code>/<code>adb shell am start-foreground-service</code>.</p>
-<h4 id="parameters_58">Parameters<a class="headerlink" href="#parameters_58" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_59">Parameters<a class="headerlink" href="#parameters_59" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -12947,11 +13050,11 @@ are as follows:</p>
 </tr>
 </tbody>
 </table>
-<h4 id="response_85">Response<a class="headerlink" href="#response_85" title="Permanent link">&para;</a></h4>
+<h4 id="response_86">Response<a class="headerlink" href="#response_86" title="Permanent link">&para;</a></h4>
 <p><code>string</code> - output of the respective <code>adb</code> command</p>
 <h3 id="mobile-stopservice"><code>mobile: stopService</code><a class="headerlink" href="#mobile-stopservice" title="Permanent link">&para;</a></h3>
 <p>Stops the specified service intent using <code>adb shell am stop-service</code>.</p>
-<h4 id="parameters_59">Parameters<a class="headerlink" href="#parameters_59" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_60">Parameters<a class="headerlink" href="#parameters_60" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -13018,11 +13121,11 @@ are as follows:</p>
 </tr>
 </tbody>
 </table>
-<h4 id="response_86">Response<a class="headerlink" href="#response_86" title="Permanent link">&para;</a></h4>
+<h4 id="response_87">Response<a class="headerlink" href="#response_87" title="Permanent link">&para;</a></h4>
 <p><code>string</code> - output of the respective <code>adb</code> command</p>
 <h3 id="mobile-broadcast"><code>mobile: broadcast</code><a class="headerlink" href="#mobile-broadcast" title="Permanent link">&para;</a></h3>
 <p>Sends a broadcast Intent to the Android system using <code>adb shell am broadcast</code>.</p>
-<h4 id="parameters_60">Parameters<a class="headerlink" href="#parameters_60" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_61">Parameters<a class="headerlink" href="#parameters_61" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -13099,13 +13202,13 @@ are as follows:</p>
 </tr>
 </tbody>
 </table>
-<h4 id="response_87">Response<a class="headerlink" href="#response_87" title="Permanent link">&para;</a></h4>
+<h4 id="response_88">Response<a class="headerlink" href="#response_88" title="Permanent link">&para;</a></h4>
 <p><code>string</code> - output of the respective <code>adb</code> command</p>
 <h3 id="mobile-deeplink"><code>mobile: deepLink</code><a class="headerlink" href="#mobile-deeplink" title="Permanent link">&para;</a></h3>
 <p>Opens an app-specific URI, leading directly to specific content inside the app.</p>
 <p>Refer to the <a href="https://www.headspin.io/blog/reliably-opening-deep-links-across-platforms-and-devices">Reliably Opening Deep Links Across Platforms and Devices</a>
 guide for more details.</p>
-<h4 id="parameters_61">Parameters<a class="headerlink" href="#parameters_61" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_62">Parameters<a class="headerlink" href="#parameters_62" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -13132,7 +13235,7 @@ guide for more details.</p>
 </tr>
 </tbody>
 </table>
-<h4 id="response_88">Response<a class="headerlink" href="#response_88" title="Permanent link">&para;</a></h4>
+<h4 id="response_89">Response<a class="headerlink" href="#response_89" title="Permanent link">&para;</a></h4>
 <p><code>null</code></p>
 <h3 id="mobile-deviceidle"><code>mobile: deviceidle</code><a class="headerlink" href="#mobile-deviceidle" title="Permanent link">&para;</a></h3>
 <p>Adds or removes one or more applications from the Android system whitelist for apps that should not
@@ -13142,7 +13245,7 @@ since Android 6 (Marshmallow / API level 23).</p>
 <p>Refer to the <a href="https://www.protechtraining.com/blog/post/diving-into-android-m-doze-875">Diving Into Android 'M' Doze</a>
 guide for more details.</p>
 <p>Available since driver version 2.32.0.</p>
-<h4 id="parameters_62">Parameters<a class="headerlink" href="#parameters_62" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_63">Parameters<a class="headerlink" href="#parameters_63" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -13164,7 +13267,7 @@ guide for more details.</p>
 </tr>
 </tbody>
 </table>
-<h4 id="response_89">Response<a class="headerlink" href="#response_89" title="Permanent link">&para;</a></h4>
+<h4 id="response_90">Response<a class="headerlink" href="#response_90" title="Permanent link">&para;</a></h4>
 <p><code>null</code></p>
 <h3 id="mobile-sendtrimmemory"><code>mobile: sendTrimMemory</code><a class="headerlink" href="#mobile-sendtrimmemory" title="Permanent link">&para;</a></h3>
 <p>Simulates a system memory trimming-related event for the specified package, by calling
@@ -13173,7 +13276,7 @@ guide for more details.</p>
 levels. Refer to the Android <a href="https://developer.android.com/topic/performance/memory">Manage your app's memory</a>
 guide for more details.</p>
 <p>Available since driver version 2.41.0.</p>
-<h4 id="parameters_63">Parameters<a class="headerlink" href="#parameters_63" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_64">Parameters<a class="headerlink" href="#parameters_64" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -13195,13 +13298,13 @@ guide for more details.</p>
 </tr>
 </tbody>
 </table>
-<h4 id="response_90">Response<a class="headerlink" href="#response_90" title="Permanent link">&para;</a></h4>
+<h4 id="response_91">Response<a class="headerlink" href="#response_91" title="Permanent link">&para;</a></h4>
 <p><code>null</code></p>
 <h2 id="web-context">Web Context<a class="headerlink" href="#web-context" title="Permanent link">&para;</a></h2>
 <h3 id="mobile-getcontexts"><code>mobile: getContexts</code><a class="headerlink" href="#mobile-getcontexts" title="Permanent link">&para;</a></h3>
 <p>Retrieves a detailed list of available webview contexts with their mapping information. Does not
 include non-webview (e.g. native) contexts.</p>
-<h4 id="parameters_64">Parameters<a class="headerlink" href="#parameters_64" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_65">Parameters<a class="headerlink" href="#parameters_65" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -13218,7 +13321,7 @@ include non-webview (e.g. native) contexts.</p>
 </tr>
 </tbody>
 </table>
-<h4 id="response_91">Response<a class="headerlink" href="#response_91" title="Permanent link">&para;</a></h4>
+<h4 id="response_92">Response<a class="headerlink" href="#response_92" title="Permanent link">&para;</a></h4>
 <p><code>Array&lt;Record&lt;string, any&gt;&gt;</code> - list of webview objects. Example output:</p>
 <div class="language-json highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="p">[</span>
 </span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="w">  </span><span class="p">{</span>
@@ -13260,7 +13363,7 @@ include non-webview (e.g. native) contexts.</p>
 be useful for debugging Chrome/webview automation issues and understanding what capabilities are
 being applied to the Chromedriver instance.</p>
 <p>Available since driver version 6.2.0.</p>
-<h4 id="response_92">Response<a class="headerlink" href="#response_92" title="Permanent link">&para;</a></h4>
+<h4 id="response_93">Response<a class="headerlink" href="#response_93" title="Permanent link">&para;</a></h4>
 <p><code>Record&lt;string, any&gt;</code> - map of current ChromeDriver capabilities, typically consisting of standard
 W3C WebDriver capabilities. The exact structure may depend on the Chrome/ChromeDriver version and
 the initial session capabilities.</p>
@@ -13271,7 +13374,7 @@ this method adjusts the result depending on the visible viewport, zoom level, if
 offsets, ancestor frame offsets, webview bounds, and the device pixel ratio. An error is thrown if
 the element is fully located outside of the visible viewport.</p>
 <p>Available since driver version 8.6.0.</p>
-<h4 id="parameters_65">Parameters<a class="headerlink" href="#parameters_65" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_66">Parameters<a class="headerlink" href="#parameters_66" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -13288,7 +13391,7 @@ the element is fully located outside of the visible viewport.</p>
 </tr>
 </tbody>
 </table>
-<h4 id="response_93">Response<a class="headerlink" href="#response_93" title="Permanent link">&para;</a></h4>
+<h4 id="response_94">Response<a class="headerlink" href="#response_94" title="Permanent link">&para;</a></h4>
 <p><code>Record&lt;string, integer&gt;</code> - object with the <code>x</code>, <code>y</code>, <code>width</code> and <code>height</code> properties, in native
 device screen coordinates</p>
 <h2 id="gestures">Gestures<a class="headerlink" href="#gestures" title="Permanent link">&para;</a></h2>
@@ -13300,7 +13403,7 @@ and <a href="../../guides/input-events/">Android Input Events</a> guides.</p>
 <p>Unlike <a href="https://appium.io/docs/en/latest/reference/api/webdriver/#click">the standard Element Click endpoint</a>,
 this method uses the W3C Actions API, and can be used as a workaround for cases where the standard
 endpoint does not work properly.</p>
-<h4 id="parameters_66">Parameters<a class="headerlink" href="#parameters_66" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_67">Parameters<a class="headerlink" href="#parameters_67" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -13327,11 +13430,11 @@ endpoint does not work properly.</p>
 </tr>
 </tbody>
 </table>
-<h4 id="response_94">Response<a class="headerlink" href="#response_94" title="Permanent link">&para;</a></h4>
+<h4 id="response_95">Response<a class="headerlink" href="#response_95" title="Permanent link">&para;</a></h4>
 <p><code>null</code></p>
 <h3 id="mobile-longclickgesture"><code>mobile: longClickGesture</code><a class="headerlink" href="#mobile-longclickgesture" title="Permanent link">&para;</a></h3>
 <p>Performs a long click action on the specified element or coordinates using the W3C Actions API.</p>
-<h4 id="parameters_67">Parameters<a class="headerlink" href="#parameters_67" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_68">Parameters<a class="headerlink" href="#parameters_68" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -13363,11 +13466,11 @@ endpoint does not work properly.</p>
 </tr>
 </tbody>
 </table>
-<h4 id="response_95">Response<a class="headerlink" href="#response_95" title="Permanent link">&para;</a></h4>
+<h4 id="response_96">Response<a class="headerlink" href="#response_96" title="Permanent link">&para;</a></h4>
 <p><code>null</code></p>
 <h3 id="mobile-doubleclickgesture"><code>mobile: doubleClickGesture</code><a class="headerlink" href="#mobile-doubleclickgesture" title="Permanent link">&para;</a></h3>
 <p>Performs a double click action on the specified element or coordinates using the W3C Actions API.</p>
-<h4 id="parameters_68">Parameters<a class="headerlink" href="#parameters_68" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_69">Parameters<a class="headerlink" href="#parameters_69" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -13394,13 +13497,13 @@ endpoint does not work properly.</p>
 </tr>
 </tbody>
 </table>
-<h4 id="response_96">Response<a class="headerlink" href="#response_96" title="Permanent link">&para;</a></h4>
+<h4 id="response_97">Response<a class="headerlink" href="#response_97" title="Permanent link">&para;</a></h4>
 <p><code>null</code></p>
 <h3 id="mobile-scrollgesture"><code>mobile: scrollGesture</code><a class="headerlink" href="#mobile-scrollgesture" title="Permanent link">&para;</a></h3>
 <p>Performs a scroll action on the specified element or area using the W3C Actions API.</p>
 <p>If neither <code>elementId</code> nor the area (<code>left</code>/<code>top</code>/<code>width</code>/<code>height</code>) is provided, the first scrollable
 element on the current display is scrolled. This is available since driver version 10.3.0.</p>
-<h4 id="parameters_69">Parameters<a class="headerlink" href="#parameters_69" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_70">Parameters<a class="headerlink" href="#parameters_70" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -13459,11 +13562,11 @@ clamped to the last pixel of the display, so such an edge-to-edge gesture may be
 system gesture (for example, going home) if gesture navigation is enabled on the device. Prefer
 an element or an area that is inset from the screen edges.</p>
 </div>
-<h4 id="response_97">Response<a class="headerlink" href="#response_97" title="Permanent link">&para;</a></h4>
+<h4 id="response_98">Response<a class="headerlink" href="#response_98" title="Permanent link">&para;</a></h4>
 <p><code>boolean</code> - <code>true</code> if further scrolling is possible, otherwise <code>false</code></p>
 <h3 id="mobile-draggesture"><code>mobile: dragGesture</code><a class="headerlink" href="#mobile-draggesture" title="Permanent link">&para;</a></h3>
 <p>Performs a drag action on the specified element or area using the W3C Actions API.</p>
-<h4 id="parameters_70">Parameters<a class="headerlink" href="#parameters_70" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_71">Parameters<a class="headerlink" href="#parameters_71" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -13505,11 +13608,11 @@ an element or an area that is inset from the screen edges.</p>
 </tr>
 </tbody>
 </table>
-<h4 id="response_98">Response<a class="headerlink" href="#response_98" title="Permanent link">&para;</a></h4>
+<h4 id="response_99">Response<a class="headerlink" href="#response_99" title="Permanent link">&para;</a></h4>
 <p><code>null</code></p>
 <h3 id="mobile-swipegesture"><code>mobile: swipeGesture</code><a class="headerlink" href="#mobile-swipegesture" title="Permanent link">&para;</a></h3>
 <p>Performs a swipe action on the specified element or area using the W3C Actions API.</p>
-<h4 id="parameters_71">Parameters<a class="headerlink" href="#parameters_71" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_72">Parameters<a class="headerlink" href="#parameters_72" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -13561,11 +13664,11 @@ an element or an area that is inset from the screen edges.</p>
 </tr>
 </tbody>
 </table>
-<h4 id="response_99">Response<a class="headerlink" href="#response_99" title="Permanent link">&para;</a></h4>
+<h4 id="response_100">Response<a class="headerlink" href="#response_100" title="Permanent link">&para;</a></h4>
 <p><code>null</code></p>
 <h3 id="mobile-flinggesture"><code>mobile: flingGesture</code><a class="headerlink" href="#mobile-flinggesture" title="Permanent link">&para;</a></h3>
 <p>Performs a fling gesture on the specified element or area using the W3C Actions API.</p>
-<h4 id="parameters_72">Parameters<a class="headerlink" href="#parameters_72" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_73">Parameters<a class="headerlink" href="#parameters_73" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -13612,61 +13715,10 @@ an element or an area that is inset from the screen edges.</p>
 </tr>
 </tbody>
 </table>
-<h4 id="response_100">Response<a class="headerlink" href="#response_100" title="Permanent link">&para;</a></h4>
+<h4 id="response_101">Response<a class="headerlink" href="#response_101" title="Permanent link">&para;</a></h4>
 <p><code>boolean</code> - <code>true</code> if further scrolling is possible, otherwise <code>false</code></p>
 <h3 id="mobile-pinchopengesture"><code>mobile: pinchOpenGesture</code><a class="headerlink" href="#mobile-pinchopengesture" title="Permanent link">&para;</a></h3>
 <p>Performs a pinch open gesture on the specified element or area using the W3C Actions API.</p>
-<h4 id="parameters_73">Parameters<a class="headerlink" href="#parameters_73" title="Permanent link">&para;</a></h4>
-<table>
-<thead>
-<tr>
-<th><div style="width:6em">Name</div></th>
-<th>Type</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>percent</code></td>
-<td><code>float</code></td>
-<td>Fraction of the element/area to pinch. Must be in range <code>(0..1]</code>.</td>
-</tr>
-<tr>
-<td><code>elementId?</code></td>
-<td><code>string</code></td>
-<td>The identifier of an element whose bounds should be used as the pinch area. Either this property or <code>left</code>/<code>top</code>/<code>width</code>/<code>height</code> must be provided.</td>
-</tr>
-<tr>
-<td><code>left?</code></td>
-<td><code>float</code></td>
-<td>Coordinate offset on the X-axis for the start of the pinch area. Either this property or <code>elementId</code> must be provided. Ignored if both are provided.</td>
-</tr>
-<tr>
-<td><code>top?</code></td>
-<td><code>float</code></td>
-<td>Coordinate offset on the Y-axis for the start of the pinch area. Either this property or <code>elementId</code> must be provided. Ignored if both are provided.</td>
-</tr>
-<tr>
-<td><code>width?</code></td>
-<td><code>float</code></td>
-<td>Width of the pinch area. Either this property or <code>elementId</code> must be provided. Ignored if both are provided.</td>
-</tr>
-<tr>
-<td><code>height?</code></td>
-<td><code>float</code></td>
-<td>Height of the pinch area. Either this property or <code>elementId</code> must be provided. Ignored if both are provided.</td>
-</tr>
-<tr>
-<td><code>speed?</code></td>
-<td><code>integer</code></td>
-<td>Speed of the pinch gesture in pixels per second. Set to <code>1000 * displayDensity</code> by default.</td>
-</tr>
-</tbody>
-</table>
-<h4 id="response_101">Response<a class="headerlink" href="#response_101" title="Permanent link">&para;</a></h4>
-<p><code>null</code></p>
-<h3 id="mobile-pinchclosegesture"><code>mobile: pinchCloseGesture</code><a class="headerlink" href="#mobile-pinchclosegesture" title="Permanent link">&para;</a></h3>
-<p>Performs a pinch close gesture on the specified element or area using the W3C Actions API.</p>
 <h4 id="parameters_74">Parameters<a class="headerlink" href="#parameters_74" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
@@ -13716,6 +13768,57 @@ an element or an area that is inset from the screen edges.</p>
 </table>
 <h4 id="response_102">Response<a class="headerlink" href="#response_102" title="Permanent link">&para;</a></h4>
 <p><code>null</code></p>
+<h3 id="mobile-pinchclosegesture"><code>mobile: pinchCloseGesture</code><a class="headerlink" href="#mobile-pinchclosegesture" title="Permanent link">&para;</a></h3>
+<p>Performs a pinch close gesture on the specified element or area using the W3C Actions API.</p>
+<h4 id="parameters_75">Parameters<a class="headerlink" href="#parameters_75" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th><div style="width:6em">Name</div></th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>percent</code></td>
+<td><code>float</code></td>
+<td>Fraction of the element/area to pinch. Must be in range <code>(0..1]</code>.</td>
+</tr>
+<tr>
+<td><code>elementId?</code></td>
+<td><code>string</code></td>
+<td>The identifier of an element whose bounds should be used as the pinch area. Either this property or <code>left</code>/<code>top</code>/<code>width</code>/<code>height</code> must be provided.</td>
+</tr>
+<tr>
+<td><code>left?</code></td>
+<td><code>float</code></td>
+<td>Coordinate offset on the X-axis for the start of the pinch area. Either this property or <code>elementId</code> must be provided. Ignored if both are provided.</td>
+</tr>
+<tr>
+<td><code>top?</code></td>
+<td><code>float</code></td>
+<td>Coordinate offset on the Y-axis for the start of the pinch area. Either this property or <code>elementId</code> must be provided. Ignored if both are provided.</td>
+</tr>
+<tr>
+<td><code>width?</code></td>
+<td><code>float</code></td>
+<td>Width of the pinch area. Either this property or <code>elementId</code> must be provided. Ignored if both are provided.</td>
+</tr>
+<tr>
+<td><code>height?</code></td>
+<td><code>float</code></td>
+<td>Height of the pinch area. Either this property or <code>elementId</code> must be provided. Ignored if both are provided.</td>
+</tr>
+<tr>
+<td><code>speed?</code></td>
+<td><code>integer</code></td>
+<td>Speed of the pinch gesture in pixels per second. Set to <code>1000 * displayDensity</code> by default.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="response_103">Response<a class="headerlink" href="#response_103" title="Permanent link">&para;</a></h4>
+<p><code>null</code></p>
 <h2 id="elements">Elements<a class="headerlink" href="#elements" title="Permanent link">&para;</a></h2>
 <h3 id="mobile-scroll"><code>mobile: scroll</code><a class="headerlink" href="#mobile-scroll" title="Permanent link">&para;</a></h3>
 <p>Scrolls a scrollable view with gestures until the element identified by <code>strategy</code> and <code>selector</code>
@@ -13734,7 +13837,7 @@ removing <code>UiScrollable</code> and <code>UiSelector</code> from the UiAutoma
 <code>-android predicate string</code> or <code>-android class chain</code>.
 See <a href="../../guides/migrating-from-uiscrollable/">Migrating from UiScrollable and UiSelector</a>.</p>
 </div>
-<h4 id="parameters_75">Parameters<a class="headerlink" href="#parameters_75" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_76">Parameters<a class="headerlink" href="#parameters_76" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -13776,7 +13879,7 @@ See <a href="../../guides/migrating-from-uiscrollable/">Migrating from UiScrolla
 </tr>
 </tbody>
 </table>
-<h4 id="response_103">Response<a class="headerlink" href="#response_103" title="Permanent link">&para;</a></h4>
+<h4 id="response_104">Response<a class="headerlink" href="#response_104" title="Permanent link">&para;</a></h4>
 <p><code>null</code></p>
 <h3 id="mobile-scrollbackto"><code>mobile: scrollBackTo</code><a class="headerlink" href="#mobile-scrollbackto" title="Permanent link">&para;</a></h3>
 <p>Scrolls a scrollable view until the target element is reported as displayed. The target element
@@ -13789,7 +13892,7 @@ Use <a href="#mobile-scroll">mobile: scroll</a> to scroll in an explicit directi
 working, because Google is removing <code>UiScrollable</code> and <code>UiSelector</code> from the UiAutomator
 framework. Locate the elements using other strategies.</p>
 </div>
-<h4 id="parameters_76">Parameters<a class="headerlink" href="#parameters_76" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_77">Parameters<a class="headerlink" href="#parameters_77" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -13811,14 +13914,14 @@ framework. Locate the elements using other strategies.</p>
 </tr>
 </tbody>
 </table>
-<h4 id="response_104">Response<a class="headerlink" href="#response_104" title="Permanent link">&para;</a></h4>
+<h4 id="response_105">Response<a class="headerlink" href="#response_105" title="Permanent link">&para;</a></h4>
 <p><code>null</code></p>
 <h3 id="mobile-type"><code>mobile: type</code><a class="headerlink" href="#mobile-type" title="Permanent link">&para;</a></h3>
 <p>Types the given string in the currently focused input field element.</p>
 <p>Unlike <a href="https://appium.io/docs/en/latest/reference/api/webdriver/#setvalue">the standard Element Send Keys endpoint</a>,
 this method emulates 'true' typing equivalent to an on-screen keyboard, and properly supports
 Unicode input characters.</p>
-<h4 id="parameters_77">Parameters<a class="headerlink" href="#parameters_77" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_78">Parameters<a class="headerlink" href="#parameters_78" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -13835,12 +13938,12 @@ Unicode input characters.</p>
 </tr>
 </tbody>
 </table>
-<h4 id="response_105">Response<a class="headerlink" href="#response_105" title="Permanent link">&para;</a></h4>
+<h4 id="response_106">Response<a class="headerlink" href="#response_106" title="Permanent link">&para;</a></h4>
 <p><code>boolean</code> - <code>true</code> if text was successfully sent to <code>adb</code>, otherwise <code>false</code></p>
 <h3 id="mobile-replaceelementvalue"><code>mobile: replaceElementValue</code><a class="headerlink" href="#mobile-replaceelementvalue" title="Permanent link">&para;</a></h3>
 <p>Sets the value of a given element, replacing its existing value.</p>
 <p>Available since driver version 2.22.0.</p>
-<h4 id="parameters_78">Parameters<a class="headerlink" href="#parameters_78" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_79">Parameters<a class="headerlink" href="#parameters_79" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -13862,7 +13965,7 @@ Unicode input characters.</p>
 </tr>
 </tbody>
 </table>
-<h4 id="response_106">Response<a class="headerlink" href="#response_106" title="Permanent link">&para;</a></h4>
+<h4 id="response_107">Response<a class="headerlink" href="#response_107" title="Permanent link">&para;</a></h4>
 <p><code>null</code></p>
 <h3 id="mobile-performeditoraction"><code>mobile: performEditorAction</code><a class="headerlink" href="#mobile-performeditoraction" title="Permanent link">&para;</a></h3>
 <p>Performs IME action on the currently focused editable element.</p>
@@ -13870,7 +13973,7 @@ Unicode input characters.</p>
 callback with the <code>actionId</code> argument to implement handling of actions, for example, when the
 <code>Search</code> or <code>Done</code> button is pressed on the on-screen keyboard. This method aims to emulate the
 invocation of such a callback on the focused element.</p>
-<h4 id="parameters_79">Parameters<a class="headerlink" href="#parameters_79" title="Permanent link">&para;</a></h4>
+<h4 id="parameters_80">Parameters<a class="headerlink" href="#parameters_80" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
 <tr>
@@ -13887,33 +13990,10 @@ invocation of such a callback on the focused element.</p>
 </tr>
 </tbody>
 </table>
-<h4 id="response_107">Response<a class="headerlink" href="#response_107" title="Permanent link">&para;</a></h4>
+<h4 id="response_108">Response<a class="headerlink" href="#response_108" title="Permanent link">&para;</a></h4>
 <p><code>null</code></p>
 <h3 id="mobile-acceptalert"><code>mobile: acceptAlert</code><a class="headerlink" href="#mobile-acceptalert" title="Permanent link">&para;</a></h3>
 <p>Attempts to accept an Android alert. Wraps <a href="https://appium.io/docs/en/latest/reference/api/webdriver/#postacceptalert">the standard Accept Alert endpoint</a>.</p>
-<p>This method may not always be reliable, as there is no single standard for how Android alerts
-should look like within the accessibility representation.</p>
-<h4 id="parameters_80">Parameters<a class="headerlink" href="#parameters_80" title="Permanent link">&para;</a></h4>
-<table>
-<thead>
-<tr>
-<th><div style="width:7em">Name</div></th>
-<th>Type</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>buttonLabel?</code></td>
-<td><code>string</code></td>
-<td>Optional label of the alert button to click. By default, the button will be detected automatically.</td>
-</tr>
-</tbody>
-</table>
-<h4 id="response_108">Response<a class="headerlink" href="#response_108" title="Permanent link">&para;</a></h4>
-<p><code>null</code></p>
-<h3 id="mobile-dismissalert"><code>mobile: dismissAlert</code><a class="headerlink" href="#mobile-dismissalert" title="Permanent link">&para;</a></h3>
-<p>Attempts to dismiss an Android alert. Wraps <a href="https://appium.io/docs/en/latest/reference/api/webdriver/#postdismissalert">the standard Dismiss Alert endpoint</a>.</p>
 <p>This method may not always be reliable, as there is no single standard for how Android alerts
 should look like within the accessibility representation.</p>
 <h4 id="parameters_81">Parameters<a class="headerlink" href="#parameters_81" title="Permanent link">&para;</a></h4>
@@ -13935,6 +14015,29 @@ should look like within the accessibility representation.</p>
 </table>
 <h4 id="response_109">Response<a class="headerlink" href="#response_109" title="Permanent link">&para;</a></h4>
 <p><code>null</code></p>
+<h3 id="mobile-dismissalert"><code>mobile: dismissAlert</code><a class="headerlink" href="#mobile-dismissalert" title="Permanent link">&para;</a></h3>
+<p>Attempts to dismiss an Android alert. Wraps <a href="https://appium.io/docs/en/latest/reference/api/webdriver/#postdismissalert">the standard Dismiss Alert endpoint</a>.</p>
+<p>This method may not always be reliable, as there is no single standard for how Android alerts
+should look like within the accessibility representation.</p>
+<h4 id="parameters_82">Parameters<a class="headerlink" href="#parameters_82" title="Permanent link">&para;</a></h4>
+<table>
+<thead>
+<tr>
+<th><div style="width:7em">Name</div></th>
+<th>Type</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>buttonLabel?</code></td>
+<td><code>string</code></td>
+<td>Optional label of the alert button to click. By default, the button will be detected automatically.</td>
+</tr>
+</tbody>
+</table>
+<h4 id="response_110">Response<a class="headerlink" href="#response_110" title="Permanent link">&para;</a></h4>
+<p><code>null</code></p>
 
 
 
@@ -13955,7 +14058,7 @@ should look like within the accessibility representation.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 4, 2026 15:47:43 UTC"><span class="timeago" datetime="2026-12-04T15:47:43+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 4, 2026 15:47:43 UTC">2026-12-04</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 6, 2026 10:10:22 UTC"><span class="timeago" datetime="2026-12-06T10:10:22+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 6, 2026 10:10:22 UTC">2026-12-06</span>
   </span>
 
     

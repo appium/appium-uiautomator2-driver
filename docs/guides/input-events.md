@@ -100,7 +100,7 @@ The following items are supported:
       "type": "wheel",
       "id": "wheel1",
       "actions": [
-        {"type": "scroll", "x": 0, "y": 0, "origin": "<element id>", "deltaX": 0, "deltaY": 600, "duration": 300}
+        {"type": "scroll", "x": 0, "y": 0, "origin": {"element-6066-11e4-a52e-4f735466cecf": "<element id>"}, "deltaX": 0, "deltaY": 600, "duration": 300}
       ]
     }
   ]

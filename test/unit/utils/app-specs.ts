@@ -78,28 +78,54 @@ describe('utils/app', function () {
       );
     });
 
-    it('reports only count and pattern on multiple matches and logs paths server-side', async function () {
-      const apk1 = path.join(tmpDir, 'secret-build-1.apk');
-      const apk2 = path.join(tmpDir, 'secret-build-2.apk');
-      await fs.writeFile(apk1, 'apk1');
+    it('warns and deterministically selects the first lexicographical match when multiple files match', async function () {
+      const apk2 = path.join(tmpDir, 'build-2.apk');
+      const apk1 = path.join(tmpDir, 'build-1.apk');
       await fs.writeFile(apk2, 'apk2');
+      await fs.writeFile(apk1, 'apk1');
 
-      const errorSpy = sinon.spy();
+      const warnSpy = sinon.spy();
       const pattern = path.join(tmpDir, '*.apk');
+      const resolved = await resolveAppPath(pattern, {warn: warnSpy} as any);
+
+      assert.strictEqual(resolved, apk1);
+      assert.strictEqual(warnSpy.calledOnce, true);
+      const loggedMessage = String(warnSpy.firstCall.args[0]);
+      assert.ok(loggedMessage.includes(pattern));
+      assert.ok(loggedMessage.includes(apk1));
+      assert.ok(loggedMessage.includes(apk2));
+    });
+
+    it('ignores non-app files when matching wildcards and returns generic no-match error if only non-app files match', async function () {
+      await fs.writeFile(path.join(tmpDir, 'id_ed25519'), 'secret-key');
+      await fs.writeFile(path.join(tmpDir, 'notes.txt'), 'plain text');
+
+      const pattern = path.join(tmpDir, 'i*');
       await assert.rejects(
-        () => resolveAppPath(pattern, {error: errorSpy} as any),
+        () => resolveAppPath(pattern),
         (err: Error) => {
-          assert.match(err.message, /2 files matched .*exactly one is required/);
-          assert.ok(err.message.includes(pattern));
-          assert.ok(!err.message.includes('secret-build-1.apk'));
-          assert.ok(!err.message.includes('secret-build-2.apk'));
+          assert.match(err.message, /No app file matched wildcard pattern/);
+          assert.ok(!err.message.includes('id_ed25519'));
           return true;
         },
       );
-      assert.strictEqual(errorSpy.calledOnce, true);
-      const loggedMessage = String(errorSpy.firstCall.args[0]);
-      assert.ok(loggedMessage.includes(apk1));
-      assert.ok(loggedMessage.includes(apk2));
+
+      const apkPath = path.join(tmpDir, 'install.apk');
+      await fs.writeFile(apkPath, 'apk');
+      const warnSpy = sinon.spy();
+      const resolved = await resolveAppPath(pattern, {warn: warnSpy} as any);
+      assert.strictEqual(resolved, apkPath);
+      assert.strictEqual(warnSpy.called, false);
+    });
+
+    it('matches supported extensions (.apk/.apks) case-insensitively', async function () {
+      const upperApk = path.join(tmpDir, 'release-1.APK');
+      const mixedApks = path.join(tmpDir, 'bundle-1.Apks');
+      await fs.writeFile(upperApk, 'apk');
+      await fs.writeFile(mixedApks, 'apks');
+
+      assert.strictEqual(await resolveAppPath(path.join(tmpDir, 'release-*')), upperApk);
+      assert.strictEqual(await resolveAppPath(path.join(tmpDir, 'bundle-*')), mixedApks);
     });
 
     it('ignores directories matching the wildcard pattern', async function () {

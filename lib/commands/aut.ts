@@ -8,6 +8,15 @@ import {SERVER_PACKAGE_ID, SERVER_TEST_PACKAGE_ID} from '../uiautomator2-server/
 import {resolveAppPath, signApp} from '../utils/index.js';
 
 const APP_PATH_WILDCARDS_FEATURE = 'app_path_wildcards';
+const SUPPORTED_APP_EXTENSIONS = [APK_EXTENSION, APKS_EXTENSION];
+
+async function resolveAndConfigureApp(driver: AndroidUiautomator2Driver, app: unknown): Promise<string> {
+  if (typeof app !== 'string') {
+    throw driver.log.errorWithException(`App path must be a string, received ${typeof app} (${String(app)})`);
+  }
+  const resolvedApp = driver.isFeatureEnabled(APP_PATH_WILDCARDS_FEATURE) ? await resolveAppPath(app, driver.log) : app;
+  return await driver.helpers.configureApp(resolvedApp, SUPPORTED_APP_EXTENSIONS);
+}
 
 declare module '../driver.js' {
   interface AndroidUiautomator2Driver {
@@ -22,10 +31,7 @@ declare module '../driver.js' {
 export async function prepareSessionApp(this: AndroidUiautomator2Driver): Promise<void> {
   if (this.opts.app) {
     // find and copy, or download and unzip an app url or path
-    const resolvedApp = this.isFeatureEnabled(APP_PATH_WILDCARDS_FEATURE)
-      ? await resolveAppPath(this.opts.app, this.log)
-      : this.opts.app;
-    this.opts.app = await this.helpers.configureApp(resolvedApp, [APK_EXTENSION, APKS_EXTENSION]);
+    this.opts.app = await resolveAndConfigureApp(this, this.opts.app);
     await this.checkAppPresent();
   } else if (this.opts.appPackage) {
     // the app isn't an actual app file but rather something we want to
@@ -63,15 +69,7 @@ export async function initAUT(this: AndroidUiautomator2Driver): Promise<void> {
     } catch (e) {
       throw this.log.errorWithException(`Could not parse "otherApps" capability: ${(e as Error).message}`);
     }
-    const allowWildcards = this.isFeatureEnabled(APP_PATH_WILDCARDS_FEATURE);
-    otherApps = await Promise.all(
-      otherApps.map(async (app) =>
-        this.helpers.configureApp(allowWildcards ? await resolveAppPath(app, this.log) : app, [
-          APK_EXTENSION,
-          APKS_EXTENSION,
-        ]),
-      ),
-    );
+    otherApps = await Promise.all(otherApps.map((app) => resolveAndConfigureApp(this, app)));
     await this.installOtherApks(otherApps);
   }
 

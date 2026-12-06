@@ -5,35 +5,89 @@ import type {ADB} from 'appium-adb';
 import {fs, system} from 'appium/support.js';
 import picomatch from 'picomatch';
 
+import {APKS_EXTENSION, APK_EXTENSION} from '../extensions.js';
+
 const REMOTE_APP_PATTERN = /^https?:\/\//i;
+const SUPPORTED_APP_EXTENSIONS: readonly string[] = [APK_EXTENSION, APKS_EXTENSION];
 
 function toScanInput(filePath: string): string {
   return path.sep === '\\' ? filePath.replaceAll('\\', '/') : filePath;
 }
 
-/**
- * Resolves a local app path whose filename contains glob wildcard characters
- * (e.g. `/path/to/*.apk`) to a single matching file path. Remote URLs,
- * existing literal paths on disk, and non-glob paths are returned unchanged.
- *
- * @param appPath - App capability value (local path, wildcard pattern, or remote URL)
- * @param log - Optional logger used to record matched file paths server-side on ambiguity
- * @returns Resolved app path
- */
-export async function resolveAppPath(appPath: string, log?: AppiumLogger): Promise<string> {
-  if (REMOTE_APP_PATTERN.test(appPath)) {
-    return appPath;
-  }
-
-  if (await fs.exists(appPath)) {
-    return appPath;
-  }
-
-  const matcherOptions: picomatch.PicomatchOptions = {
+function getMatcherOptions(): picomatch.PicomatchOptions {
+  return {
     dot: false,
     nocase: system.isWindows(),
   };
+}
 
+function hasSupportedAppExtension(fileName: string): boolean {
+  const ext = path.extname(fileName).toLowerCase();
+  return SUPPORTED_APP_EXTENSIONS.includes(ext);
+}
+
+async function readDirectoryEntries(dir: string, appPath: string): Promise<string[]> {
+  try {
+    return await fs.readdir(dir);
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
+      throw new Error(`No app file matched wildcard pattern '${appPath}'`, {cause: err});
+    }
+    throw err;
+  }
+}
+
+async function isRegularFile(filePath: string): Promise<boolean> {
+  try {
+    return (await fs.stat(filePath)).isFile();
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
+      return false;
+    }
+    throw err;
+  }
+}
+
+async function findMatchingAppFiles(
+  dir: string,
+  filePattern: string,
+  appPath: string,
+  matcherOptions: picomatch.PicomatchOptions,
+): Promise<string[]> {
+  const isMatch = picomatch(filePattern, matcherOptions);
+  const entries = await readDirectoryEntries(dir, appPath);
+  const matches: string[] = [];
+
+  for (const entry of entries) {
+    if (!hasSupportedAppExtension(entry) || !isMatch(entry)) {
+      continue;
+    }
+    const fullPath = path.join(dir, entry);
+    if (await isRegularFile(fullPath)) {
+      matches.push(fullPath);
+    }
+  }
+
+  return matches.sort();
+}
+
+/**
+ * Resolves a local app path whose filename contains glob wildcard characters
+ * (e.g. `/path/to/*.apk`) to a matching supported app file path (`.apk`/`.apks`).
+ * When multiple supported files match, matches are sorted in lexicographical order,
+ * a warning is logged, and the first match is returned. Remote URLs, existing
+ * literal paths on disk, and non-glob paths are returned unchanged.
+ *
+ * @param appPath - App capability value (local path, wildcard pattern, or remote URL)
+ * @param log - Optional logger used to warn when multiple files match
+ * @returns Resolved app path
+ */
+export async function resolveAppPath(appPath: string, log?: AppiumLogger): Promise<string> {
+  if (REMOTE_APP_PATTERN.test(appPath) || (await fs.exists(appPath))) {
+    return appPath;
+  }
+
+  const matcherOptions = getMatcherOptions();
   const dir = path.dirname(appPath);
   const filePattern = path.basename(appPath);
 
@@ -45,44 +99,15 @@ export async function resolveAppPath(appPath: string, log?: AppiumLogger): Promi
     return appPath;
   }
 
-  const isMatch = picomatch(filePattern, matcherOptions);
-
-  let entries: string[];
-  try {
-    entries = await fs.readdir(dir);
-  } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
-      throw new Error(`No app file matched wildcard pattern '${appPath}'`, {cause: err});
-    }
-    throw err;
-  }
-
-  const matches: string[] = [];
-  for (const entry of entries) {
-    if (!isMatch(entry)) {
-      continue;
-    }
-    const fullPath = path.join(dir, entry);
-    try {
-      const stat = await fs.stat(fullPath);
-      if (stat.isFile()) {
-        matches.push(fullPath);
-      }
-    } catch (err) {
-      if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
-        continue;
-      }
-      throw err;
-    }
-  }
-  matches.sort();
-
+  const matches = await findMatchingAppFiles(dir, filePattern, appPath, matcherOptions);
   if (matches.length === 0) {
     throw new Error(`No app file matched wildcard pattern '${appPath}'`);
   }
   if (matches.length > 1) {
-    log?.error(`Multiple app files matched wildcard pattern '${appPath}': ${matches.join(', ')}`);
-    throw new Error(`${matches.length} files matched '${appPath}'; exactly one is required`);
+    log?.warn(
+      `Multiple app files (${matches.length}) matched wildcard pattern '${appPath}': ` +
+        `${matches.join(', ')}. Selecting '${matches[0]}'`,
+    );
   }
   return matches[0];
 }

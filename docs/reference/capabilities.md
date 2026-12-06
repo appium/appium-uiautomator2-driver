@@ -597,11 +597,13 @@ When the [`app_path_wildcards` insecure feature](./insecure-features.md#app_path
 enabled (`--allow-insecure uiautomator2:app_path_wildcards`), local paths may use glob wildcard
 patterns (using [picomatch](https://github.com/micromatch/picomatch) syntax such as `*`, `?`,
 character classes like `[0-9]`, or braces like `{debug,release}`) in the filename segment (for
-example, `/path/to/app-*.apk`). Wildcards in directory segments are not supported. The pattern must
-match **exactly one** file (regular file or symlink to a file); matching zero or multiple files
-fails session startup. Dotfiles are not matched unless the pattern starts with `.`, and matching is
-case-sensitive except on Windows. Without this insecure feature enabled, wildcard characters are
-treated as literal path characters.
+example, `/path/to/app-*.apk`). Wildcards in directory segments are not supported. Only files
+(regular files or symlinks to files) with a supported extension (`.apk` or `.apks`,
+case-insensitive) are matched. If no file matches, session startup fails; if multiple files match,
+they are sorted in lexicographical order, a warning is logged, and the first match is selected.
+Dotfiles are not matched unless the pattern starts with `.`, and matching is case-sensitive except
+on Windows. Without this insecure feature enabled, wildcard characters are treated as literal path
+characters.
 
 Do not set this capability in combination with [`browserName`](#browsername).
 
@@ -841,9 +843,11 @@ When the [`app_path_wildcards` insecure feature](./insecure-features.md#app_path
 enabled (`--allow-insecure uiautomator2:app_path_wildcards`), each local path entry may use glob
 wildcard patterns in the filename segment (using
 [picomatch](https://github.com/micromatch/picomatch) syntax such as `*`, `?`, `[0-9]`, or `{a,b}`).
-Wildcards in directory segments are not supported, and each pattern must match **exactly one** file
-(zero or multiple matches fail session startup). Without this insecure feature enabled, wildcard
-characters are treated as literal path characters.
+Wildcards in directory segments are not supported, and only files with a supported extension
+(`.apk` or `.apks`, case-insensitive) are matched. If no file matches, session startup fails; if
+multiple files match, they are sorted in lexicographical order, a warning is logged, and the first
+match is selected. Without this insecure feature enabled, wildcard characters are treated as literal
+path characters.
 
 ### uninstallOtherPackages
 

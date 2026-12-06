@@ -91,5 +91,23 @@ describe('commands/aut', function () {
       sinon.assert.calledOnceWithExactly(configureAppStub, apkPath, ['.apk', '.apks']);
       sinon.assert.calledOnceWithExactly(installOtherApksStub, [apkPath]);
     });
+
+    it('rejects non-string entries in otherApps with a validation error instead of ERR_INVALID_ARG_TYPE', async function () {
+      const driver = new AndroidUiautomator2Driver({} as any, false);
+      driver.opts.otherApps = '[123]';
+      driver.helpers = {...driver.helpers};
+      sandbox.stub(driver, 'isFeatureEnabled').withArgs('app_path_wildcards').returns(true);
+      const configureAppStub = sandbox.stub(driver.helpers, 'configureApp');
+
+      await assert.rejects(
+        () => driver.initAUT(),
+        (err: Error & {code?: string}) => {
+          assert.notStrictEqual(err.code, 'ERR_INVALID_ARG_TYPE');
+          assert.match(err.message, /App path must be a string/);
+          return true;
+        },
+      );
+      sinon.assert.notCalled(configureAppStub);
+    });
   });
 });

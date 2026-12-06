@@ -1,3 +1,9 @@
+## [10.6.0](https://github.com/appium/appium-uiautomator2-driver/compare/v10.5.0...v10.6.0) (2026-12-06)
+
+### Features
+
+* support the wheel input source in W3C actions ([#1106](https://github.com/appium/appium-uiautomator2-driver/issues/1106)) ([821aaf4](https://github.com/appium/appium-uiautomator2-driver/commit/821aaf43c84e6f8fbbbc91144e9b694b60f13430))
+
 ## [10.5.0](https://github.com/appium/appium-uiautomator2-driver/compare/v10.4.3...v10.5.0) (2026-12-06)
 
 ### Features

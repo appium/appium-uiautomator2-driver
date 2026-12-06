@@ -1488,6 +1488,39 @@ Available since driver version 10.4.3.
 `number[]` - the components of the sensor value, for example `[0, 9.77631, 0.812349]` for
 `acceleration` (x, y and z in m/s²) or `[1013.25]` for `pressure` (hPa)
 
+### `mobile: shake`
+
+Shakes the device under test. Only supported on emulators, because Android has no API to inject
+motion on real devices. The XCUITest driver's `mobile: shake` is likewise simulator-only. On real
+devices, use the Espresso driver's [`mobile: shake`](https://appium.github.io/appium-espresso-driver/latest/reference/execute-methods/#mobile-shake),
+which feeds accelerometer samples directly to the sensor listeners of the app under test.
+
+The emulated accelerometer swings by 33 m/s² to alternating sides along the device x axis (the y
+axis in landscape), holding each swing for 150 ms, and then returns to the value it had before the
+call. The device reports about 3.5 g during the shake, which common shake detectors (for example
+[Seismic](https://github.com/square/seismic), React Native's developer menu, or listeners with a
+g-force threshold of up to 3.5 g) recognise. Apps that listen to the linear acceleration sensor see
+the same swings, because Android derives that sensor from the accelerometer. The uncalibrated
+accelerometer of API level 33 and later images does not move. Like a real shake, it may be reported
+to the app more than once. The screen orientation does not change.
+
+The call returns when the shake is over, slightly later than `durationMs` because each swing waits
+for the emulator console (a little over 3 s by default). Android 11 (API level 30) emulator images
+get sensor values only every 800 ms, so there each swing lasts 900 ms and the default shake takes
+about 14.5 s. Set the HTTP read timeout of your client a few seconds above the shake duration.
+
+Available since driver version 10.5.0.
+
+#### Parameters
+
+|<div style="width:6em">Name</div>|Type|Description|
+|--|--|--|
+|`durationMs?`|`integer`|How long the shake lasts, in milliseconds, from `500` to `60000`. It is rounded to a whole number of swings. `3000` by default (`14400` on API level 30). React Native's developer menu needs sixteen swings, so shorter shakes may not open it.|
+
+#### Response
+
+`null`
+
 ### `mobile: fingerprint`
 
 Emulates authentication using a virtual fingerprint with the specified ID. Only supported on

@@ -68,6 +68,7 @@ import {
   mobileGetDeviceInfo,
   mobileGetDeclaredOrientation,
   mobileResetAccessibilityCache,
+  mobileShake,
 } from './commands/misc.js';
 import {setUrl, mobileDeepLink, back} from './commands/navigation.js';
 import {
@@ -683,6 +684,7 @@ Object.assign(AndroidUiautomator2Driver.prototype, {
   mobileGetDeviceInfo,
   mobileGetDeclaredOrientation,
   mobileResetAccessibilityCache,
+  mobileShake,
 
   // windows
   mobileListWindows,

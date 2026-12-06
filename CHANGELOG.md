@@ -1,3 +1,9 @@
+## [10.5.0](https://github.com/appium/appium-uiautomator2-driver/compare/v10.4.3...v10.5.0) (2026-12-06)
+
+### Features
+
+* add mobile: shake for emulators ([#1100](https://github.com/appium/appium-uiautomator2-driver/issues/1100)) ([21d6140](https://github.com/appium/appium-uiautomator2-driver/commit/21d614005c31221d11477c72ad54bb8b24f11793))
+
 ## [10.4.3](https://github.com/appium/appium-uiautomator2-driver/compare/v10.4.2...v10.4.3) (2026-12-04)
 
 ### Miscellaneous Chores

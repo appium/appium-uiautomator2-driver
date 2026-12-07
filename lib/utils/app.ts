@@ -232,15 +232,15 @@ export async function resolveAppPath(appPath: string, log?: AppiumLogger): Promi
     throw new Error(`Wildcard patterns are only supported in the filename, not in directory segments: '${appPath}'`);
   }
 
-  const normalizedFilePattern = escapeLiteralGrouping(filePattern);
-  if (!picomatch.scan(normalizedFilePattern, matcherOptions).isGlob) {
-    return appPath;
-  }
-
   if (filePattern.length > MAX_WILDCARD_PATTERN_LENGTH) {
     throw new Error(
       `Wildcard pattern exceeds maximum length of ${MAX_WILDCARD_PATTERN_LENGTH} characters: '${appPath}'`,
     );
+  }
+
+  const normalizedFilePattern = escapeLiteralGrouping(filePattern);
+  if (!picomatch.scan(normalizedFilePattern, matcherOptions).isGlob) {
+    return appPath;
   }
 
   const match = await findMatchingAppFile(dir, normalizedFilePattern, appPath, matcherOptions, log);

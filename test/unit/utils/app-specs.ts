@@ -386,9 +386,17 @@ describe('utils/app', function () {
       await assert.rejects(() => resolveAppPath(pipeWildcard), /No app file matched wildcard pattern/);
     });
 
-    it('rejects overly long wildcard filename patterns', async function () {
+    it('rejects overly long filename patterns before grouping normalization', async function () {
       const longPattern = path.join(tmpDir, `${'a'.repeat(510)}*.apk`);
       await assert.rejects(() => resolveAppPath(longPattern), /exceeds maximum length/);
+
+      const overlongMalformed = path.join(tmpDir, `${'['.repeat(20_000)}.apk`);
+      const startMs = Date.now();
+      await assert.rejects(() => resolveAppPath(overlongMalformed), /exceeds maximum length/);
+      assert.ok(Date.now() - startMs < 500);
+
+      sandbox.stub(appiumFs, 'exists').resolves(true);
+      assert.strictEqual(await resolveAppPath(overlongMalformed), overlongMalformed);
     });
 
     it('stops stating after the first sorted regular file and warns using matching entry names', async function () {

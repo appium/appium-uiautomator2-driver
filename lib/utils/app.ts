@@ -11,6 +11,7 @@ const REMOTE_APP_PATTERN = /^https?:\/\//i;
 const DIRECTORY_WILDCARD_PATTERN = /[*?]/;
 const MAX_WILDCARD_PATTERN_LENGTH = 512;
 const MAX_LOGGED_MATCHES = 5;
+const POSIX_CLASS_NAMES = new Set(Object.keys(picomatch.constants.POSIX_REGEX_SOURCE));
 
 interface WildcardMatchResult {
   selected: string;
@@ -23,15 +24,57 @@ function toScanInput(filePath: string): string {
 }
 
 /**
- * Escapes unescaped `(`, `)`, and `|` outside character classes and double-quoted
- * segments so picomatch treats them as literal filename characters when extglobs
- * are disabled.
+ * Finds the closing `]` for a character class starting at `openIndex`, matching
+ * picomatch's handling of leading literal `]`, backslash escapes, and POSIX
+ * classes such as `[:digit:]`. Returns `-1` when the bracket expression is
+ * unclosed (e.g. `[]` or `[^]`).
+ */
+function findClosingBracket(pattern: string, openIndex: number): number {
+  let i = openIndex + 1;
+  if (i < pattern.length && pattern[i] === '^') {
+    i++;
+  }
+  if (i < pattern.length && pattern[i] === ']') {
+    i++;
+  }
+
+  while (i < pattern.length) {
+    const ch = pattern[i];
+    if (ch === '\\') {
+      let backslashes = 1;
+      while (i + backslashes < pattern.length && pattern[i + backslashes] === '\\') {
+        backslashes++;
+      }
+      // Picomatch collapses 3+ trailing backslashes and consumes the next character as escaped
+      i += backslashes >= 4 || backslashes % 2 === 1 ? backslashes + 1 : backslashes;
+      continue;
+    }
+
+    if (ch === '[' && pattern[i + 1] === ':') {
+      const colonEnd = pattern.indexOf(':', i + 2);
+      if (colonEnd !== -1 && POSIX_CLASS_NAMES.has(pattern.slice(i + 2, colonEnd))) {
+        i = colonEnd + 2;
+        continue;
+      }
+    }
+
+    if (ch === ']') {
+      return i;
+    }
+
+    i++;
+  }
+
+  return -1;
+}
+
+/**
+ * Escapes unescaped `"`, `(`, `)`, `|`, and unclosed `[` outside closed
+ * character classes so picomatch treats them as literal filename characters
+ * when extglobs are disabled.
  */
 function escapeLiteralGrouping(pattern: string): string {
   let result = '';
-  let inBracket = false;
-  let bracketStart = -1;
-  let inQuotes = false;
 
   for (let i = 0; i < pattern.length; i++) {
     const ch = pattern[i];
@@ -44,39 +87,52 @@ function escapeLiteralGrouping(pattern: string): string {
       continue;
     }
 
-    if (inBracket) {
-      result += ch;
-      const isLiteralClosingBracket =
-        ch === ']' && (i === bracketStart + 1 || (i === bracketStart + 2 && pattern[bracketStart + 1] === '^'));
-      if (ch === ']' && !isLiteralClosingBracket) {
-        inBracket = false;
+    if (ch === '[') {
+      const closeIndex = findClosingBracket(pattern, i);
+      if (closeIndex !== -1) {
+        result += pattern.slice(i, closeIndex + 1);
+        i = closeIndex;
+      } else {
+        result += '\\[';
       }
       continue;
     }
 
-    if (ch === '"') {
-      inQuotes = !inQuotes;
-      result += ch;
+    if (ch === '"' || ch === '(' || ch === ')' || ch === '|') {
+      result += `\\${ch}`;
       continue;
-    }
-
-    if (!inQuotes) {
-      if (ch === '[' && pattern.indexOf(']', i + 1) !== -1) {
-        inBracket = true;
-        bracketStart = i;
-        result += ch;
-        continue;
-      }
-      if (ch === '(' || ch === ')' || ch === '|') {
-        result += `\\${ch}`;
-        continue;
-      }
     }
 
     result += ch;
   }
 
   return result;
+}
+
+function hasUnsafeParseState(state: picomatch.MatcherWithState['state']): boolean {
+  if (state.quotes !== 0) {
+    return true;
+  }
+
+  for (const token of state.tokens) {
+    if (token.type === 'paren') {
+      return true;
+    }
+    if (token.type === 'bracket' && token.value.startsWith('[')) {
+      if (!token.value.endsWith(']')) {
+        return true;
+      }
+      let trailingBackslashes = 0;
+      for (let i = token.value.length - 2; i >= 0 && token.value[i] === '\\'; i--) {
+        trailingBackslashes++;
+      }
+      if (trailingBackslashes % 2 === 1) {
+        return true;
+      }
+    }
+  }
+
+  return false;
 }
 
 function getMatcherOptions(): picomatch.PicomatchOptions {
@@ -122,21 +178,28 @@ async function findMatchingAppFile(
   matcherOptions: picomatch.PicomatchOptions,
   log?: AppiumLogger,
 ): Promise<WildcardMatchResult | undefined> {
-  const isMatch = picomatch(filePattern, {
-    ...matcherOptions,
-    maxLength: Math.max(MAX_WILDCARD_PATTERN_LENGTH, filePattern.length),
-  });
+  const isMatch = picomatch(
+    filePattern,
+    {
+      ...matcherOptions,
+      fastpaths: false,
+      maxLength: Math.max(MAX_WILDCARD_PATTERN_LENGTH, filePattern.length),
+    },
+    true,
+  );
+  if (hasUnsafeParseState(isMatch.state)) {
+    throw new Error(`Unsupported wildcard pattern '${appPath}'`);
+  }
   const entries = await readDirectoryEntries(dir, appPath, log);
   const candidates = entries.filter((entry) => hasSupportedAppExtension(entry) && isMatch(entry)).sort();
 
   for (let i = 0; i < candidates.length; i++) {
     const fullPath = path.join(dir, candidates[i]);
     if (await isRegularFile(fullPath, log)) {
-      const remaining = candidates.slice(i);
       return {
         selected: fullPath,
-        candidateCount: remaining.length,
-        previewEntries: remaining.slice(0, MAX_LOGGED_MATCHES),
+        candidateCount: candidates.length,
+        previewEntries: candidates.slice(0, MAX_LOGGED_MATCHES),
       };
     }
   }

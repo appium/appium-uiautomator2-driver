@@ -294,6 +294,62 @@ describe('utils/app', function () {
       assert.strictEqual(await resolveAppPath(path.join(tmpDir, 'char-[()]-*.apk')), bracketParenApk);
     });
 
+    it('preserves literal grouping and quotes across quote and bracket edge cases', async function () {
+      const cases: Array<{
+        pattern: string;
+        files: string[];
+        expected: string;
+        usesDoubleQuote?: boolean;
+      }> = [
+        {
+          pattern: 'app-"(debug)-*.apk',
+          files: ['app-"(debug)-1.apk', 'app-"debug-1.apk'],
+          expected: 'app-"(debug)-1.apk',
+          usesDoubleQuote: true,
+        },
+        {
+          pattern: 'app-[[:digit:][]-(debug)-*.apk',
+          files: ['app-1-(debug)-1.apk', 'app-1-debug-1.apk'],
+          expected: 'app-1-(debug)-1.apk',
+        },
+        {
+          pattern: 'app-[]-(debug)-*.apk',
+          files: ['app-[]-(debug)-1.apk', 'app-[]-debug-.apk'],
+          expected: 'app-[]-(debug)-1.apk',
+        },
+        {
+          pattern: 'app-"(debug)".apk',
+          files: ['app-"debug.apk'],
+          expected: 'app-"(debug)".apk',
+          usesDoubleQuote: true,
+        },
+      ];
+
+      for (const {pattern, files, expected, usesDoubleQuote} of cases) {
+        const caseDir = await fs.mkdtemp(path.join(tmpDir, 'case-'));
+        const warnSpy = sinon.spy();
+
+        if (usesDoubleQuote && process.platform === 'win32') {
+          const existingFiles = new Set(files.map((name) => path.join(caseDir, name)));
+          sandbox.stub(appiumFs, 'exists').callsFake(async (target) => existingFiles.has(String(target)));
+          sandbox.stub(appiumFs, 'readdir').resolves(files as any);
+          sandbox.stub(appiumFs, 'stat').resolves({isFile: () => true} as any);
+        } else {
+          for (const fileName of files) {
+            await fs.writeFile(path.join(caseDir, fileName), 'apk');
+          }
+        }
+
+        try {
+          const resolved = await resolveAppPath(path.join(caseDir, pattern), {warn: warnSpy} as any);
+          assert.strictEqual(resolved, path.join(caseDir, expected), `case ${pattern}`);
+          assert.strictEqual(warnSpy.called, false, `unexpected warning for ${pattern}`);
+        } finally {
+          sandbox.restore();
+        }
+      }
+    });
+
     it('throws when non-existent [] patterns match nothing and keeps literal () or escaped paths unchanged', async function () {
       await fs.writeFile(path.join(tmpDir, 'a.apk'), 'apk');
       await fs.writeFile(path.join(tmpDir, 'app 1.apk'), 'sibling');
@@ -377,6 +433,25 @@ describe('utils/app', function () {
       assert.ok(loggedMessage.includes('a.apk, z.apk'));
       assert.ok(loggedMessage.includes(`Selected file: '${firstFile}'`));
       assert.ok(!loggedMessage.includes('Multiple app files'));
+    });
+
+    it('counts all matching entry names when a matching directory sorts before the selected regular file', async function () {
+      await fs.mkdir(path.join(tmpDir, 'a.apk'));
+      const secondFile = path.join(tmpDir, 'b.apk');
+      await fs.writeFile(secondFile, 'apk-b');
+      await fs.writeFile(path.join(tmpDir, 'c.apk'), 'apk-c');
+
+      const statSpy = sandbox.spy(appiumFs, 'stat');
+      const warnSpy = sinon.spy();
+      const resolved = await resolveAppPath(path.join(tmpDir, '*.apk'), {warn: warnSpy} as any);
+
+      assert.strictEqual(resolved, secondFile);
+      assert.strictEqual(statSpy.callCount, 2);
+      assert.strictEqual(warnSpy.calledOnce, true);
+      const loggedMessage = String(warnSpy.firstCall.args[0]);
+      assert.ok(loggedMessage.includes('Multiple entry names (3)'));
+      assert.ok(loggedMessage.includes('a.apk, b.apk, c.apk'));
+      assert.ok(loggedMessage.includes(`Selected file: '${secondFile}'`));
     });
   });
 });

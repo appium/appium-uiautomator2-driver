@@ -60,13 +60,14 @@ describe('utils/app', function () {
       assert.strictEqual(resolved, apkPath);
     });
 
-    it('ignores dotfiles unless the pattern starts with a dot', async function () {
-      await fs.writeFile(path.join(tmpDir, '.hidden.apk'), 'hidden');
+    it('skips dotfiles for *.apk and matches them for .*.apk', async function () {
+      const hiddenPath = path.join(tmpDir, '.hidden.apk');
+      await fs.writeFile(hiddenPath, 'hidden');
       const apkPath = path.join(tmpDir, 'visible.apk');
       await fs.writeFile(apkPath, 'visible');
 
-      const resolved = await resolveAppPath(path.join(tmpDir, '*.apk'));
-      assert.strictEqual(resolved, apkPath);
+      assert.strictEqual(await resolveAppPath(path.join(tmpDir, '*.apk')), apkPath);
+      assert.strictEqual(await resolveAppPath(path.join(tmpDir, '.*.apk')), hiddenPath);
     });
 
     it('throws when no file matches the wildcard pattern', async function () {
@@ -155,9 +156,11 @@ describe('utils/app', function () {
       assert.strictEqual(resolved, apk1);
       assert.strictEqual(warnSpy.calledOnce, true);
       const loggedMessage = String(warnSpy.firstCall.args[0]);
+      assert.ok(loggedMessage.includes('Multiple entry names (2)'));
       assert.ok(loggedMessage.includes(pattern));
-      assert.ok(loggedMessage.includes(apk1));
-      assert.ok(loggedMessage.includes(apk2));
+      assert.ok(loggedMessage.includes('build-1.apk'));
+      assert.ok(loggedMessage.includes('build-2.apk'));
+      assert.ok(loggedMessage.includes(`Selected file: '${apk1}'`));
     });
 
     it('ignores non-app files when matching wildcards and returns generic no-match error if only non-app files match', async function () {
@@ -269,25 +272,48 @@ describe('utils/app', function () {
       assert.strictEqual(await resolveAppPath(path.join(bracketDir, 'app-*.apk')), bracketApp);
     });
 
-    it('throws when non-existent () or [] patterns match nothing and keeps escaped paths unexpanded', async function () {
+    it('preserves literal parentheses in wildcard patterns and character classes', async function () {
+      const parenApk = path.join(tmpDir, 'app-(debug)-1.apk');
+      const plainApk = path.join(tmpDir, 'app-debug-1.apk');
+      await fs.writeFile(parenApk, 'paren-apk');
+      await fs.writeFile(plainApk, 'plain-apk');
+
+      const warnSpy = sinon.spy();
+      assert.strictEqual(
+        await resolveAppPath(path.join(tmpDir, 'app-(debug)-*.apk'), {warn: warnSpy} as any),
+        parenApk,
+      );
+      assert.strictEqual(warnSpy.called, false);
+      assert.strictEqual(await resolveAppPath(path.join(tmpDir, 'app-{(debug),release}-*.apk')), parenApk);
+      if (path.sep !== '\\') {
+        assert.strictEqual(await resolveAppPath(path.join(tmpDir, String.raw`app-\(debug\)-*.apk`)), parenApk);
+      }
+
+      const bracketParenApk = path.join(tmpDir, 'char-(-1.apk');
+      await fs.writeFile(bracketParenApk, 'bracket-paren');
+      assert.strictEqual(await resolveAppPath(path.join(tmpDir, 'char-[()]-*.apk')), bracketParenApk);
+    });
+
+    it('throws when non-existent [] patterns match nothing and keeps literal () or escaped paths unchanged', async function () {
       await fs.writeFile(path.join(tmpDir, 'a.apk'), 'apk');
+      await fs.writeFile(path.join(tmpDir, 'app 1.apk'), 'sibling');
 
       await assert.rejects(
         () => resolveAppPath(path.join(tmpDir, 'app[1].apk')),
         /No app file matched wildcard pattern/,
       );
-      await assert.rejects(
-        () => resolveAppPath(path.join(tmpDir, 'app (1).apk')),
-        /No app file matched wildcard pattern/,
-      );
+
+      const literalParenPath = path.join(tmpDir, 'app (1).apk');
+      assert.strictEqual(await resolveAppPath(literalParenPath), literalParenPath);
 
       const escapedPath = path.join(tmpDir, String.raw`\[a\].apk`);
       assert.strictEqual(await resolveAppPath(escapedPath), escapedPath);
     });
 
-    it('disables extglobs and leading negation to prevent catastrophic backtracking', async function () {
+    it('disables extglobs, pipe alternation, and leading negation to prevent catastrophic backtracking', async function () {
       await fs.writeFile(path.join(tmpDir, `${'a'.repeat(30)}.apks`), 'apks');
       await fs.writeFile(path.join(tmpDir, 'other.apk'), 'apk');
+      await fs.writeFile(path.join(tmpDir, 'app).apk'), 'apk');
 
       const nestedExtglob = path.join(tmpDir, '*(a*(a*(a*(a*(a*(a)))))).apk');
       const startMs = Date.now();
@@ -298,7 +324,10 @@ describe('utils/app', function () {
       assert.strictEqual(await resolveAppPath(negatedLiteral), negatedLiteral);
 
       const extglobPlus = path.join(tmpDir, '+(other|app).apk');
-      await assert.rejects(() => resolveAppPath(extglobPlus), /No app file matched wildcard pattern/);
+      assert.strictEqual(await resolveAppPath(extglobPlus), extglobPlus);
+
+      const pipeWildcard = path.join(tmpDir, '*(other|app).apk');
+      await assert.rejects(() => resolveAppPath(pipeWildcard), /No app file matched wildcard pattern/);
     });
 
     it('rejects overly long wildcard filename patterns', async function () {
@@ -306,7 +335,7 @@ describe('utils/app', function () {
       await assert.rejects(() => resolveAppPath(longPattern), /exceeds maximum length/);
     });
 
-    it('stops stating after the first sorted regular file and bounds multi-match warning output', async function () {
+    it('stops stating after the first sorted regular file and warns using matching entry names', async function () {
       const created: string[] = [];
       for (let i = 1; i <= 12; i++) {
         const file = path.join(tmpDir, `build-${String(i).padStart(2, '0')}.apk`);
@@ -323,11 +352,31 @@ describe('utils/app', function () {
       assert.strictEqual(statSpy.callCount, 1);
       assert.strictEqual(warnSpy.calledOnce, true);
       const loggedMessage = String(warnSpy.firstCall.args[0]);
-      assert.ok(loggedMessage.includes('(12)'));
-      assert.ok(loggedMessage.includes(created[0]));
-      assert.ok(loggedMessage.includes(created[4]));
+      assert.ok(loggedMessage.includes('Multiple entry names (12)'));
+      assert.ok(loggedMessage.includes('build-01.apk'));
+      assert.ok(loggedMessage.includes('build-05.apk'));
       assert.ok(loggedMessage.includes('+7 more'));
-      assert.ok(!loggedMessage.includes(created[11]));
+      assert.ok(!loggedMessage.includes('build-12.apk'));
+      assert.ok(loggedMessage.includes(`Selected file: '${created[0]}'`));
+    });
+
+    it('describes remaining entries as entry names when a later matching entry is a directory', async function () {
+      const firstFile = path.join(tmpDir, 'a.apk');
+      await fs.writeFile(firstFile, 'apk');
+      await fs.mkdir(path.join(tmpDir, 'z.apk'));
+
+      const statSpy = sandbox.spy(appiumFs, 'stat');
+      const warnSpy = sinon.spy();
+      const resolved = await resolveAppPath(path.join(tmpDir, '*.apk'), {warn: warnSpy} as any);
+
+      assert.strictEqual(resolved, firstFile);
+      assert.strictEqual(statSpy.callCount, 1);
+      assert.strictEqual(warnSpy.calledOnce, true);
+      const loggedMessage = String(warnSpy.firstCall.args[0]);
+      assert.ok(loggedMessage.includes('Multiple entry names (2)'));
+      assert.ok(loggedMessage.includes('a.apk, z.apk'));
+      assert.ok(loggedMessage.includes(`Selected file: '${firstFile}'`));
+      assert.ok(!loggedMessage.includes('Multiple app files'));
     });
   });
 });

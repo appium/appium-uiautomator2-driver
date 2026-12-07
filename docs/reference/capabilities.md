@@ -601,9 +601,9 @@ example, `/path/to/app-*.apk`). Wildcards in directory segments are not supporte
 (regular files or symlinks to files) with a supported extension (`.apk` or `.apks`,
 case-insensitive) are matched. If no file matches, session startup fails; if multiple files match,
 they are sorted in lexicographical order, a warning is logged, and the first match is selected.
-Dotfiles are not matched unless the pattern starts with `.`, and matching is case-sensitive except
-on Windows. Without this insecure feature enabled, wildcard characters are treated as literal path
-characters.
+Dotfiles are skipped by default (for example, `*.apk` skips dotfiles, while `.*.apk` matches hidden
+APKs), and matching is case-sensitive except on Windows. Without this insecure feature enabled,
+wildcard characters are treated as literal path characters.
 
 Do not set this capability in combination with [`browserName`](#browsername).
 

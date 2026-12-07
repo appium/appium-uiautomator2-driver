@@ -15,11 +15,68 @@ const MAX_LOGGED_MATCHES = 5;
 interface WildcardMatchResult {
   selected: string;
   candidateCount: number;
-  previewPaths: string[];
+  previewEntries: string[];
 }
 
 function toScanInput(filePath: string): string {
   return path.sep === '\\' ? filePath.replaceAll('\\', '/') : filePath;
+}
+
+/**
+ * Escapes unescaped `(`, `)`, and `|` outside character classes and double-quoted
+ * segments so picomatch treats them as literal filename characters when extglobs
+ * are disabled.
+ */
+function escapeLiteralGrouping(pattern: string): string {
+  let result = '';
+  let inBracket = false;
+  let bracketStart = -1;
+  let inQuotes = false;
+
+  for (let i = 0; i < pattern.length; i++) {
+    const ch = pattern[i];
+
+    if (ch === '\\') {
+      result += ch;
+      if (i + 1 < pattern.length) {
+        result += pattern[++i];
+      }
+      continue;
+    }
+
+    if (inBracket) {
+      result += ch;
+      const isLiteralClosingBracket =
+        ch === ']' && (i === bracketStart + 1 || (i === bracketStart + 2 && pattern[bracketStart + 1] === '^'));
+      if (ch === ']' && !isLiteralClosingBracket) {
+        inBracket = false;
+      }
+      continue;
+    }
+
+    if (ch === '"') {
+      inQuotes = !inQuotes;
+      result += ch;
+      continue;
+    }
+
+    if (!inQuotes) {
+      if (ch === '[' && pattern.indexOf(']', i + 1) !== -1) {
+        inBracket = true;
+        bracketStart = i;
+        result += ch;
+        continue;
+      }
+      if (ch === '(' || ch === ')' || ch === '|') {
+        result += `\\${ch}`;
+        continue;
+      }
+    }
+
+    result += ch;
+  }
+
+  return result;
 }
 
 function getMatcherOptions(): picomatch.PicomatchOptions {
@@ -65,7 +122,10 @@ async function findMatchingAppFile(
   matcherOptions: picomatch.PicomatchOptions,
   log?: AppiumLogger,
 ): Promise<WildcardMatchResult | undefined> {
-  const isMatch = picomatch(filePattern, matcherOptions);
+  const isMatch = picomatch(filePattern, {
+    ...matcherOptions,
+    maxLength: Math.max(MAX_WILDCARD_PATTERN_LENGTH, filePattern.length),
+  });
   const entries = await readDirectoryEntries(dir, appPath, log);
   const candidates = entries.filter((entry) => hasSupportedAppExtension(entry) && isMatch(entry)).sort();
 
@@ -76,7 +136,7 @@ async function findMatchingAppFile(
       return {
         selected: fullPath,
         candidateCount: remaining.length,
-        previewPaths: remaining.slice(0, MAX_LOGGED_MATCHES).map((entry) => path.join(dir, entry)),
+        previewEntries: remaining.slice(0, MAX_LOGGED_MATCHES),
       };
     }
   }
@@ -87,7 +147,7 @@ async function findMatchingAppFile(
 /**
  * Resolves a local app path whose filename contains glob wildcard characters
  * (e.g. `/path/to/*.apk`) to a matching supported app file path (`.apk`/`.apks`).
- * When multiple supported files match, candidates are sorted in lexicographical order,
+ * When multiple supported entries match, candidates are sorted in lexicographical order,
  * a warning is logged, and the first regular file match is returned. Remote URLs, existing
  * literal paths on disk, and non-glob paths are returned unchanged.
  *
@@ -109,7 +169,8 @@ export async function resolveAppPath(appPath: string, log?: AppiumLogger): Promi
     throw new Error(`Wildcard patterns are only supported in the filename, not in directory segments: '${appPath}'`);
   }
 
-  if (!picomatch.scan(filePattern, matcherOptions).isGlob) {
+  const normalizedFilePattern = escapeLiteralGrouping(filePattern);
+  if (!picomatch.scan(normalizedFilePattern, matcherOptions).isGlob) {
     return appPath;
   }
 
@@ -119,17 +180,19 @@ export async function resolveAppPath(appPath: string, log?: AppiumLogger): Promi
     );
   }
 
-  const match = await findMatchingAppFile(dir, filePattern, appPath, matcherOptions, log);
+  const match = await findMatchingAppFile(dir, normalizedFilePattern, appPath, matcherOptions, log);
   if (!match) {
     throw new Error(`No app file matched wildcard pattern '${appPath}'`);
   }
   if (match.candidateCount > 1) {
-    const extraCount = match.candidateCount - match.previewPaths.length;
+    const extraCount = match.candidateCount - match.previewEntries.length;
     const preview =
-      extraCount > 0 ? `${match.previewPaths.join(', ')}, ... (+${extraCount} more)` : match.previewPaths.join(', ');
+      extraCount > 0
+        ? `${match.previewEntries.join(', ')}, ... (+${extraCount} more)`
+        : match.previewEntries.join(', ');
     log?.warn(
-      `Multiple app files (${match.candidateCount}) matched wildcard pattern '${appPath}': ` +
-        `${preview}. Selecting '${match.selected}'`,
+      `Multiple entry names (${match.candidateCount}) matched wildcard pattern '${appPath}': ` +
+        `${preview}. Selected file: '${match.selected}'`,
     );
   }
   return match.selected;

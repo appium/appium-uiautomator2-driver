@@ -181,6 +181,29 @@ describe('Gestures', function () {
     });
   });
 
+  describe('fling, pinch and swipe with a partial area', function () {
+    const gestures = [
+      ['mobile: flingGesture', {direction: 'up'}],
+      ['mobile: pinchCloseGesture', {percent: 0.5}],
+      ['mobile: pinchOpenGesture', {percent: 0.5}],
+      ['mobile: swipeGesture', {direction: 'right', percent: 0.5}],
+    ] as const;
+
+    for (const [script, args] of gestures) {
+      it(`${script} should reject a partial area`, async function () {
+        await assert.rejects(driver.execute(script, {...args, left: 1, top: 2}), /must be provided together/);
+        assert.equal(commandStub.callCount, 0);
+      });
+
+      it(`${script} should ignore a partial area if an element is given`, async function () {
+        await driver.execute(script, {...args, elementId: 'el1', left: 1, top: 2});
+        assert.equal(commandStub.callCount, 1);
+        assert.deepEqual(commandStub.firstCall.args[2].origin, util.wrapElement('el1'));
+        assert.equal(commandStub.firstCall.args[2].area, undefined);
+      });
+    }
+  });
+
   describe('mobile: scrollGesture', function () {
     it('should accept neither an element nor an area', async function () {
       await driver.execute('mobile: scrollGesture', {direction: 'down', percent: 1});
@@ -235,6 +258,14 @@ describe('Gestures', function () {
     it('should reject an empty element id', async function () {
       await assert.rejects(
         driver.execute('mobile: scrollBackTo', {elementId: '', elementToId: 'el2'}),
+        /Both elementId and elementToId/,
+      );
+      assert.equal(commandStub.callCount, 0);
+    });
+
+    it('should reject an empty target element id', async function () {
+      await assert.rejects(
+        driver.execute('mobile: scrollBackTo', {elementId: 'el1', elementToId: ''}),
         /Both elementId and elementToId/,
       );
       assert.equal(commandStub.callCount, 0);

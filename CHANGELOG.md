@@ -1,3 +1,9 @@
+## [10.7.0](https://github.com/appium/appium-uiautomator2-driver/compare/v10.6.0...v10.7.0) (2026-12-07)
+
+### Features
+
+* support wildcard patterns in local app capability paths ([#1103](https://github.com/appium/appium-uiautomator2-driver/issues/1103)) ([ce7b4c4](https://github.com/appium/appium-uiautomator2-driver/commit/ce7b4c45edb1014433fcac459b44fa77e5996fd3))
+
 ## [10.6.0](https://github.com/appium/appium-uiautomator2-driver/compare/v10.5.0...v10.6.0) (2026-12-06)
 
 ### Features

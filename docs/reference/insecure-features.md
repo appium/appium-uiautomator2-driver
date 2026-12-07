@@ -39,6 +39,20 @@ execute method.
 Enables shell-related functionality for the underlying `adb` instance. Can be used in execute
 methods like [`mobile: shell`](./execute-methods.md#mobile-shell).
 
+## `app_path_wildcards`
+
+Enables glob wildcard expansion in the filename segment of local paths provided via the
+[`appium:app`](./capabilities.md#app) and [`appium:otherApps`](./capabilities.md#otherapps)
+capabilities (`--allow-insecure uiautomator2:app_path_wildcards`). When disabled, wildcard
+characters are treated as literal path characters.
+
+With this feature enabled, a session client can enumerate and select any `.apk` or `.apks` file
+in any directory readable by the Appium process (for example, by probing filename prefixes such
+as `/dir/a*` or `/dir/ab*`), and install the selected file on the client's device. Only enable
+this on trusted or single-tenant hosts.
+
+Available since driver version 10.6.0.
+
 ## `chromedriver_allow_any_executable`
 
 Allows running any ChromeDriver (or Microsoft Edge WebDriver) executable, skipping the verification

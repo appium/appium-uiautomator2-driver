@@ -593,6 +593,18 @@ Refer to [the MJPEG guide](../guides/mjpeg.md) for more details.
 Full path to a file on the host machine, or URL to a remote location, that contains the application
 under test. The app file must have either the `.apk` or `.apks` extension.
 
+When the [`app_path_wildcards` insecure feature](./insecure-features.md#app_path_wildcards) is
+enabled (`--allow-insecure uiautomator2:app_path_wildcards`), local paths may use glob wildcard
+patterns (using [picomatch](https://github.com/micromatch/picomatch) syntax such as `*`, `?`,
+character classes like `[0-9]`, or braces like `{debug,release}`) in the filename segment (for
+example, `/path/to/app-*.apk`). Wildcards in directory segments are not supported. Only files
+(regular files or symlinks to files) with a supported extension (`.apk` or `.apks`,
+case-insensitive) are matched. If no file matches, session startup fails; if multiple files match,
+they are sorted in lexicographical order, a warning is logged, and the first match is selected.
+Dotfiles are skipped by default (for example, `*.apk` skips dotfiles, while `.*.apk` matches hidden
+APKs), and matching is case-sensitive except on Windows. Without this insecure feature enabled,
+wildcard characters are treated as literal path characters.
+
 Do not set this capability in combination with [`browserName`](#browsername).
 
 This capability is always required for driver versions 2.31.2 or earlier.
@@ -826,6 +838,16 @@ launching the app under test. By default, the app is launched using the currentl
 One or more application packages (either filepaths on the host machine, or URLs to remote locations)
 that should be installed on the device along with the application under test. The app files must
 have either the `.apk` or `.apks` extension.
+
+When the [`app_path_wildcards` insecure feature](./insecure-features.md#app_path_wildcards) is
+enabled (`--allow-insecure uiautomator2:app_path_wildcards`), each local path entry may use glob
+wildcard patterns in the filename segment (using
+[picomatch](https://github.com/micromatch/picomatch) syntax such as `*`, `?`, `[0-9]`, or `{a,b}`).
+Wildcards in directory segments are not supported, and only files with a supported extension
+(`.apk` or `.apks`, case-insensitive) are matched. If no file matches, session startup fails; if
+multiple files match, they are sorted in lexicographical order, a warning is logged, and the first
+match is selected. Without this insecure feature enabled, wildcard characters are treated as literal
+path characters.
 
 ### uninstallOtherPackages
 

@@ -7,7 +7,7 @@ import {afterEach, beforeEach, describe, it} from 'node:test';
 import {fs as appiumFs} from 'appium/support.js';
 import sinon from 'sinon';
 
-import {resolveAppPath} from '../../../lib/utils/app.js';
+import {isWriteable, resolveAppPath, signApp} from '../../../lib/utils/app.js';
 
 describe('utils/app', function () {
   describe('resolveAppPath', function () {
@@ -460,6 +460,64 @@ describe('utils/app', function () {
       assert.ok(loggedMessage.includes('Multiple entry names (3)'));
       assert.ok(loggedMessage.includes('a.apk, b.apk, c.apk'));
       assert.ok(loggedMessage.includes(`Selected file: '${secondFile}'`));
+    });
+  });
+
+  describe('isWriteable and signApp', function () {
+    const sandbox = sinon.createSandbox();
+    let tmpDir: string;
+    let appPath: string;
+
+    beforeEach(async function () {
+      tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'uia2-app-sign-'));
+      appPath = path.join(tmpDir, 'writeable.apk');
+      await fs.writeFile(appPath, 'apk');
+    });
+
+    afterEach(async function () {
+      sandbox.restore();
+      await fs.rm(tmpDir, {recursive: true, force: true});
+    });
+
+    it('reports an existing file as writeable', async function () {
+      assert.strictEqual(await isWriteable(appPath), true);
+    });
+
+    it('reports a missing file as not writeable', async function () {
+      assert.strictEqual(await isWriteable(path.join(tmpDir, 'missing.apk')), false);
+    });
+
+    it('reports a file as not writeable when the access check is denied', async function () {
+      const accessStub = sandbox
+        .stub(appiumFs, 'access')
+        .rejects(Object.assign(new Error('permission denied'), {code: 'EACCES'}));
+
+      assert.strictEqual(await isWriteable(appPath), false);
+      sinon.assert.calledOnceWithExactly(accessStub, appPath, appiumFs.constants.W_OK);
+    });
+
+    it('signs a writeable app exactly once with its path', async function () {
+      const adb = {sign: sandbox.stub().resolves()};
+
+      await signApp(adb as any, appPath);
+
+      sinon.assert.calledOnceWithExactly(adb.sign, appPath);
+    });
+
+    it('refuses to sign an app that is not writeable and names the file and its parent folder', async function () {
+      const missingPath = path.join(tmpDir, 'nested', 'missing.apk');
+      const adb = {sign: sandbox.stub().resolves()};
+
+      await assert.rejects(
+        () => signApp(adb as any, missingPath),
+        (err: Error) => {
+          assert.match(err.message, /is not writeable/);
+          assert.ok(err.message.includes(`'${missingPath}'`));
+          assert.ok(err.message.includes(`'${path.dirname(missingPath)}'`));
+          return true;
+        },
+      );
+      sinon.assert.notCalled(adb.sign);
     });
   });
 });

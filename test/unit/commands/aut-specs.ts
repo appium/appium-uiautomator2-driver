@@ -110,4 +110,67 @@ describe('commands/aut', function () {
       sinon.assert.notCalled(configureAppStub);
     });
   });
+
+  describe('initAUT app signing', function () {
+    const appPackage = 'io.appium.signing.test';
+    let appPath: string;
+    let driver: AndroidUiautomator2Driver;
+    let adb: Record<'checkApkCert' | 'sign' | 'uninstallApk' | 'isAppInstalled', sinon.SinonStub>;
+    let installAUTStub: sinon.SinonStub;
+
+    beforeEach(async function () {
+      appPath = path.join(tmpDir, 'aut.apk');
+      await fs.writeFile(appPath, 'apk');
+      driver = new AndroidUiautomator2Driver({} as any, false);
+      driver.opts.app = appPath;
+      driver.opts.appPackage = appPackage;
+      adb = {
+        checkApkCert: sandbox.stub().resolves(false),
+        sign: sandbox.stub().resolves(),
+        uninstallApk: sandbox.stub().resolves(),
+        isAppInstalled: sandbox.stub().resolves(true),
+      };
+      driver.adb = adb as any;
+      installAUTStub = sandbox.stub(driver, 'installAUT').resolves();
+    });
+
+    it('signs an app without a valid certificate before reinstalling it', async function () {
+      await driver.initAUT();
+
+      sinon.assert.calledOnceWithExactly(adb.checkApkCert, appPath, {requireDefaultCert: false});
+      sinon.assert.calledOnceWithExactly(adb.sign, appPath);
+      sinon.assert.calledOnceWithExactly(adb.uninstallApk, appPackage);
+      sinon.assert.callOrder(adb.checkApkCert, adb.sign, adb.uninstallApk, installAUTStub);
+    });
+
+    it('does not re-sign an app that is already signed', async function () {
+      adb.checkApkCert.resolves(true);
+
+      await driver.initAUT();
+
+      sinon.assert.calledOnce(adb.checkApkCert);
+      sinon.assert.notCalled(adb.sign);
+      sinon.assert.calledOnce(installAUTStub);
+    });
+
+    it('skips the certificate check entirely when noSign is set', async function () {
+      driver.opts.noSign = true;
+
+      await driver.initAUT();
+
+      sinon.assert.notCalled(adb.checkApkCert);
+      sinon.assert.notCalled(adb.sign);
+      sinon.assert.calledOnce(installAUTStub);
+    });
+
+    it('fails before uninstalling when an unsigned app is not writeable', async function () {
+      driver.opts.app = path.join(tmpDir, 'missing.apk');
+
+      await assert.rejects(() => driver.initAUT(), /is not writeable/);
+
+      sinon.assert.notCalled(adb.sign);
+      sinon.assert.notCalled(adb.uninstallApk);
+      sinon.assert.notCalled(installAUTStub);
+    });
+  });
 });

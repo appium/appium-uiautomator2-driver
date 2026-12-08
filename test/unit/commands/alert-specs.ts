@@ -25,6 +25,11 @@ describe('Alert', function () {
       assert.equal(await driver.getAlertText(), 'Allow access?');
       sinon.assert.calledOnceWithExactly(commandStub, '/alert/text', 'GET', {});
     });
+
+    it('should convert a non-string server value to a string', async function () {
+      commandStub.resolves(123);
+      assert.equal(await driver.getAlertText(), '123');
+    });
   });
 
   describe('mobile: acceptAlert', function () {

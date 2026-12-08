@@ -39,6 +39,12 @@ describe('Clipboard', function () {
       sinon.assert.calledOnce(settingsGetClipboardStub);
       sinon.assert.notCalled(commandStub);
     });
+
+    it('should convert a non-string clipboard value to a string', async function () {
+      getApiLevelStub.resolves(28);
+      commandStub.resolves(123);
+      assert.equal(await driver.execute('mobile: getClipboard', {}), '123');
+    });
   });
 
   describe('mobile: setClipboard', function () {

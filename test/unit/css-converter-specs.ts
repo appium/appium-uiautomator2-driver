@@ -103,11 +103,8 @@ describe('css-converter.js', function () {
       ['#submit', PREDICATE_STRATEGY, "resource-id == 'com.example.shop:id/submit'"],
       ['*[id=submit]:instance(0)', CLASS_CHAIN_STRATEGY, "**/*[`resource-id == 'com.example.shop:id/submit'`][1]"],
       ['*[id="com.android.settings:id/title"]', PREDICATE_STRATEGY, "resource-id == 'com.android.settings:id/title'"],
-      [
-        '*[resource-id^="com.example.shop:id/btn_"]',
-        PREDICATE_STRATEGY,
-        "resource-id BEGINSWITH 'com.example.shop:id/btn_'",
-      ],
+      // prefix matches are not qualified with the app package
+      ['*[resource-id^="btn_"]', PREDICATE_STRATEGY, "resource-id BEGINSWITH 'btn_'"],
     ];
     for (const [cssSelector, strategy, selector] of cases) {
       it(`should convert '${cssSelector}' to '${selector}' with the '${appPackage}' app package`, async function () {

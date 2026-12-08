@@ -51,5 +51,17 @@ describe('utils/image', function () {
       }
       assert.deepStrictEqual([...data], expected);
     });
+
+    it('keeps the JPEG format of a JPEG screenshot', async function () {
+      const jpegBase64 = (await sharp(Buffer.from(pngBase64, 'base64')).jpeg().toBuffer()).toString('base64');
+      const region = {left: 1, top: 2, width: 4, height: 3};
+
+      const cropped = await cropBase64Image(jpegBase64, region);
+
+      const metadata = await sharp(Buffer.from(cropped, 'base64')).metadata();
+      assert.strictEqual(metadata.format, 'jpeg');
+      assert.strictEqual(metadata.width, region.width);
+      assert.strictEqual(metadata.height, region.height);
+    });
   });
 });

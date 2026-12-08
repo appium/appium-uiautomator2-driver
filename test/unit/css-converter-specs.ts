@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import {describe, it} from 'node:test';
 
+import {errors} from 'appium/driver.js';
+
 import {cssToNativeLocator, CLASS_CHAIN_STRATEGY, PREDICATE_STRATEGY} from '../../lib/css/index.js';
 
 describe('css-converter.js', function () {
@@ -58,6 +60,10 @@ describe('css-converter.js', function () {
         '*[description~="word"]',
         "content-desc MATCHES '(?s)(.*[ \\\\t\\\\r\\\\n\\\\f])?word([ \\\\t\\\\r\\\\n\\\\f].*)?'",
       ],
+      // regex metacharacters of the word are escaped before the backslashes are escaped by the quoting
+      ['*[text~="$9.99"]', "text MATCHES '(?s)(.*[ \\\\t\\\\r\\\\n\\\\f])?\\\\$9\\\\.99([ \\\\t\\\\r\\\\n\\\\f].*)?'"],
+      ['*[text="Don\'t allow"]', "text == 'Don\\'t allow'"],
+      ['*[class-name="android.widget.Button"]', "class == 'android.widget.Button'"],
     ];
     const classChainCases: Array<[string, string]> = [
       ['*:instance(3)', '**/*[4]'],
@@ -69,6 +75,16 @@ describe('css-converter.js', function () {
       ['* *[clickable=true][focused]', '**/*/**/*[`clickable == true AND focused == true`]'],
       ['android.widget.ListView android.widget.TextView', '**/android.widget.ListView/**/android.widget.TextView'],
       ['android.widget.ListView > android.widget.TextView', '**/android.widget.ListView/android.widget.TextView'],
+      [
+        'ListView > TextView:instance(1)',
+        "**/*[`(class == 'ListView' OR class ENDSWITH '.ListView')`]/*[`(class == 'TextView' OR class ENDSWITH '.TextView')`][2]",
+      ],
+      [
+        'android.widget.FrameLayout#content > .widget.Button[text^=OK]',
+        "**/android.widget.FrameLayout[`resource-id == 'android:id/content'`]/*[`(class == 'widget.Button' OR class ENDSWITH '.widget.Button') AND text BEGINSWITH[c] 'OK'`]",
+      ],
+      // backticks delimit the predicate of a class chain step, so they are doubled there
+      ['*[text="Don\'t `Save`"]:instance(0)', "**/*[`text == 'Don\\'t ``Save``'`][1]"],
     ];
     for (const [strategy, cases] of [
       [PREDICATE_STRATEGY, predicateCases],
@@ -81,17 +97,41 @@ describe('css-converter.js', function () {
       }
     }
   });
-  describe('unsupported css', function () {
-    const testCases: string[] = [
-      '*[checked="ItS ChEcKeD"]',
-      '*[foo="bar"]',
-      '*:checked("ischecked")',
-      `This isn't valid[ css`,
-      'p ~ a',
+  describe('app package', function () {
+    const appPackage = 'com.example.shop';
+    const cases: Array<[string, string, string]> = [
+      ['#submit', PREDICATE_STRATEGY, "resource-id == 'com.example.shop:id/submit'"],
+      ['*[id=submit]:instance(0)', CLASS_CHAIN_STRATEGY, "**/*[`resource-id == 'com.example.shop:id/submit'`][1]"],
+      ['*[id="com.android.settings:id/title"]', PREDICATE_STRATEGY, "resource-id == 'com.android.settings:id/title'"],
+      [
+        '*[resource-id^="com.example.shop:id/btn_"]',
+        PREDICATE_STRATEGY,
+        "resource-id BEGINSWITH 'com.example.shop:id/btn_'",
+      ],
     ];
-    for (const cssSelector of testCases) {
-      it(`should reject '${cssSelector}'`, async function () {
-        await assert.rejects(cssToNativeLocator(cssSelector));
+    for (const [cssSelector, strategy, selector] of cases) {
+      it(`should convert '${cssSelector}' to '${selector}' with the '${appPackage}' app package`, async function () {
+        assert.deepStrictEqual(await cssToNativeLocator(cssSelector, appPackage), {strategy, selector});
+      });
+    }
+  });
+  describe('unsupported css', function () {
+    const testCases: Array<[string, string]> = [
+      ['*[checked="ItS ChEcKeD"]', 'Unsupported'],
+      ['*[foo="bar"]', 'Unsupported'],
+      ['*:checked("ischecked")', 'Unsupported'],
+      ['p ~ a', 'Unsupported'],
+      ['*::before', 'Unsupported'],
+      [`This isn't valid[ css`, 'Invalid'],
+      ['*[text="OK"', 'Invalid'],
+    ];
+    for (const [cssSelector, kind] of testCases) {
+      it(`should reject '${cssSelector}' as '${kind} CSS selector'`, async function () {
+        await assert.rejects(cssToNativeLocator(cssSelector), (err: Error) => {
+          assert.ok(err instanceof errors.InvalidSelectorError);
+          assert.equal(err.message, `${kind} CSS selector '${cssSelector}'`);
+          return true;
+        });
       });
     }
   });

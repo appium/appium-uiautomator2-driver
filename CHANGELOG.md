@@ -1,3 +1,9 @@
+## [10.7.1](https://github.com/appium/appium-uiautomator2-driver/compare/v10.7.0...v10.7.1) (2026-12-09)
+
+### Bug Fixes
+
+* measure ancestor frames to their content box in viewportElementRect ([#1113](https://github.com/appium/appium-uiautomator2-driver/issues/1113)) ([ddf4ad0](https://github.com/appium/appium-uiautomator2-driver/commit/ddf4ad02725310bdf6ab639aab068fcec87df83f))
+
 ## [10.7.0](https://github.com/appium/appium-uiautomator2-driver/compare/v10.6.0...v10.7.0) (2026-12-07)
 
 ### Features

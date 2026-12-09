@@ -348,9 +348,12 @@ interface WebviewGeometryContext {
   scrollX: number;
   /** The current frame's own vertical scroll offset, in its own document's CSS pixels. */
   scrollY: number;
-  /** Sum of each ancestor frame's on-screen horizontal offset within its own parent, up to the first cross-origin ancestor. */
+  /**
+   * Sum of each ancestor frame's on-screen horizontal offset within its own parent, up to the first cross-origin
+   * ancestor. Measured to the frame's content box, where its document starts, i.e. inside its border and padding.
+   */
   frameOffsetX: number;
-  /** Sum of each ancestor frame's on-screen vertical offset within its own parent, up to the first cross-origin ancestor. */
+  /** Same as `frameOffsetX`, vertically. */
   frameOffsetY: number;
   /** The page's visual viewport scale, i.e. the current pinch zoom / auto input zoom level. `1` if unzoomed or unsupported. */
   visualScale: number;
@@ -363,15 +366,19 @@ interface WebviewGeometryContext {
 // Walks up window.parent to accumulate same-origin ancestor frame offsets (stopping at the
 // first cross-origin one, which can't be measured from script), then reads devicePixelRatio,
 // the current frame's own scroll, and the outermost reachable window's visual viewport state.
+// getBoundingClientRect() returns a frame's border box, while its document starts inside the
+// border and the padding (an iframe has a 2px border by default), so those are added too.
 const GET_WEBVIEW_GEOMETRY_CONTEXT_SCRIPT = `
 var win = window;
 var frameOffsetX = 0;
 var frameOffsetY = 0;
 try {
   while (win !== win.parent) {
-    var frameRect = win.frameElement.getBoundingClientRect();
-    frameOffsetX += frameRect.left;
-    frameOffsetY += frameRect.top;
+    var frame = win.frameElement;
+    var frameRect = frame.getBoundingClientRect();
+    var frameStyle = frame.ownerDocument.defaultView.getComputedStyle(frame);
+    frameOffsetX += frameRect.left + parseFloat(frameStyle.borderLeftWidth) + parseFloat(frameStyle.paddingLeft);
+    frameOffsetY += frameRect.top + parseFloat(frameStyle.borderTopWidth) + parseFloat(frameStyle.paddingTop);
     win = win.parent;
   }
 } catch (e) {

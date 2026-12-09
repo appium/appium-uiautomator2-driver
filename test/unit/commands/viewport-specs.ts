@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {describe, it, beforeEach, afterEach} from 'node:test';
+import vm from 'node:vm';
 
 import {AndroidDriver} from 'appium-android-driver';
 import sinon from 'sinon';
@@ -128,6 +129,77 @@ describe('Viewport', function () {
 
       const result = await driver.execute('mobile: viewportElementRect', {elementId: 'el1'});
       assert.deepStrictEqual(result, {x: 110, y: 270, width: 40, height: 40});
+    });
+
+    describe('geometry script', function () {
+      interface FakeWindow {
+        parent: FakeWindow;
+        frameElement?: unknown;
+        devicePixelRatio?: number;
+        scrollX?: number;
+        scrollY?: number;
+        visualViewport?: {scale: number; offsetLeft: number; offsetTop: number};
+      }
+
+      /** Runs the script that is sent to Chromedriver against a fake window, the way the page would. */
+      async function runGeometryScript(win: FakeWindow) {
+        mockDriver.expects('isWebContext').once().returns(true);
+        mockDriver.expects('getElementRect').once().withArgs('el1').returns({x: 5, y: 5, width: 20, height: 20});
+        const command = stubGeometryContext();
+        stubCdpWebviewRect({screenX: 0, screenY: 100, width: 1080, height: 1700});
+        await driver.execute('mobile: viewportElementRect', {elementId: 'el1'});
+        const {script} = command.firstCall.args[2];
+        return vm.runInNewContext(`(function () {${script}})()`, {window: win});
+      }
+
+      function topWindow(): FakeWindow {
+        const win = {visualViewport: {scale: 1, offsetLeft: 0, offsetTop: 0}} as FakeWindow;
+        win.parent = win;
+        return win;
+      }
+
+      function frameWindow(
+        parent: FakeWindow,
+        rect: {left: number; top: number},
+        style: Record<string, string>,
+      ): FakeWindow {
+        const frameElement = {
+          getBoundingClientRect: () => rect,
+          ownerDocument: {defaultView: {getComputedStyle: () => style}},
+        };
+        return {parent, frameElement, devicePixelRatio: 2, scrollX: 0, scrollY: 0};
+      }
+
+      it('should measure each ancestor frame to the inside of its border and padding', async function () {
+        const outer = frameWindow(
+          topWindow(),
+          {left: 50, top: 80},
+          {borderLeftWidth: '2px', borderTopWidth: '2px', paddingLeft: '0px', paddingTop: '0px'},
+        );
+        const inner = frameWindow(
+          outer,
+          {left: 10, top: 20},
+          {borderLeftWidth: '1px', borderTopWidth: '3px', paddingLeft: '4px', paddingTop: '5.5px'},
+        );
+
+        const geometry = await runGeometryScript(inner);
+        assert.equal(geometry.frameOffsetX, 50 + 2 + 10 + 1 + 4);
+        assert.equal(geometry.frameOffsetY, 80 + 2 + 20 + 3 + 5.5);
+      });
+
+      it('should stop at an ancestor frame whose element it cannot reach', async function () {
+        // the frameElement of a window inside a cross-origin parent is null
+        const crossOrigin = {parent: topWindow(), frameElement: null} as FakeWindow;
+        const inner = frameWindow(
+          crossOrigin,
+          {left: 10, top: 20},
+          {borderLeftWidth: '0px', borderTopWidth: '0px', paddingLeft: '0px', paddingTop: '0px'},
+        );
+
+        const geometry = await runGeometryScript(inner);
+        assert.equal(geometry.frameOffsetX, 10);
+        assert.equal(geometry.frameOffsetY, 20);
+      });
     });
 
     it('should account for the visual viewport scale and pan offset under pinch zoom', async function () {

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {describe, it, beforeEach, afterEach} from 'node:test';
 
 import {ADB} from 'appium-adb';
+import {WebDriverProxy} from 'appium/driver.js';
 import sinon from 'sinon';
 
 import {AndroidUiautomator2Driver} from '../../../lib/driver.js';
@@ -17,6 +18,18 @@ const LAUNCH_INFO = {
   appWaitPackage: 'io.appium.android.apis',
   appWaitActivity: APP_WAIT_ACTIVITY,
 };
+
+/** The troubleshooting error that performSessionPreExecSetup() wraps a hidden api policy failure into */
+function hiddenApiPolicyError(originalMessage: string): string {
+  return (
+    'Hidden API policy (https://developer.android.com/guide/app-compatibility/restrictions-non-sdk-interfaces) cannot be enabled. ' +
+    'This might be happening because the device under test is not configured properly. ' +
+    'Please check https://github.com/appium/appium/issues/13802 for more details. ' +
+    'You could also set the "appium:ignoreHiddenApiPolicyError" capability to true in order to ' +
+    'ignore this error, which might later lead to unexpected crashes or behavior of ' +
+    `the automation server. Original error: ${originalMessage}`
+  );
+}
 
 describe('uiautomator2-server/session', function () {
   let driver: AndroidUiautomator2Driver;
@@ -95,15 +108,7 @@ describe('uiautomator2-server/session', function () {
         "settings put global hidden_api_policy 1'' exited with code 255'; Command output: " +
         'java.lang.SecurityException: Permission denial: writing to settings requires:android.permission.WRITE_SECURE_SETTINGS';
       setHiddenApiPolicy.rejects(new Error(adbError));
-      await assert.rejects(driver.performSessionPreExecSetup(), {
-        message:
-          'Hidden API policy (https://developer.android.com/guide/app-compatibility/restrictions-non-sdk-interfaces) cannot be enabled. ' +
-          'This might be happening because the device under test is not configured properly. ' +
-          'Please check https://github.com/appium/appium/issues/13802 for more details. ' +
-          'You could also set the "appium:ignoreHiddenApiPolicyError" capability to true in order to ' +
-          'ignore this error, which might later lead to unexpected crashes or behavior of ' +
-          `the automation server. Original error: ${adbError}`,
-      });
+      await assert.rejects(driver.performSessionPreExecSetup(), {message: hiddenApiPolicyError(adbError)});
     });
 
     it('does not toggle the gps provider when gpsEnabled is not set', async function () {
@@ -138,6 +143,29 @@ describe('uiautomator2-server/session', function () {
       useApiLevel(26);
       await driver.performSessionPreExecSetup();
       sinon.assert.notCalled(defaultIME);
+    });
+
+    it('waits for the pending preflight steps before throwing the hidden api policy failure', async function () {
+      useApiLevel(34);
+      driver.opts.gpsEnabled = true;
+      setHiddenApiPolicy.rejects(new Error('Error executing adbExec. Original error: device offline'));
+      toggleGPSLocationProvider.rejects(
+        new Error(
+          "Error executing adbExec. Original error: 'Command 'adb -P 5037 -s emulator-5554 shell cmd location set-location-enabled true' exited with code 255'",
+        ),
+      );
+      let finishInitDevice!: () => void;
+      initDevice.returns(new Promise<void>((resolve) => (finishInitDevice = resolve)));
+      let settled = false;
+      const setup = driver.performSessionPreExecSetup().finally(() => (settled = true));
+      setup.catch(() => {});
+      await new Promise(setImmediate);
+      assert.equal(settled, false);
+
+      finishInitDevice();
+      await assert.rejects(setup, {
+        message: hiddenApiPolicyError('Error executing adbExec. Original error: device offline'),
+      });
     });
 
     it('merges the launch info into opts and returns it', async function () {
@@ -256,6 +284,33 @@ describe('uiautomator2-server/session', function () {
         {server: server.jwproxy.server, port: server.jwproxy.port},
         {server: '192.168.1.20', port: 8201},
       );
+    });
+
+    it('builds the server from the session options and binds the proxy methods to it', async function () {
+      const command = sandbox.stub(WebDriverProxy.prototype, 'command').resolves({ready: true});
+      const proxyReqRes = sandbox.stub(WebDriverProxy.prototype, 'proxyReqRes').resolves();
+      Object.assign(driver.opts, {uiautomator2ServerReadTimeout: 300000, disableWindowAnimation: true});
+      driver.basePath = '/wd/hub';
+      const server = await driver.initUiAutomator2Server();
+      assert.deepEqual(
+        {timeout: server.jwproxy.timeout, reqBasePath: server.jwproxy.reqBasePath},
+        {timeout: 300000, reqBasePath: '/wd/hub'},
+      );
+      // @ts-expect-error - private field
+      assert.equal(server.disableWindowAnimation, true);
+      // @ts-expect-error - private field
+      assert.equal(server.adb, adb);
+
+      const {proxyCommand: driverProxyCommand, proxyReqRes: driverProxyReqRes} = driver;
+      assert.ok(driverProxyCommand && driverProxyReqRes);
+      assert.deepEqual(await driverProxyCommand('/status', 'GET'), {ready: true});
+      sinon.assert.calledOnceWithExactly(command, '/status', 'GET');
+      assert.equal(command.lastCall.thisValue, server.jwproxy);
+      const req = {} as any;
+      const res = {} as any;
+      await driverProxyReqRes(req, res);
+      sinon.assert.calledOnceWithExactly(proxyReqRes, req, res);
+      assert.equal(proxyReqRes.lastCall.thisValue, server.jwproxy);
     });
 
     it('installs the server with the configured timeout and adds all helper packages to the Doze whitelist', async function () {

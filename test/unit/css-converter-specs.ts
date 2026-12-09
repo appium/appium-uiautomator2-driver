@@ -49,6 +49,7 @@ describe('css-converter.js', function () {
       ['*:long-clickable', 'long-clickable == true'],
       ['*[lOnG-cLiCkAbLe]', 'long-clickable == true'],
       ['*:nth-child(3)', 'index == 3'],
+      ['*[index="03"]', 'index == 3'],
       ['*[clickable=true], *[clickable=false]', 'clickable == true'],
       ['*[text~="Save As"]', 'FALSEPREDICATE'],
       ['*[text~=""]', 'FALSEPREDICATE'],
@@ -121,6 +122,14 @@ describe('css-converter.js', function () {
       ['*::before', 'Unsupported'],
       [`This isn't valid[ css`, 'Invalid'],
       ['*[text="OK"', 'Invalid'],
+      // index and instance only equal a whole number, a negative position would count from the end
+      ['TextView:instance(-2)', 'Invalid'],
+      ['TextView:instance(-1)', 'Invalid'],
+      ['TextView:instance(1.5)', 'Invalid'],
+      ['TextView:instance(abc)', 'Invalid'],
+      ['TextView:index(-1)', 'Invalid'],
+      ['*[index]', 'Invalid'],
+      ['*[index*="3"]', 'Invalid'],
     ];
     for (const [cssSelector, kind] of testCases) {
       it(`should reject '${cssSelector}' as '${kind} CSS selector'`, async function () {

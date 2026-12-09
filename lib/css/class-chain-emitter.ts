@@ -62,7 +62,7 @@ export class ClassChainEmitter implements StrategyEmitter<ClassChainEmitterConte
     for (const attr of [...rule.attributes, ...rule.pseudos]) {
       if (attr.name === 'instance') {
         // instance() is zero-based, positions of a class chain start with 1
-        position = Number(attr.value) + 1;
+        position = toWholeNumber(attr) + 1;
         continue;
       }
       predicates.push(this.formatPredicate(attr, ctx));
@@ -108,7 +108,7 @@ export class ClassChainEmitter implements StrategyEmitter<ClassChainEmitterConte
       return `${attr.name} == ${attr.value ?? 'true'}`;
     }
     if (attr.name === 'index') {
-      return `index == ${attr.value}`;
+      return `index == ${toWholeNumber(attr)}`;
     }
     return this.formatStringPredicate(attr, ctx);
   }
@@ -171,6 +171,21 @@ export function needsClassChain(parsed: ParsedSelector): boolean {
 }
 
 /** Quotes a predicate string literal: the backslash and the quote are the only characters to escape. */
+/**
+ * The value of `index` or `instance`, which only equals a whole number from 0 up.
+ * Anything else would give a predicate or a position that the server rejects or, if negative,
+ * counts from the end.
+ */
+function toWholeNumber(attr: ParsedAttribute): number {
+  if ((attr.operator !== undefined && attr.operator !== '=') || !/^\d+$/.test(attr.value ?? '')) {
+    throw new errors.InvalidSelectorError(
+      `The value of '${attr.name}' must be a whole number from 0 up, compared with '='. ` +
+        `'${attr.value ?? ''}' is given${attr.operator ? ` with '${attr.operator}'` : ''} instead`,
+    );
+  }
+  return Number(attr.value);
+}
+
 function quote(value: string): string {
   return `'${value.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'`;
 }

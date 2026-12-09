@@ -1405,7 +1405,7 @@ Available since driver version 2.22.0.
 
 `null`
 
-### `mobile: powerAC`
+### `mobile: powerAc`
 
 Emulates a power state change on the device. Only supported on emulators.
 

@@ -6,6 +6,7 @@ import {BaseDriver, DeviceSettings} from 'appium/driver.js';
 import {util} from 'appium/support.js';
 import {retry} from 'asyncbox';
 
+import {bidiEventMap} from './bidi-event-map.js';
 import {
   mobileGetActionHistory,
   mobileScheduleAction,
@@ -238,6 +239,7 @@ class AndroidUiautomator2Driver
   implements ExternalDriver<Uiautomator2Constraints, string, StringRecord>
 {
   static override newMethodMap = newMethodMap;
+  static override newBidiEvents = bidiEventMap;
   static override executeMethodMap = executeMethodMap;
 
   uiautomator2!: UiAutomator2Server;

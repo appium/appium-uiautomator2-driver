@@ -62,7 +62,7 @@ export class ClassChainEmitter implements StrategyEmitter<ClassChainEmitterConte
     for (const attr of [...rule.attributes, ...rule.pseudos]) {
       if (attr.name === 'instance') {
         // instance() is zero-based, positions of a class chain start with 1
-        position = toWholeNumber(attr) + 1;
+        position = toWholeNumber(attr, 1);
         continue;
       }
       predicates.push(this.formatPredicate(attr, ctx));
@@ -170,22 +170,27 @@ export function needsClassChain(parsed: ParsedSelector): boolean {
   return Boolean(rule.nested) || [...rule.attributes, ...rule.pseudos].some((attr) => attr.name === 'instance');
 }
 
-/** Quotes a predicate string literal: the backslash and the quote are the only characters to escape. */
 /**
- * The value of `index` or `instance`, which only equals a whole number from 0 up.
- * Anything else would give a predicate or a position that the server rejects or, if negative,
- * counts from the end.
+ * The value of `index` or `instance` plus `offset`. The value must be a whole number from 0 up, and the
+ * result must be exact. Anything else would give a predicate or a position that the server rejects,
+ * that counts from the end if negative, or that is rounded if too large.
  */
-function toWholeNumber(attr: ParsedAttribute): number {
-  if ((attr.operator !== undefined && attr.operator !== '=') || !/^\d+$/.test(attr.value ?? '')) {
+function toWholeNumber(attr: ParsedAttribute, offset = 0): number {
+  const result = Number(attr.value) + offset;
+  if (
+    (attr.operator !== undefined && attr.operator !== '=') ||
+    !/^\d+$/.test(attr.value ?? '') ||
+    !Number.isSafeInteger(result)
+  ) {
     throw new errors.InvalidSelectorError(
-      `The value of '${attr.name}' must be a whole number from 0 up, compared with '='. ` +
-        `'${attr.value ?? ''}' is given${attr.operator ? ` with '${attr.operator}'` : ''} instead`,
+      `The value of '${attr.name}' must be a whole number from 0 to ${Number.MAX_SAFE_INTEGER - offset}, ` +
+        `compared with '='. '${attr.value ?? ''}' is given${attr.operator ? ` with '${attr.operator}'` : ''} instead`,
     );
   }
-  return Number(attr.value);
+  return result;
 }
 
+/** Quotes a predicate string literal: the backslash and the quote are the only characters to escape. */
 function quote(value: string): string {
   return `'${value.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'`;
 }

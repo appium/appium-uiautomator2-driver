@@ -50,6 +50,7 @@ describe('css-converter.js', function () {
       ['*[lOnG-cLiCkAbLe]', 'long-clickable == true'],
       ['*:nth-child(3)', 'index == 3'],
       ['*[index="03"]', 'index == 3'],
+      ['*[index="9007199254740991"]', 'index == 9007199254740991'],
       ['*[clickable=true], *[clickable=false]', 'clickable == true'],
       ['*[text~="Save As"]', 'FALSEPREDICATE'],
       ['*[text~=""]', 'FALSEPREDICATE'],
@@ -130,6 +131,10 @@ describe('css-converter.js', function () {
       ['TextView:index(-1)', 'Invalid'],
       ['*[index]', 'Invalid'],
       ['*[index*="3"]', 'Invalid'],
+      // a larger value would be rounded
+      ['*[index="9007199254740992"]', 'Invalid'],
+      ['*[index="9007199254740993"]', 'Invalid'],
+      ['TextView:instance(9007199254740991)', 'Invalid'],
     ];
     for (const [cssSelector, kind] of testCases) {
       it(`should reject '${cssSelector}' as '${kind} CSS selector'`, async function () {

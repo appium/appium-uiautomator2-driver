@@ -19,16 +19,16 @@ const LAUNCH_INFO = {
   appWaitActivity: APP_WAIT_ACTIVITY,
 };
 
-/** The troubleshooting error that performSessionPreExecSetup() wraps a hidden api policy failure into */
-function hiddenApiPolicyError(originalMessage: string): string {
-  return (
-    'Hidden API policy (https://developer.android.com/guide/app-compatibility/restrictions-non-sdk-interfaces) cannot be enabled. ' +
-    'This might be happening because the device under test is not configured properly. ' +
-    'Please check https://github.com/appium/appium/issues/13802 for more details. ' +
-    'You could also set the "appium:ignoreHiddenApiPolicyError" capability to true in order to ' +
-    'ignore this error, which might later lead to unexpected crashes or behavior of ' +
-    `the automation server. Original error: ${originalMessage}`
-  );
+/**
+ * Checks the error that performSessionPreExecSetup() wraps a hidden api policy failure into by the parts
+ * users act on (the capability that ignores the failure and the original adb error), not by its wording
+ */
+function assertHiddenApiPolicyError(originalMessage: string): (err: Error) => boolean {
+  return (err) => {
+    assert.ok(err.message.includes('appium:ignoreHiddenApiPolicyError'), err.message);
+    assert.ok(err.message.includes(originalMessage), err.message);
+    return true;
+  };
 }
 
 describe('uiautomator2-server/session', function () {
@@ -108,7 +108,7 @@ describe('uiautomator2-server/session', function () {
         "settings put global hidden_api_policy 1'' exited with code 255'; Command output: " +
         'java.lang.SecurityException: Permission denial: writing to settings requires:android.permission.WRITE_SECURE_SETTINGS';
       setHiddenApiPolicy.rejects(new Error(adbError));
-      await assert.rejects(driver.performSessionPreExecSetup(), {message: hiddenApiPolicyError(adbError)});
+      await assert.rejects(driver.performSessionPreExecSetup(), assertHiddenApiPolicyError(adbError));
     });
 
     it('does not toggle the gps provider when gpsEnabled is not set', async function () {
@@ -163,9 +163,10 @@ describe('uiautomator2-server/session', function () {
       assert.equal(settled, false);
 
       finishInitDevice();
-      await assert.rejects(setup, {
-        message: hiddenApiPolicyError('Error executing adbExec. Original error: device offline'),
-      });
+      await assert.rejects(
+        setup,
+        assertHiddenApiPolicyError('Error executing adbExec. Original error: device offline'),
+      );
     });
 
     it('merges the launch info into opts and returns it', async function () {

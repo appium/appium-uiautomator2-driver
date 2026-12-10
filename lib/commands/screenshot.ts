@@ -18,8 +18,12 @@ declare module '../driver.js' {
 
 // Matches SurfaceFlinger output format:
 // Physical: Display 4619827259835644672 (HWC display 0): port=0 pnpId=GGL displayName="EMU_display_0"
+// Physical, without a valid EDID: Display 0 (HWC display 0): no identification data
 // Virtual: Display 11529215049243506835 (Virtual display): displayName="Emulator 2D Display" uniqueId="..."
-const DISPLAY_PATTERN = /^Display\s+(\d+)\s+\((?:HWC\s+display\s+(\d+)|Virtual\s+display)\):.*?displayName="([^"]*)"/gm;
+// SurfaceFlinger prints port, pnpId and displayName only for a display that reports a valid EDID, so
+// displayName is optional. Otherwise the line ends with the reason, e.g. "no identification data".
+const DISPLAY_PATTERN =
+  /^Display\s+(\d+)\s+\((?:HWC\s+display\s+(\d+)|Virtual\s+display)\):(?:.*?displayName="([^"]*)")?/gm;
 
 /**
  * Parses SurfaceFlinger display output to extract display information.

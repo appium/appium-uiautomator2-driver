@@ -17,25 +17,18 @@ const JPEG_EOI = Buffer.from([0xff, 0xd9]);
  */
 const NEXT_PART_PREFIXES = [Buffer.from('\r\n--'), Buffer.from('\r\n\r\n--')];
 const NEXT_PART_LOOKAHEAD = Math.max(...NEXT_PART_PREFIXES.map((prefix) => prefix.length));
-const CONTENT_LENGTH_RE = /Content-Length:\s*(\d+)/gi;
+// Anchored to the start of a line, so that a header like X-Original-Content-Length does not match
+const CONTENT_LENGTH_RE = /^Content-Length:\s*(\d+)/gim;
 /** How much of the bytes between two frames to keep while the next frame has not started yet. */
 const MAX_PENDING_BYTES = 4096;
 /** The largest frame to accept, so that a bogus `Content-Length` cannot exhaust the memory. */
 const MAX_FRAME_LENGTH = 64 * 1024 * 1024;
 
 /**
- * Extracts individual JPEG frames out of a multipart MJPEG-over-HTTP byte stream.
- *
- * A frame starts at the JPEG start-of-image marker that follows the `Content-Length` header of its
- * part, and is `Content-Length` bytes long. An end-of-image marker ends it earlier only when the
- * delimiter of the next part follows the marker, which is what a declared length that is too large
- * looks like. A frame like that is emitted only once the delimiter arrives, because until then the
- * parser cannot tell whether more bytes of the frame follow. The device server sends exact lengths,
- * so its frames are emitted as soon as their last byte arrives. An end-of-image marker inside the
- * frame, such as the one of an embedded EXIF thumbnail, does not end it. A part without a
- * `Content-Length`, or with one above {@link MAX_FRAME_LENGTH}, is skipped.
- * The stream may be split anywhere: a header or a marker can span two chunks, and one chunk can
- * hold several frames.
+ * Extracts JPEG frames from a multipart MJPEG stream across arbitrary chunk boundaries.
+ * Reads Content-Length bytes from each JPEG start marker. If an earlier end marker is
+ * followed by a multipart delimiter prefix, emits the shorter frame once that prefix arrives.
+ * Skips parts with a missing, zero, or greater-than-64-MiB Content-Length.
  */
 export class MjpegFrameParser extends Transform {
   /** The bytes after the last frame that may hold the start of the next part. */

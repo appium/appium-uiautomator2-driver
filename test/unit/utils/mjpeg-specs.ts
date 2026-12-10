@@ -329,6 +329,13 @@ describe('MjpegFrameParser', function () {
     assert.deepStrictEqual(frames, [next]);
   });
 
+  it('should not take the length from another header whose name ends with Content-Length', async function () {
+    const jpeg = buildJpeg(40, 15);
+    const header = '--frame\r\nContent-Type: image/jpeg\r\nContent-Length: 40\r\nX-Original-Content-Length: 12\r\n\r\n';
+    await writeChunks(parser, [Buffer.concat([Buffer.from(header), jpeg, Buffer.from('\r\n'), CLOSE_DELIMITER])]);
+    assert.deepStrictEqual(frames, [jpeg]);
+  });
+
   it('should skip a part whose Content-Length is too large instead of allocating it', async function () {
     const next = buildJpeg(20, 11);
     const chunk = Buffer.concat([

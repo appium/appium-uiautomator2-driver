@@ -182,9 +182,10 @@ function toWholeNumber(attr: ParsedAttribute, offset = 0): number {
     !/^\d+$/.test(attr.value ?? '') ||
     !Number.isSafeInteger(result)
   ) {
+    const given = attr.value === undefined ? 'no value is given' : `'${attr.value}' is given`;
     throw new errors.InvalidSelectorError(
       `The value of '${attr.name}' must be a whole number from 0 to ${Number.MAX_SAFE_INTEGER - offset}, ` +
-        `compared with '='. '${attr.value ?? ''}' is given${attr.operator ? ` with '${attr.operator}'` : ''} instead`,
+        `compared with '='. ${given}${attr.operator ? ` with '${attr.operator}'` : ''} instead`,
     );
   }
   return result;

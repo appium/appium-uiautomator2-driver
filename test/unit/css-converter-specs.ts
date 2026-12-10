@@ -69,6 +69,8 @@ describe('css-converter.js', function () {
     ];
     const classChainCases: Array<[string, string]> = [
       ['*:instance(3)', '**/*[4]'],
+      // the largest instance whose 1-based position is still exact
+      ['*:instance(9007199254740990)', '**/*[9007199254740991]'],
       ['*[clickable=true]:instance(0)', '**/*[`clickable == true`][1]'],
       [
         'android.widget.TextView[checkable] android.widget.WidgetView[focusable]:nth-child(1)',
@@ -131,6 +133,7 @@ describe('css-converter.js', function () {
       ['TextView:index(-1)', 'Invalid'],
       ['*[index]', 'Invalid'],
       ['*[index*="3"]', 'Invalid'],
+      ['*[instance*="1"]', 'Invalid'],
       // a larger value would be rounded
       ['*[index="9007199254740992"]', 'Invalid'],
       ['*[index="9007199254740993"]', 'Invalid'],
@@ -141,6 +144,22 @@ describe('css-converter.js', function () {
         await assert.rejects(cssToNativeLocator(cssSelector), (err: Error) => {
           assert.ok(err instanceof errors.InvalidSelectorError);
           assert.equal(err.message, `${kind} CSS selector '${cssSelector}'`);
+          return true;
+        });
+      });
+    }
+    const reasons: Array<[string, string]> = [
+      [
+        '*[index]',
+        "'index' must be a whole number from 0 to 9007199254740991, compared with '='. no value is given instead",
+      ],
+      ['*[index*="3"]', "compared with '='. '3' is given with '*=' instead"],
+    ];
+    for (const [cssSelector, reason] of reasons) {
+      it(`should say why '${cssSelector}' is rejected`, async function () {
+        await assert.rejects(cssToNativeLocator(cssSelector), (err: Error) => {
+          assert.ok(err.cause instanceof Error);
+          assert.ok(err.cause.message.includes(reason), err.cause.message);
           return true;
         });
       });

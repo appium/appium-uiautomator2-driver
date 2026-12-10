@@ -353,4 +353,14 @@ describe('MjpegFrameParser', function () {
     await writeChunks(parser, [Buffer.from('--frame\r\nContent-Length: 40\r\n'), padding, jpeg, CLOSE_DELIMITER]);
     assert.deepStrictEqual(frames, [jpeg]);
   });
+
+  it('should not take the length from the end of a header line that the kept bytes cut', async function () {
+    const jpeg = buildJpeg(40, 16);
+    // The kept 4096 bytes start inside "X-Original-Content-Length: 12", at "Content-Length: 12"
+    const cutLine = 'Content-Length: 12\r\n';
+    const padding = `X-Pad: ${'a'.repeat(4096 - cutLine.length - 'X-Pad: \r\n'.length)}\r\n`;
+    const headers = Buffer.from(`--frame\r\nContent-Length: 40\r\nX-Original-${cutLine}${padding}`);
+    await writeChunks(parser, [headers, Buffer.concat([Buffer.from('\r\n'), jpeg, CLOSE_DELIMITER])]);
+    assert.deepStrictEqual(frames, [jpeg]);
+  });
 });

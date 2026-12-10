@@ -24,6 +24,15 @@ const MAX_PENDING_BYTES = 4096;
 /** The largest frame to accept, so that a bogus `Content-Length` cannot exhaust the memory. */
 const MAX_FRAME_LENGTH = 64 * 1024 * 1024;
 
+/** What the bytes received so far tell about where the current frame ends. */
+type EarlyEnd =
+  /** No marker ends the frame early yet. Look for one from `searchFrom` once more bytes arrive. */
+  | {kind: 'none'; searchFrom: number}
+  /** The frame is full, and only the next chunk tells whether a marker in it ends the frame. */
+  | {kind: 'wait'}
+  /** A marker that the next part follows ends the frame at `end`, before its declared length. */
+  | {kind: 'end'; end: number};
+
 /**
  * Extracts JPEG frames from a multipart MJPEG stream across arbitrary chunk boundaries.
  * Reads Content-Length bytes from each JPEG start marker. If an earlier end marker is
@@ -55,7 +64,7 @@ export class MjpegFrameParser extends Transform {
       if (start < 0) {
         // The headers of the next part, or its start-of-image marker, may continue in the next chunk
         this.nextLength = length;
-        this.pending = Buffer.from(rest.subarray(Math.max(0, rest.length - MAX_PENDING_BYTES)));
+        this.pending = Buffer.from(rest.subarray(pendingStart(rest)));
         break;
       }
       this.nextLength = undefined;
@@ -85,17 +94,21 @@ export class MjpegFrameParser extends Transform {
     const copied = data.copy(frame, this.bytesWritten, 0, frame.length - this.bytesWritten);
     this.bytesWritten += copied;
     const after = data.subarray(copied);
-    const end = this.findEarlyEnd(after);
-    if (end === null) {
-      // The frame is full, but only the next chunk tells whether its last bytes start the next part
-      this.pending = Buffer.from(after);
-      return Buffer.alloc(0);
-    }
-    if (end !== undefined) {
-      // The bytes after the end-of-image marker belong to the next part
-      const next = Buffer.concat([frame.subarray(end, this.bytesWritten), after]);
-      this.emitFrame(end);
-      return next;
+    const earlyEnd = this.findEarlyEnd(after);
+    switch (earlyEnd.kind) {
+      case 'wait':
+        // The frame is full, but only the next chunk tells whether its last bytes start the next part
+        this.pending = Buffer.from(after);
+        return Buffer.alloc(0);
+      case 'end': {
+        // The bytes after the end-of-image marker belong to the next part
+        const next = Buffer.concat([frame.subarray(earlyEnd.end, this.bytesWritten), after]);
+        this.emitFrame(earlyEnd.end);
+        return next;
+      }
+      case 'none':
+        this.eoiSearchFrom = earlyEnd.searchFrom;
+        break;
     }
     if (this.bytesWritten === frame.length) {
       this.emitFrame(frame.length);
@@ -104,11 +117,10 @@ export class MjpegFrameParser extends Transform {
   }
 
   /**
-   * Returns where the current frame ends if an end-of-image marker that the delimiter of the next
-   * part follows comes before its declared length, or `null` if the frame is full and the bytes
-   * after it, `after`, end before that can be told.
+   * Tells whether an end-of-image marker that the delimiter of the next part follows ends the
+   * current frame before its declared length. `after` holds the bytes after a full frame.
    */
-  private findEarlyEnd(after: Buffer): number | null | undefined {
+  private findEarlyEnd(after: Buffer): EarlyEnd {
     const frame = this.frame as Buffer;
     const received = frame.subarray(0, this.bytesWritten);
     const isFull = this.bytesWritten === frame.length;
@@ -126,21 +138,16 @@ export class MjpegFrameParser extends Transform {
       ]);
       const startsNextPart = isNextPartAt(tail, 0);
       if (startsNextPart === undefined) {
-        if (isFull) {
-          return null;
-        }
         // Look at this marker again once more bytes arrive
-        this.eoiSearchFrom = eoi;
-        return undefined;
+        return isFull ? {kind: 'wait'} : {kind: 'none', searchFrom: eoi};
       }
       if (startsNextPart) {
-        return end;
+        return {kind: 'end', end};
       }
       eoi = received.indexOf(JPEG_EOI, eoi + 1);
     }
     // A marker can start at the last byte and end in the next chunk
-    this.eoiSearchFrom = Math.max(this.eoiSearchFrom, received.length - (JPEG_EOI.length - 1));
-    return undefined;
+    return {kind: 'none', searchFrom: Math.max(this.eoiSearchFrom, received.length - (JPEG_EOI.length - 1))};
   }
 
   private emitFrame(length: number): void {
@@ -148,6 +155,21 @@ export class MjpegFrameParser extends Transform {
     this.frame = null;
     this.bytesWritten = 0;
   }
+}
+
+/**
+ * Where to start the bytes to keep of `rest`, which holds no start-of-image marker: at most the last
+ * MAX_PENDING_BYTES, from the start of a line, so that the anchored `Content-Length` pattern cannot
+ * match the end of a header line whose start is dropped, such as `X-Original-Content-Length`. With
+ * no line break among them, only the byte that could start a marker split across chunks is kept.
+ */
+function pendingStart(rest: Buffer): number {
+  const windowStart = rest.length - MAX_PENDING_BYTES;
+  if (windowStart <= 0) {
+    return 0;
+  }
+  const lineBreak = rest.indexOf(0x0a, windowStart - 1);
+  return lineBreak < 0 ? rest.length - (JPEG_SOI.length - 1) : lineBreak + 1;
 }
 
 /**

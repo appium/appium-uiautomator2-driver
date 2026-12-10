@@ -539,7 +539,7 @@ of properties contains the following:
 |Name|Type|Description|
 |--|--|--|
 |`id`|`string`|Display identifier|
-|`name`|`string`|Display name|
+|`name?`|`string`|Display name. Omitted when SurfaceFlinger reports no identification data (EDID) for the display|
 |`isDefault`|`boolean`|Whether this display is the default one|
 |`payload`|`string`|Base64-encoded PNG screenshot of the display|
 

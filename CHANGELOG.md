@@ -1,3 +1,9 @@
+## [10.8.0](https://github.com/appium/appium-uiautomator2-driver/compare/v10.7.1...v10.8.0) (2026-12-10)
+
+### Features
+
+* declare the BiDi events of the driver ([#1117](https://github.com/appium/appium-uiautomator2-driver/issues/1117)) ([504261a](https://github.com/appium/appium-uiautomator2-driver/commit/504261aeb590e5754ccd9d91125a2ccbe353e628))
+
 ## [10.7.1](https://github.com/appium/appium-uiautomator2-driver/compare/v10.7.0...v10.7.1) (2026-12-09)
 
 ### Bug Fixes

@@ -68,10 +68,6 @@
         "reason": "Command functions take AndroidUiautomator2Driver as the type of this"
       },
       {
-        "cycle": ["lib/driver.ts", "lib/uiautomator2-server/index.ts", "lib/uiautomator2-server/session.ts"],
-        "reason": "Command functions take AndroidUiautomator2Driver as the type of this"
-      },
-      {
         "cycle": ["lib/driver.ts", "lib/uiautomator2-server/session.ts"],
         "reason": "Command functions take AndroidUiautomator2Driver as the type of this"
       }

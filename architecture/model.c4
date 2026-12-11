@@ -54,10 +54,6 @@ model {
       description 'Shared driver types (capabilities, options, session info).'
       metadata { paths 'lib/types.ts' }
     }
-    logger = component 'logger.ts' {
-      description 'The shared logger instance.'
-      metadata { paths 'lib/logger.ts' }
-    }
     index = component 'index.ts' {
       description 'The public entry point: exports the driver class.'
       metadata { paths 'lib/index.ts' }

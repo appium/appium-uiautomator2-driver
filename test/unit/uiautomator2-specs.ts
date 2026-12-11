@@ -2,11 +2,13 @@ import assert from 'node:assert/strict';
 import {describe, it, beforeEach, afterEach} from 'node:test';
 
 import {ADB} from 'appium-adb';
+import {logger} from 'appium/support.js';
 import sinon from 'sinon';
 
-import {log} from '../../lib/logger.js';
 import {UiAutomator2Server, INSTRUMENTATION_TARGET} from '../../lib/uiautomator2-server/core.js';
 import {SERVER_TEST_PACKAGE_ID} from '../../lib/uiautomator2-server/packages.js';
+
+const log = logger.getLogger('UiAutomator2');
 
 describe('UiAutomator2', function () {
   let uiautomator2: UiAutomator2Server;

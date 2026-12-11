@@ -1,3 +1,9 @@
+## [10.8.1](https://github.com/appium/appium-uiautomator2-driver/compare/v10.8.0...v10.8.1) (2026-12-11)
+
+### Bug Fixes
+
+* reject CSS index and instance values that are not whole numbers ([#1115](https://github.com/appium/appium-uiautomator2-driver/issues/1115)) ([84dc0ad](https://github.com/appium/appium-uiautomator2-driver/commit/84dc0adad9da47ad7a610cb5f970b5666337b6bd))
+
 ## [10.8.0](https://github.com/appium/appium-uiautomator2-driver/compare/v10.7.1...v10.8.0) (2026-12-10)
 
 ### Features

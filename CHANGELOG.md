@@ -1,3 +1,9 @@
+## [10.8.2](https://github.com/appium/appium-uiautomator2-driver/compare/v10.8.1...v10.8.2) (2026-12-11)
+
+### Miscellaneous Chores
+
+* add an architecture model and baseline checked by archward ([#1119](https://github.com/appium/appium-uiautomator2-driver/issues/1119)) ([7e998f7](https://github.com/appium/appium-uiautomator2-driver/commit/7e998f7b406a97b8b52be1255d5b358d62c00474))
+
 ## [10.8.1](https://github.com/appium/appium-uiautomator2-driver/compare/v10.8.0...v10.8.1) (2026-12-11)
 
 ### Bug Fixes

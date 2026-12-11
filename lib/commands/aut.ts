@@ -4,7 +4,7 @@ import {SETTINGS_HELPER_ID} from 'io.appium.settings';
 
 import type {AndroidUiautomator2Driver} from '../driver.js';
 import {SUPPORTED_APP_EXTENSIONS} from '../extensions.js';
-import {SERVER_PACKAGE_ID, SERVER_TEST_PACKAGE_ID} from '../uiautomator2-server/index.js';
+import {SERVER_PACKAGE_ID, SERVER_TEST_PACKAGE_ID} from '../uiautomator2-server/packages.js';
 import {resolveAppPath, signApp} from '../utils/index.js';
 
 const APP_PATH_WILDCARDS_FEATURE = 'app_path_wildcards';

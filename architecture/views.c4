@@ -1,0 +1,6 @@
+views {
+  view components of appium-uiautomator2-driver {
+    title 'Components of appium-uiautomator2-driver'
+    include appium-uiautomator2-driver.*
+  }
+}

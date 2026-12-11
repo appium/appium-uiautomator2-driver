@@ -1,0 +1,7 @@
+{
+  "entryPointScopes": ["@appium"],
+  "typeOnlyCycles": "error",
+  "undeclaredDependencies": "error",
+  "unusedEdges": "error",
+  "unresolvedImports": "error"
+}

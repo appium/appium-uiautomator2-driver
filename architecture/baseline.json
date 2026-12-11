@@ -1,0 +1,89 @@
+{
+  "boundaries": [],
+  "cycles": {
+    "runtime": [],
+    "typeOnly": [
+      {
+        "cycle": ["lib/commands/actions.ts", "lib/driver.ts"],
+        "reason": "Command functions take AndroidUiautomator2Driver as the type of this"
+      },
+      {
+        "cycle": ["lib/commands/alert.ts", "lib/driver.ts"],
+        "reason": "Command functions take AndroidUiautomator2Driver as the type of this"
+      },
+      {
+        "cycle": ["lib/commands/app-management.ts", "lib/driver.ts"],
+        "reason": "Command functions take AndroidUiautomator2Driver as the type of this"
+      },
+      {
+        "cycle": ["lib/commands/aut.ts", "lib/driver.ts"],
+        "reason": "Command functions take AndroidUiautomator2Driver as the type of this"
+      },
+      {
+        "cycle": [
+          "lib/commands/aut.ts",
+          "lib/uiautomator2-server/index.ts",
+          "lib/uiautomator2-server/session.ts",
+          "lib/driver.ts"
+        ],
+        "reason": "Command functions take AndroidUiautomator2Driver as the type of this"
+      },
+      {
+        "cycle": ["lib/commands/battery.ts", "lib/driver.ts"],
+        "reason": "Command functions take AndroidUiautomator2Driver as the type of this"
+      },
+      {
+        "cycle": ["lib/commands/clipboard.ts", "lib/driver.ts"],
+        "reason": "Command functions take AndroidUiautomator2Driver as the type of this"
+      },
+      {
+        "cycle": ["lib/commands/element.ts", "lib/driver.ts"],
+        "reason": "Command functions take AndroidUiautomator2Driver as the type of this"
+      },
+      {
+        "cycle": ["lib/commands/find.ts", "lib/driver.ts"],
+        "reason": "Command functions take AndroidUiautomator2Driver as the type of this"
+      },
+      {
+        "cycle": ["lib/commands/gestures.ts", "lib/driver.ts"],
+        "reason": "Command functions take AndroidUiautomator2Driver as the type of this"
+      },
+      {
+        "cycle": ["lib/commands/keyboard.ts", "lib/driver.ts"],
+        "reason": "Command functions take AndroidUiautomator2Driver as the type of this"
+      },
+      {
+        "cycle": ["lib/commands/misc.ts", "lib/driver.ts"],
+        "reason": "Command functions take AndroidUiautomator2Driver as the type of this"
+      },
+      {
+        "cycle": ["lib/commands/navigation.ts", "lib/driver.ts"],
+        "reason": "Command functions take AndroidUiautomator2Driver as the type of this"
+      },
+      {
+        "cycle": ["lib/commands/screenshot.ts", "lib/driver.ts"],
+        "reason": "Command functions take AndroidUiautomator2Driver as the type of this"
+      },
+      {
+        "cycle": ["lib/commands/viewport.ts", "lib/driver.ts"],
+        "reason": "Command functions take AndroidUiautomator2Driver as the type of this"
+      },
+      {
+        "cycle": ["lib/commands/windows.ts", "lib/driver.ts"],
+        "reason": "Command functions take AndroidUiautomator2Driver as the type of this"
+      },
+      {
+        "cycle": ["lib/driver.ts", "lib/session-claim-handler.ts"],
+        "reason": "Command functions take AndroidUiautomator2Driver as the type of this"
+      },
+      {
+        "cycle": ["lib/driver.ts", "lib/uiautomator2-server/index.ts", "lib/uiautomator2-server/session.ts"],
+        "reason": "Command functions take AndroidUiautomator2Driver as the type of this"
+      },
+      {
+        "cycle": ["lib/driver.ts", "lib/uiautomator2-server/session.ts"],
+        "reason": "Command functions take AndroidUiautomator2Driver as the type of this"
+      }
+    ]
+  }
+}

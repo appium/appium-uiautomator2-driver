@@ -1,0 +1,88 @@
+// Architecture of appium-uiautomator2-driver.
+// Each component owns the files in `metadata.paths`; each `a -> b` below ALLOWS a to import b.
+model {
+  appium-uiautomator2-driver = container 'appium-uiautomator2-driver' {
+    driver = component 'driver.ts' {
+      description 'The AndroidUiautomator2Driver class: session lifecycle, capabilities and the commands mixed in.'
+      metadata { paths 'lib/driver.ts' }
+    }
+    commands = component 'commands' {
+      description 'The driver commands (gestures, elements, screenshots, app management, ...), written as functions bound to the driver instance.'
+      metadata { paths 'lib/commands/**' }
+    }
+    uiautomator2-server = component 'uiautomator2-server' {
+      description 'Installs, starts and talks to the UiAutomator2 server on the device.'
+      metadata { paths 'lib/uiautomator2-server/**' }
+    }
+    css = component 'css' {
+      description 'Converts CSS selectors to native locators. Independent of the driver.'
+      metadata { paths 'lib/css/**' }
+    }
+    doctor = component 'doctor' {
+      description 'Appium Doctor checks for the environment. Independent of the driver.'
+      metadata { paths 'lib/doctor/**' }
+    }
+    utils = component 'utils' {
+      description 'Generic helpers (app resolution, images, MJPEG, deprecation warnings). Knows nothing about the driver class.'
+      metadata { paths 'lib/utils/**' }
+    }
+    session-claim-handler = component 'session-claim-handler.ts' {
+      description 'Coordinates the device ownership between concurrent sessions over IPC.'
+      metadata { paths 'lib/session-claim-handler.ts' }
+    }
+    bidi-event-map = component 'bidi-event-map.ts' {
+      description 'The BiDi events the driver can emit, declared for the Appium server.'
+      metadata { paths 'lib/bidi-event-map.ts' }
+    }
+    constraints = component 'constraints.ts' {
+      description 'Capability constraints of the driver and the types derived from them.'
+      metadata { paths 'lib/constraints.ts' }
+    }
+    method-map = component 'method-map.ts' {
+      description 'The WebDriver routes the driver adds on top of the base protocol.'
+      metadata { paths 'lib/method-map.ts' }
+    }
+    execute-method-map = component 'execute-method-map.ts' {
+      description 'The mobile: execute methods and their parameters.'
+      metadata { paths 'lib/execute-method-map.ts' }
+    }
+    extensions = component 'extensions.ts' {
+      description 'The supported application file extensions.'
+      metadata { paths 'lib/extensions.ts' }
+    }
+    types = component 'types.ts' {
+      description 'Shared driver types (capabilities, options, session info).'
+      metadata { paths 'lib/types.ts' }
+    }
+    logger = component 'logger.ts' {
+      description 'The shared logger instance.'
+      metadata { paths 'lib/logger.ts' }
+    }
+    index = component 'index.ts' {
+      description 'The public entry point: exports the driver class.'
+      metadata { paths 'lib/index.ts' }
+    }
+  }
+
+  appium-uiautomator2-driver.commands -> appium-uiautomator2-driver.css
+  appium-uiautomator2-driver.commands -> appium-uiautomator2-driver.driver
+  appium-uiautomator2-driver.commands -> appium-uiautomator2-driver.extensions
+  appium-uiautomator2-driver.commands -> appium-uiautomator2-driver.uiautomator2-server
+  appium-uiautomator2-driver.commands -> appium-uiautomator2-driver.utils
+  appium-uiautomator2-driver.driver -> appium-uiautomator2-driver.bidi-event-map
+  appium-uiautomator2-driver.driver -> appium-uiautomator2-driver.commands
+  appium-uiautomator2-driver.driver -> appium-uiautomator2-driver.constraints
+  appium-uiautomator2-driver.driver -> appium-uiautomator2-driver.execute-method-map
+  appium-uiautomator2-driver.driver -> appium-uiautomator2-driver.method-map
+  appium-uiautomator2-driver.driver -> appium-uiautomator2-driver.session-claim-handler
+  appium-uiautomator2-driver.driver -> appium-uiautomator2-driver.types
+  appium-uiautomator2-driver.driver -> appium-uiautomator2-driver.uiautomator2-server
+  appium-uiautomator2-driver.driver -> appium-uiautomator2-driver.utils
+  appium-uiautomator2-driver.index -> appium-uiautomator2-driver.driver
+  appium-uiautomator2-driver.session-claim-handler -> appium-uiautomator2-driver.driver
+  appium-uiautomator2-driver.types -> appium-uiautomator2-driver.commands
+  appium-uiautomator2-driver.types -> appium-uiautomator2-driver.constraints
+  appium-uiautomator2-driver.uiautomator2-server -> appium-uiautomator2-driver.driver
+  appium-uiautomator2-driver.uiautomator2-server -> appium-uiautomator2-driver.types
+  appium-uiautomator2-driver.utils -> appium-uiautomator2-driver.extensions
+}

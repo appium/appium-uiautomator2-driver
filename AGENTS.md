@@ -10,8 +10,9 @@
 - Fix a failing check by changing the code. Do not add edges to the model or entries to
   `baseline.json` to make it pass, unless the new dependency is intended; then update the `.c4`
   files in the same change and explain why in the PR description.
-- Expected exception: a new command module that takes the driver class (`AndroidUiautomator2Driver`)
-  as the type of `this` creates a type-only cycle with `driver.ts`. Baseline it
+- Expected exception: a new command module (or server module) that takes the driver class
+  (`AndroidUiautomator2Driver`) as the type of `this` and augments it with `declare module '../driver.js'`
+  (imported back by a bare import in `driver.ts`) creates a type-only cycle with `driver.ts`. Baseline it
   (`npm run arch:baseline`) with the reason the neighbouring entries use. Any other new cycle is a
   real problem to fix in the code.
 - Remove `baseline.json` entries when you fix the violation they cover

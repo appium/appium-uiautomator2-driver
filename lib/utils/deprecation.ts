@@ -1,4 +1,10 @@
-import type {AndroidUiautomator2Driver} from '../driver.js';
+import type {AppiumLogger} from '@appium/types';
+
+/** The part of the driver these helpers need (keeps utils independent of the driver class). */
+interface DeprecationWarner {
+  log: AppiumLogger;
+  _uiScrollableWarningShown: boolean;
+}
 
 const UI_SCROLLABLE_PATTERN = /\bnew\s+UiScrollable\s*\(/;
 const UIAUTOMATOR_STRATEGY = '-android uiautomator';
@@ -8,7 +14,7 @@ const MIGRATION_DOC_URL =
 /**
  * Logs the `UiScrollable` deprecation warning, but only once per session.
  */
-export function warnAboutUiScrollableOnce(driver: AndroidUiautomator2Driver): void {
+export function warnAboutUiScrollableOnce(driver: DeprecationWarner): void {
   if (driver._uiScrollableWarningShown) {
     return;
   }
@@ -24,7 +30,7 @@ export function warnAboutUiScrollableOnce(driver: AndroidUiautomator2Driver): vo
 /**
  * Warns if the given locator is a `UiScrollable`-based expression.
  */
-export function warnIfUiScrollableLocator(driver: AndroidUiautomator2Driver, strategy: string, selector: string): void {
+export function warnIfUiScrollableLocator(driver: DeprecationWarner, strategy: string, selector: string): void {
   if (strategy === UIAUTOMATOR_STRATEGY && UI_SCROLLABLE_PATTERN.test(selector)) {
     warnAboutUiScrollableOnce(driver);
   }
@@ -33,7 +39,7 @@ export function warnIfUiScrollableLocator(driver: AndroidUiautomator2Driver, str
 /**
  * Warns if `mobile: scroll` is used with the `UiSelector`-based strategy.
  */
-export function warnIfUiAutomatorScrollStrategy(driver: AndroidUiautomator2Driver, strategy: string): void {
+export function warnIfUiAutomatorScrollStrategy(driver: DeprecationWarner, strategy: string): void {
   if (strategy === UIAUTOMATOR_STRATEGY) {
     warnAboutUiScrollableOnce(driver);
   }

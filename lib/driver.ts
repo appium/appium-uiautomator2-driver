@@ -102,7 +102,7 @@ import type {
   Uiautomator2StartSessionOpts,
   W3CUiautomator2DriverCaps,
 } from './types.js';
-import type {UiAutomator2Server} from './uiautomator2-server/index.js';
+import type {UiAutomator2Server} from './uiautomator2-server/core.js';
 import {
   allocateMjpegServerPort,
   allocateSystemPort,
@@ -114,7 +114,7 @@ import {
   releaseSystemPort,
   requireServer,
   startSession,
-} from './uiautomator2-server/index.js';
+} from './uiautomator2-server/session.js';
 import {assignDefaults, MJpegStream} from './utils/index.js';
 // Bare imports keep the `declare module` augmentations in the emitted `.d.ts` import graph
 import './commands/actions.js';

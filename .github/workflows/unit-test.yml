@@ -38,6 +38,8 @@ jobs:
       name: Install dev dependencies
     - run: npm run lint
       name: Run linter
+    - run: npm run arch:check
+      name: Check the architecture
     - run: npm run format:check
       name: Run format check
     - run: npm run test

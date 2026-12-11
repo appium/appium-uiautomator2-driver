@@ -1,11 +1,13 @@
 import type {StringRecord} from '@appium/types';
 import type {Capabilities} from '@wdio/types';
+import {logger as appiumLogger} from 'appium/support.js';
 import {retry, retryInterval} from 'asyncbox';
 import type {Browser} from 'webdriverio';
 import {remote} from 'webdriverio';
 
-import {log as logger} from '../../../lib/logger.js';
 import {DEFAULT_HOST, DEFAULT_PORT} from './constants.js';
+
+const logger = appiumLogger.getLogger('UiAutomator2');
 
 export const E2E_TEST_TIMEOUT = 60 * 1000 * 4;
 

@@ -1,3 +1,9 @@
+## [10.8.3](https://github.com/appium/appium-uiautomator2-driver/compare/v10.8.2...v10.8.3) (2026-12-12)
+
+### Bug Fixes
+
+* replace only an exact scrollable view XPath with a predicate string ([#1118](https://github.com/appium/appium-uiautomator2-driver/issues/1118)) ([b85573a](https://github.com/appium/appium-uiautomator2-driver/commit/b85573a6394a352bcec5f28ba774fe99f0506c54))
+
 ## [10.8.2](https://github.com/appium/appium-uiautomator2-driver/compare/v10.8.1...v10.8.2) (2026-12-11)
 
 ### Miscellaneous Chores

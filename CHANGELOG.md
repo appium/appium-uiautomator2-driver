@@ -1,3 +1,9 @@
+## [10.8.4](https://github.com/appium/appium-uiautomator2-driver/compare/v10.8.3...v10.8.4) (2026-12-12)
+
+### Bug Fixes
+
+* emit every MJPEG frame wherever the stream is split ([#1111](https://github.com/appium/appium-uiautomator2-driver/issues/1111)) ([7c0ea7e](https://github.com/appium/appium-uiautomator2-driver/commit/7c0ea7e900dfa647d8424934643b4acdc87ace0b))
+
 ## [10.8.3](https://github.com/appium/appium-uiautomator2-driver/compare/v10.8.2...v10.8.3) (2026-12-12)
 
 ### Bug Fixes

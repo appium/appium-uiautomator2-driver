@@ -36,6 +36,43 @@ describe('Screenshot - parseSurfaceFlingerDisplays', function () {
     });
   });
 
+  describe('physical displays without identification data', function () {
+    // SurfaceFlinger prints port, pnpId and displayName only when the display reports a valid EDID.
+    // Otherwise the line ends with the reason, as on a Pixel 2 with Android 11:
+    it('should parse a display that has no identification data', function () {
+      const output = 'Display 0 (HWC display 0): no identification data';
+      const result = parseSurfaceFlingerDisplays(output);
+
+      assert.deepStrictEqual(result, {'0': {id: '0', isDefault: true, name: undefined}});
+    });
+
+    it('should parse each wording SurfaceFlinger uses for missing or unusable identification data', function () {
+      const output = `Display 0 (HWC display 0): no display identification data
+Display 1 (HWC display 1): empty display identification data
+Display 2 (HWC display 2): unknown format for display identification data
+Display 3 (HWC display 3): unknown identification data: 0 ff
+Display 4 (HWC display 4): invalid EDID`;
+      const result = parseSurfaceFlingerDisplays(output);
+
+      assert.deepStrictEqual(Object.keys(result), ['0', '1', '2', '3', '4']);
+      assert.strictEqual(result['0'].isDefault, true);
+      for (const id of ['1', '2', '3', '4']) {
+        assert.strictEqual(result[id].isDefault, false);
+        assert.strictEqual(result[id].name, undefined);
+      }
+    });
+
+    it('should parse a display without identification data next to one with a name', function () {
+      const output = `Display 0 (HWC display 0): no display identification data
+Display 4619827259835644673 (HWC display 1): port=1 pnpId=HDMI displayName="External Display"`;
+      const result = parseSurfaceFlingerDisplays(output);
+
+      assert.deepStrictEqual(result['0'], {id: '0', isDefault: true, name: undefined});
+      assert.strictEqual(result['4619827259835644673'].name, 'External Display');
+      assert.strictEqual(result['4619827259835644673'].isDefault, false);
+    });
+  });
+
   describe('virtual displays', function () {
     it('should parse virtual display with displayName', function () {
       const output =

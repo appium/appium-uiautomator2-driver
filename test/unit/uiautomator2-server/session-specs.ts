@@ -19,6 +19,14 @@ const LAUNCH_INFO = {
   appWaitActivity: APP_WAIT_ACTIVITY,
 };
 
+// The command that appium-adb runs for addToDeviceIdleWhitelist() with the three helper packages,
+// quoted as teen_process puts it into exec errors (shellChunks joins the per-package commands with ';')
+const DOZE_WHITELIST_CMD =
+  '/opt/android-sdk/platform-tools/adb -P 5037 -s emulator-5554 shell ' +
+  'dumpsys deviceidle whitelist +io.appium.settings \\; ' +
+  'dumpsys deviceidle whitelist +io.appium.uiautomator2.server \\; ' +
+  'dumpsys deviceidle whitelist +io.appium.uiautomator2.server.test \\;';
+
 /**
  * Checks the error that performSessionPreExecSetup() wraps a hidden api policy failure into by the parts
  * users act on (the capability that ignores the failure and the original adb error), not by its wording
@@ -318,24 +326,31 @@ describe('uiautomator2-server/session', function () {
     it('only warns with the stderr when the Doze whitelist cannot be updated', async function () {
       const warn = sandbox.stub(driver.log, 'warn');
       addToDeviceIdleWhitelist.rejects(
-        Object.assign(new Error('adb command exited with code 1'), {
-          stdout: '',
-          stderr: 'error: device offline',
-          code: 1,
-        }),
+        Object.assign(
+          new Error(
+            `Error executing adbExec. Original error: 'Command '${DOZE_WHITELIST_CMD}' exited with code 1'; ` +
+              `Command output: error: device offline`,
+          ),
+          {stdout: '', stderr: 'error: device offline', code: 1},
+        ),
       );
       await driver.initUiAutomator2Server();
       const message = assertWarnedOnceWith(warn, 'error: device offline');
-      assert.ok(!message.includes('adb command exited with code 1'), message);
+      assert.ok(!message.includes(DOZE_WHITELIST_CMD), message);
     });
 
     it('only warns with the error message when a timed out Doze whitelist call has an empty stderr', async function () {
       const warn = sandbox.stub(driver.log, 'warn');
-      addToDeviceIdleWhitelist.rejects(
-        Object.assign(new Error('adb command timed out after 20000ms'), {stdout: '', stderr: '', code: null}),
+      const err = Object.assign(
+        new Error(
+          `Error executing adbExec. Original error: 'Command '${DOZE_WHITELIST_CMD}' timed out after 20000ms'. ` +
+            `Try to increase the 20000ms adb execution timeout represented by 'adbExecTimeout' capability`,
+        ),
+        {stdout: '', stderr: '', code: null},
       );
+      addToDeviceIdleWhitelist.rejects(err);
       await driver.initUiAutomator2Server();
-      assertWarnedOnceWith(warn, 'adb command timed out after 20000ms');
+      assertWarnedOnceWith(warn, err.message);
     });
   });
 

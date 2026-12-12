@@ -9,7 +9,10 @@ import {warnIfUiScrollableLocator} from '../utils/deprecation.js';
 // looks like /*[@firstVisible="true"]
 const MAGIC_FIRST_VIS_CHILD_SEL = /\/\*\[@firstVisible ?= ?('|")true\1\]/;
 
-const MAGIC_SCROLLABLE_SEL = /\/\/\*\[@scrollable ?= ?('|")true\1\]/;
+// Only the whole selector is replaced: in a longer expression, such as
+// (//*[@scrollable="true"])[2] or //*[@scrollable="true"]//*[@text="A"],
+// it would select the scrollable views instead of what the expression selects
+const MAGIC_SCROLLABLE_SEL = /^\/\/\*\[@scrollable ?= ?('|")true\1\]$/;
 const MAGIC_SCROLLABLE_BY = 'scrollable == true';
 
 /**

@@ -313,6 +313,34 @@ describe('driver.js', function () {
         },
       ]);
     });
+
+    for (const selector of [
+      '(//*[@scrollable="true"])[2]',
+      "//*[@scrollable='true']//*[@text='A']",
+      '//*[@scrollable="true"]/android.widget.TextView',
+    ]) {
+      it(`should proxy ${selector} as xpath, since it selects more than the scrollable views`, async function () {
+        defaultStub(driver);
+        driver.uiautomator2 = {jwproxy: {command: () => {}}} as any;
+        const proxySpy = sandbox.stub(driver.uiautomator2.jwproxy, 'command');
+        await driver.doFindElementOrEls({
+          strategy: 'xpath',
+          selector,
+          context: 'foo',
+          multiple: false,
+        });
+        assert.deepStrictEqual(proxySpy.firstCall.args, [
+          '/element',
+          'POST',
+          {
+            context: 'foo',
+            multiple: false,
+            strategy: 'xpath',
+            selector,
+          },
+        ]);
+      });
+    }
   });
 
   describe('ADB port forwarding', function () {

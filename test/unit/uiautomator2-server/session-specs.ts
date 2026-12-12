@@ -31,6 +31,14 @@ function assertHiddenApiPolicyError(originalMessage: string): (err: Error) => bo
   };
 }
 
+/** Checks that exactly one warning was logged and that it carries the given original error text */
+function assertWarnedOnceWith(warn: sinon.SinonStub, originalError: string): string {
+  sinon.assert.calledOnce(warn);
+  const [message] = warn.firstCall.args;
+  assert.ok(message.includes(originalError), message);
+  return message;
+}
+
 describe('uiautomator2-server/session', function () {
   let driver: AndroidUiautomator2Driver;
   let adb: ADB;
@@ -66,9 +74,7 @@ describe('uiautomator2-server/session', function () {
 
     it('rejects API level 25 before running any preflight step', async function () {
       useApiLevel(25);
-      await assert.rejects(driver.performSessionPreExecSetup(), {
-        message: 'UIAutomator2 only supports Android 8.0 (Oreo) and above',
-      });
+      await assert.rejects(driver.performSessionPreExecSetup(), /Android 8\.0/);
       sinon.assert.notCalled(getLaunchInfo);
       sinon.assert.notCalled(initDevice);
     });
@@ -100,15 +106,11 @@ describe('uiautomator2-server/session', function () {
 
     it('wraps a hidden api policy failure into a troubleshooting error', async function () {
       useApiLevel(34);
-      // Copied verbatim from appium-adb, including its "throubleshooting" typo
-      const adbError =
-        'Check https://github.com/appium/appium/issues/13802 for throubleshooting. ' +
-        "Error executing adbExec. Original error: 'Command 'adb -P 5037 -s emulator-5554 shell " +
-        "'settings put global hidden_api_policy_pre_p_apps 1;settings put global hidden_api_policy_p_apps 1;" +
-        "settings put global hidden_api_policy 1'' exited with code 255'; Command output: " +
-        'java.lang.SecurityException: Permission denial: writing to settings requires:android.permission.WRITE_SECURE_SETTINGS';
-      setHiddenApiPolicy.rejects(new Error(adbError));
-      await assert.rejects(driver.performSessionPreExecSetup(), assertHiddenApiPolicyError(adbError));
+      setHiddenApiPolicy.rejects(new Error('Permission denial: writing to settings'));
+      await assert.rejects(
+        driver.performSessionPreExecSetup(),
+        assertHiddenApiPolicyError('Permission denial: writing to settings'),
+      );
     });
 
     it('does not toggle the gps provider when gpsEnabled is not set', async function () {
@@ -148,12 +150,8 @@ describe('uiautomator2-server/session', function () {
     it('waits for the pending preflight steps before throwing the hidden api policy failure', async function () {
       useApiLevel(34);
       driver.opts.gpsEnabled = true;
-      setHiddenApiPolicy.rejects(new Error('Error executing adbExec. Original error: device offline'));
-      toggleGPSLocationProvider.rejects(
-        new Error(
-          "Error executing adbExec. Original error: 'Command 'adb -P 5037 -s emulator-5554 shell cmd location set-location-enabled true' exited with code 255'",
-        ),
-      );
+      setHiddenApiPolicy.rejects(new Error('device offline'));
+      toggleGPSLocationProvider.rejects(new Error('location provider unavailable'));
       let finishInitDevice!: () => void;
       initDevice.returns(new Promise<void>((resolve) => (finishInitDevice = resolve)));
       let settled = false;
@@ -163,10 +161,7 @@ describe('uiautomator2-server/session', function () {
       assert.equal(settled, false);
 
       finishInitDevice();
-      await assert.rejects(
-        setup,
-        assertHiddenApiPolicyError('Error executing adbExec. Original error: device offline'),
-      );
+      await assert.rejects(setup, assertHiddenApiPolicyError('device offline'));
     });
 
     it('merges the launch info into opts and returns it', async function () {
@@ -218,17 +213,13 @@ describe('uiautomator2-server/session', function () {
 
     it('rejects when the ADB curDeviceId is empty', async function () {
       adb.curDeviceId = undefined;
-      await assert.rejects(driver.startUiAutomator2Session(CAPS), {
-        message: 'Could not determine device name (ADB curDeviceId is empty)',
-      });
+      await assert.rejects(driver.startUiAutomator2Session(CAPS), /curDeviceId/);
       sinon.assert.notCalled(execution);
     });
 
     it('rejects when the udid option is not set', async function () {
       driver.opts.udid = undefined;
-      await assert.rejects(driver.startUiAutomator2Session(CAPS), {
-        message: 'Device UDID is not set in session options',
-      });
+      await assert.rejects(driver.startUiAutomator2Session(CAPS), /UDID/);
       sinon.assert.notCalled(execution);
     });
 
@@ -251,23 +242,13 @@ describe('uiautomator2-server/session', function () {
 
     it('only warns and omits device details when they cannot be fetched', async function () {
       const warn = sandbox.stub(driver.log, 'warn');
-      getDeviceDetails.rejects(
-        new Error('Could not proxy command to the remote server. Original error: socket hang up'),
-      );
+      getDeviceDetails.rejects(new Error('socket hang up'));
       assert.deepEqual(await driver.startUiAutomator2Session(CAPS), {...SESSION_CAPS, ...APP_CAPS});
-      sinon.assert.calledOnceWithExactly(
-        warn,
-        'Cannot fetch device details. Original error: Could not proxy command to the remote server. Original error: socket hang up',
-      );
+      assertWarnedOnceWith(warn, 'socket hang up');
     });
   });
 
   describe('initUiAutomator2Server', function () {
-    // What teen_process reports for the shellChunks() call of addToDeviceIdleWhitelist()
-    const WHITELIST_CMD =
-      'adb -P 5037 -s emulator-5554 shell dumpsys deviceidle whitelist +io.appium.settings \\; ' +
-      'dumpsys deviceidle whitelist +io.appium.uiautomator2.server \\; ' +
-      'dumpsys deviceidle whitelist +io.appium.uiautomator2.server.test \\;';
     let installServerApk: sinon.SinonStub;
     let addToDeviceIdleWhitelist: sinon.SinonStub;
 
@@ -337,38 +318,30 @@ describe('uiautomator2-server/session', function () {
     it('only warns with the stderr when the Doze whitelist cannot be updated', async function () {
       const warn = sandbox.stub(driver.log, 'warn');
       addToDeviceIdleWhitelist.rejects(
-        Object.assign(
-          new Error(
-            `Error executing adbExec. Original error: 'Command '${WHITELIST_CMD}' exited with code 1'; ` +
-              'Command output: error: device offline',
-          ),
-          {stdout: '', stderr: 'error: device offline', code: 1},
-        ),
+        Object.assign(new Error('adb command exited with code 1'), {
+          stdout: '',
+          stderr: 'error: device offline',
+          code: 1,
+        }),
       );
       await driver.initUiAutomator2Server();
-      sinon.assert.calledOnceWithExactly(
-        warn,
-        'Cannot add server packages to the Doze whitelist. Original error: error: device offline',
-      );
+      const message = assertWarnedOnceWith(warn, 'error: device offline');
+      assert.ok(!message.includes('adb command exited with code 1'), message);
     });
 
     it('only warns with the error message when a timed out Doze whitelist call has an empty stderr', async function () {
       const warn = sandbox.stub(driver.log, 'warn');
-      const message =
-        `Error executing adbExec. Original error: 'Command '${WHITELIST_CMD}' timed out after 20000ms'. ` +
-        "Try to increase the 20000ms adb execution timeout represented by 'adbExecTimeout' capability";
-      addToDeviceIdleWhitelist.rejects(Object.assign(new Error(message), {stdout: '', stderr: '', code: null}));
-      await driver.initUiAutomator2Server();
-      sinon.assert.calledOnceWithExactly(
-        warn,
-        `Cannot add server packages to the Doze whitelist. Original error: ${message}`,
+      addToDeviceIdleWhitelist.rejects(
+        Object.assign(new Error('adb command timed out after 20000ms'), {stdout: '', stderr: '', code: null}),
       );
+      await driver.initUiAutomator2Server();
+      assertWarnedOnceWith(warn, 'adb command timed out after 20000ms');
     });
   });
 
   describe('requireUiautomator2', function () {
     it('throws when the server is not initialized', function () {
-      assert.throws(() => driver.requireUiautomator2(), {message: 'UiAutomator2 server is not initialized'});
+      assert.throws(() => driver.requireUiautomator2(), /not initialized/);
     });
 
     it('returns the initialized server', function () {

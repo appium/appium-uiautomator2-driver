@@ -1,3 +1,9 @@
+## [10.8.5](https://github.com/appium/appium-uiautomator2-driver/compare/v10.8.4...v10.8.5) (2026-12-12)
+
+### Bug Fixes
+
+* find displays without identification data in mobile: screenshots ([#1116](https://github.com/appium/appium-uiautomator2-driver/issues/1116)) ([2b3370f](https://github.com/appium/appium-uiautomator2-driver/commit/2b3370f5dca14f31fac2614ffffb0d95cace4b32))
+
 ## [10.8.4](https://github.com/appium/appium-uiautomator2-driver/compare/v10.8.3...v10.8.4) (2026-12-12)
 
 ### Bug Fixes

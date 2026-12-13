@@ -231,7 +231,7 @@ describe('uiautomator2-server/session', function () {
       sinon.assert.notCalled(execution);
     });
 
-    it('fills only appPackage and appActivity from the launch info, runs post-exec setup and lets device details override caps', async function () {
+    it('fills only appPackage and appActivity from the launch info, fetches device details and runs post-exec setup after the session execution and lets device details override caps', async function () {
       assert.deepEqual(await driver.startUiAutomator2Session(CAPS), {
         ...SESSION_CAPS,
         ...APP_CAPS,
@@ -240,6 +240,8 @@ describe('uiautomator2-server/session', function () {
       sinon.assert.calledOnceWithExactly(execution, {...SESSION_CAPS, ...APP_CAPS});
       sinon.assert.calledOnceWithExactly(postExec);
       sinon.assert.callOrder(execution, postExec);
+      // device details are read from the started server session
+      sinon.assert.callOrder(execution, getDeviceDetails);
     });
 
     it('does not add app capabilities when there is no launch info', async function () {

@@ -18,7 +18,8 @@ export async function setUrl(this: AndroidUiautomator2Driver, url: string): Prom
 /**
  * Starts a URL that takes users directly to specific content in the app.
  * @param url - The deep link URL to start.
- * @param pkg - Optional package name to start the URI with. If not provided, uses the current app package.
+ * @param pkg - Optional package name to start the URI with. If not provided, the intent names no package,
+ *              so Android resolves which app opens the URI.
  * @param waitForLaunch - If false, adb won't wait for the started activity to return control. Defaults to true.
  */
 export async function mobileDeepLink(

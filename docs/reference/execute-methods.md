@@ -1962,7 +1962,7 @@ guide for more details.
 |<div style="width:8em">Name</div>|Type|Description|
 |--|--|--|
 |`url`|`string`|Deep link URI to open|
-|`package?`|`string`|Name of the package to start the URI with. By default, the current app package is used. Required for driver versions before 3.9.3.|
+|`package?`|`string`|Name of the package to start the URI with. If omitted, the intent names no package, so Android resolves which app opens the URI, as for any implicit intent. Required for driver versions before 3.9.3.|
 |`waitForLaunch?`|`boolean`|Whether to block the call until the activity returns control to the system. Set to `true` by default.|
 
 #### Response

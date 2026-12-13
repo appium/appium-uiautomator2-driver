@@ -288,6 +288,16 @@ describe('driver.js', function () {
       });
       assert.deepStrictEqual(proxySpy.firstCall.args, [`/appium/element/foo/first_visible`, 'GET', {}]);
     });
+
+    it('should return the first visible child in a list when finding elements', async function () {
+      defaultStub(driver);
+      const element = {'element-6066-11e4-a52e-4f735466cecf': 'bar'};
+      driver.uiautomator2 = {jwproxy: {command: async () => element}} as any;
+      const params = {strategy: 'xpath', selector: '/*[@firstVisible="true"]', context: 'foo'};
+      assert.deepStrictEqual(await driver.doFindElementOrEls({...params, multiple: true}), [element]);
+      assert.deepStrictEqual(await driver.doFindElementOrEls({...params, multiple: false}), element);
+      assert.deepStrictEqual(await driver.findElOrEls('xpath', params.selector, true, 'foo'), [element]);
+    });
   });
 
   describe('magic scrollable view xpath', function () {

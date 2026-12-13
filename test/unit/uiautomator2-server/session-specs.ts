@@ -183,6 +183,23 @@ describe('uiautomator2-server/session', function () {
         {app: '/tmp/ApiDemos-debug.apk', ...LAUNCH_INFO},
       );
     });
+
+    it('lets the launch info override conflicting opts values', async function () {
+      useApiLevel(26);
+      // getLaunchInfo() keeps the option values it gets, so the differing values only show which side wins
+      Object.assign(driver.opts, {
+        app: '/tmp/ApiDemos-debug.apk',
+        appPackage: 'io.appium.android.apis.debug',
+        appActivity: '.view.Controls1',
+      });
+      getLaunchInfo.resolves(LAUNCH_INFO);
+      await driver.performSessionPreExecSetup();
+      const {appPackage, appActivity} = driver.opts;
+      assert.deepEqual(
+        {appPackage, appActivity},
+        {appPackage: 'io.appium.android.apis', appActivity: 'io.appium.android.apis.ApiDemos'},
+      );
+    });
   });
 
   describe('startUiAutomator2Session', function () {
@@ -231,17 +248,65 @@ describe('uiautomator2-server/session', function () {
       sinon.assert.notCalled(execution);
     });
 
-    it('fills only appPackage and appActivity from the launch info, fetches device details and runs post-exec setup after the session execution and lets device details override caps', async function () {
-      assert.deepEqual(await driver.startUiAutomator2Session(CAPS), {
-        ...SESSION_CAPS,
-        ...APP_CAPS,
-        ...DEVICE_DETAILS,
-      });
+    it('fills appPackage and appActivity from the launch info', async function () {
+      await driver.startUiAutomator2Session(CAPS);
       sinon.assert.calledOnceWithExactly(execution, {...SESSION_CAPS, ...APP_CAPS});
+    });
+
+    it('does not fill appWaitPackage or appWaitActivity from the launch info', async function () {
+      const caps = {platformName: 'Android', platformVersion: '14.0', app: '/tmp/ApiDemos-debug.apk'} as any;
+      // what getLaunchInfo() resolves from the manifest when appWaitActivity is not set
+      preExec.resolves({...LAUNCH_INFO, appWaitActivity: 'io.appium.android.apis.ApiDemos'});
+      await driver.startUiAutomator2Session(caps);
+      sinon.assert.calledOnceWithExactly(execution, {
+        ...caps,
+        deviceName: 'emulator-5554',
+        deviceUDID: 'emulator-5554',
+        ...APP_CAPS,
+      });
+    });
+
+    it('keeps the user-provided appPackage and appActivity over the launch info', async function () {
+      // getLaunchInfo() keeps the option values it gets, so the differing values only show which side wins
+      const userCaps = {
+        ...CAPS,
+        appPackage: 'io.appium.android.apis.debug',
+        appActivity: '.view.Controls1',
+        appWaitActivity: '.view.Controls1',
+      };
+      await driver.startUiAutomator2Session(userCaps);
+      sinon.assert.calledOnceWithExactly(execution, {
+        ...userCaps,
+        deviceName: 'emulator-5554',
+        deviceUDID: 'emulator-5554',
+      });
+    });
+
+    it('does not add appActivity when the launch info has none', async function () {
+      // getLaunchInfo() leaves the activities undefined when the manifest has no launchable activity
+      preExec.resolves({...LAUNCH_INFO, appActivity: undefined});
+      await driver.startUiAutomator2Session(CAPS);
+      sinon.assert.calledOnceWithExactly(execution, {...SESSION_CAPS, appPackage: 'io.appium.android.apis'});
+    });
+
+    it('runs the post-exec setup after the session execution', async function () {
+      await driver.startUiAutomator2Session(CAPS);
       sinon.assert.calledOnceWithExactly(postExec);
       sinon.assert.callOrder(execution, postExec);
+    });
+
+    it('fetches the device details after the session execution', async function () {
+      await driver.startUiAutomator2Session(CAPS);
       // device details are read from the started server session
+      sinon.assert.calledOnceWithExactly(getDeviceDetails);
       sinon.assert.callOrder(execution, getDeviceDetails);
+    });
+
+    it('returns the session caps with the device details overriding them', async function () {
+      const result = await driver.startUiAutomator2Session(CAPS);
+      assert.deepEqual(result, {...SESSION_CAPS, ...APP_CAPS, ...DEVICE_DETAILS});
+      // the caps have platformVersion '14.0' and the device reports '14'
+      assert.equal(result.platformVersion, '14');
     });
 
     it('does not add app capabilities when there is no launch info', async function () {

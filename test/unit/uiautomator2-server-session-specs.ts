@@ -354,6 +354,11 @@ describe('UiAutomator2 session', function () {
   });
 
   describe('MJPEG server port', function () {
+    beforeEach(function () {
+      // A non-loopback host skips the check of the local port, so the tests do not depend on the machine
+      driver.opts.remoteAdbHost = 'adb.example.test';
+    });
+
     it('is not forwarded or released if it was not requested', async function () {
       await driver.allocateMjpegServerPort();
       await driver.releaseMjpegServerPort();

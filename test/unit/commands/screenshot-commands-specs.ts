@@ -46,14 +46,27 @@ describe('Screenshot commands', function () {
 
   describe('getViewportScreenshot', function () {
     it('should crop the screenshot to the viewport rectangle', async function () {
-      const png = await sharp({create: {width: 20, height: 30, channels: 3, background: '#fff'}})
+      // The red channel holds the column and the green channel holds the row of every pixel
+      const width = 20;
+      const height = 30;
+      const raw = Buffer.alloc(width * height * 3);
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          raw.set([x * 10, y * 8, 0], (y * width + x) * 3);
+        }
+      }
+      const png = await sharp(raw, {raw: {width, height, channels: 3}})
         .png()
         .toBuffer();
       sinon.stub(driver, 'getScreenshot').resolves(png.toString('base64'));
-      sinon.stub(driver, 'getViewPortRect').resolves({left: 0, top: 10, width: 20, height: 15});
+      sinon.stub(driver, 'getViewPortRect').resolves({left: 5, top: 10, width: 10, height: 15});
+
       const cropped = await driver.getViewportScreenshot();
-      const meta = await sharp(Buffer.from(cropped, 'base64')).metadata();
-      assert.deepEqual([meta.width, meta.height], [20, 15]);
+
+      const {data, info} = await sharp(Buffer.from(cropped, 'base64')).raw().toBuffer({resolveWithObject: true});
+      assert.deepEqual([info.width, info.height], [10, 15]);
+      assert.deepEqual([...data.subarray(0, 3)], [5 * 10, 10 * 8, 0]);
+      assert.deepEqual([...data.subarray(-3)], [14 * 10, 24 * 8, 0]);
     });
 
     it('should be what mobile: viewportScreenshot returns', async function () {

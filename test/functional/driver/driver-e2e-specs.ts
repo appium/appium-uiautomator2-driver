@@ -44,21 +44,15 @@ describe('createSession', {skip: isCi()}, function () {
       assert.strictEqual(await driver.getCurrentPackage(), APIDEMOS_PACKAGE);
       assert.strictEqual(await driver.getCurrentActivity(), APIDEMOS_SPLIT_TOUCH_ACTIVITY);
     });
-    it('should error out for not apk extension', async function () {
-      const caps = amendCapabilities(APIDEMOS_CAPS, {
-        'appium:app': 'foo',
-        'appium:appPackage': APIDEMOS_PACKAGE,
-        'appium:appActivity': APIDEMOS_SPLIT_TOUCH_ACTIVITY,
-      });
-      await assert.rejects(initSession(caps), /does not exist or is not accessible/);
-    });
-    it('should error out for invalid app path', async function () {
-      const caps = amendCapabilities(APIDEMOS_CAPS, {
-        'appium:app': 'foo.apk',
-        'appium:appPackage': APIDEMOS_PACKAGE,
-        'appium:appActivity': APIDEMOS_SPLIT_TOUCH_ACTIVITY,
-      });
-      await assert.rejects(initSession(caps), /does not exist or is not accessible/);
+    it('should error out for an invalid app path', async function () {
+      for (const app of ['foo', 'foo.apk']) {
+        const caps = amendCapabilities(APIDEMOS_CAPS, {
+          'appium:app': app,
+          'appium:appPackage': APIDEMOS_PACKAGE,
+          'appium:appActivity': APIDEMOS_SPLIT_TOUCH_ACTIVITY,
+        });
+        await assert.rejects(initSession(caps), /does not exist or is not accessible/);
+      }
     });
   });
 

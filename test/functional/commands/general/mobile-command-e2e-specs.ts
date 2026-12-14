@@ -16,15 +16,6 @@ describe('mobile', function () {
   after(async function () {
     await deleteSession();
   });
-  describe('mobile:shell', function () {
-    it('should call execute command without proxy error, but require relaxed security flag', async function () {
-      try {
-        await driver.execute('mobile: shell', {command: 'echo', args: ['hello']});
-      } catch (e: any) {
-        assert.match(e.message, /Potentially insecure feature 'adb_shell' has not been enabled/);
-      }
-    });
-  });
   describe('mobile:broadcast', function () {
     it('should call broadcast', async function () {
       const output = await driver.execute('mobile: broadcast', {

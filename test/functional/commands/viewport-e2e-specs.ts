@@ -34,10 +34,6 @@ describe('testViewportCommands', {skip: isCi()}, function () {
     assert.deepStrictEqual(Object.keys(viewportRect).sort(), ['left', 'top', 'width', 'height'].sort());
   });
 
-  it('should get scrollable element', async function () {
-    assert.ok(await driver.$('//*[@scrollable="true"]').elementId);
-  });
-
   it('should get content size from scrollable element found as uiobject', async function () {
     const scrollableEl = await driver.$('//*[@scrollable="true"]');
     const contentSize = await scrollableEl.getAttribute('contentSize');

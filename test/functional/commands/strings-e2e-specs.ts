@@ -17,14 +17,9 @@ describe('strings', function () {
       await deleteSession();
     });
 
-    it('should return app strings', async function () {
-      const strings = await driver.getStrings('en');
-      assert.strictEqual(strings.hello_world, 'Hello, World!');
-    });
-
-    it('should return app strings for different language', async function () {
-      const strings = await driver.getStrings('fr');
-      assert.strictEqual(strings.hello_world, 'Bonjour, Monde!');
+    it('should return app strings for the requested languages', async function () {
+      assert.strictEqual((await driver.getStrings('en')).hello_world, 'Hello, World!');
+      assert.strictEqual((await driver.getStrings('fr')).hello_world, 'Bonjour, Monde!');
     });
   });
 

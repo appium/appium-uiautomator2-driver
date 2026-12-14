@@ -1,4 +1,3 @@
-import {waitForCondition} from 'asyncbox';
 import type {Browser} from 'webdriverio';
 
 const ALERT_BUTTON_IDS = ['android:id/button1', 'android:id/aerr_wait'];
@@ -20,25 +19,4 @@ export async function dismissSystemAlertIfPresent(driver: Browser): Promise<bool
   } finally {
     await driver.setTimeout({implicit: process.env.CI ? 30000 : 5000});
   }
-}
-
-/**
- * Polls for an element before the implicit wait elapses. Use for transient UI (e.g. toasts).
- */
-export async function waitForElementByXpath(
-  driver: Browser,
-  xpath: string,
-  timeoutMs = 8000,
-  intervalMs = 150,
-): Promise<void> {
-  await waitForCondition(
-    async () => {
-      try {
-        return !!(await driver.$(xpath).elementId);
-      } catch {
-        return false;
-      }
-    },
-    {waitMs: timeoutMs, intervalMs},
-  );
 }

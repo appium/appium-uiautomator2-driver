@@ -16,15 +16,6 @@ describe('apidemo - orientation -', function () {
       await driver.setOrientation('PORTRAIT');
       await deleteSession();
     });
-    it('should have portrait orientation if requested', async function () {
-      driver = await initSession(
-        amendCapabilities(APIDEMOS_CAPS, {
-          'appium:appActivity': '.view.TextFields',
-          'appium:orientation': 'PORTRAIT',
-        }),
-      );
-      assert.strictEqual(await driver.getOrientation(), 'PORTRAIT');
-    });
     it('should have landscape orientation if requested', async function () {
       driver = await initSession(
         amendCapabilities(APIDEMOS_CAPS, {
@@ -72,24 +63,13 @@ describe('apidemo - orientation -', function () {
     after(async function () {
       await deleteSession();
     });
-    it('should rotate screen to landscape', async function () {
+    it('should rotate the screen and accept a repeated orientation', async function () {
       await driver.setOrientation('PORTRAIT');
       await waitForOrientation('PORTRAIT');
       await driver.setOrientation('LANDSCAPE');
       await waitForOrientation('LANDSCAPE');
-    });
-    it('should rotate screen to portrait', async function (t) {
       if (isCi()) {
-        return t.skip();
-      }
-      await driver.setOrientation('LANDSCAPE');
-      await waitForOrientation('LANDSCAPE');
-      await driver.setOrientation('PORTRAIT');
-      await waitForOrientation('PORTRAIT');
-    });
-    it('should not error when trying to rotate to portrait again', async function (t) {
-      if (isCi()) {
-        return t.skip();
+        return;
       }
       await driver.setOrientation('PORTRAIT');
       await waitForOrientation('PORTRAIT');

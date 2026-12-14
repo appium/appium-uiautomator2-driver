@@ -76,19 +76,5 @@ describe('general', function () {
 
       await expectPackageAndActivity(driver, startAppPackage, startAppActivity);
     });
-    it('should be able to launch activity with dontStopAppOnReset = true', async function () {
-      const startAppPackage = 'io.appium.android.apis';
-      const startAppActivity = '.os.MorseCode';
-      await driver.startActivity({appPackage: startAppPackage, appActivity: startAppActivity});
-
-      await expectPackageAndActivity(driver, startAppPackage, startAppActivity);
-    });
-    it('should be able to launch activity with dontStopAppOnReset = false', async function () {
-      const startAppPackage = 'io.appium.android.apis';
-      const startAppActivity = '.os.MorseCode';
-      await driver.startActivity({appPackage: startAppPackage, appActivity: startAppActivity});
-
-      await expectPackageAndActivity(driver, startAppPackage, startAppActivity);
-    });
   });
 });

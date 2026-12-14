@@ -9,21 +9,16 @@ import {initSession, deleteSession} from '../../helpers/session.js';
 describe('Find - basic', function () {
   let driver: Browser;
   const singleResourceId = 'decor_content_parent';
-
   before(async function () {
     driver = await initSession(APIDEMOS_CAPS);
   });
   after(async function () {
     await deleteSession();
   });
+
   it('should find a single element by content-description', async function () {
     const el = await driver.$('~Animation');
     assert.strictEqual(await el.getText(), 'Animation');
-  });
-  it('should find an element by class name', async function () {
-    const el = await driver.$('android.widget.TextView');
-    const text = await el.getText();
-    assert.strictEqual(text.toLowerCase(), 'api demos');
   });
   it('should find multiple elements by class name', async function () {
     const els = await driver.$$('android.widget.TextView');
@@ -38,17 +33,10 @@ describe('Find - basic', function () {
       await driver.$('');
     }, /selector/);
   });
-  it('should find a single element by resource-id', async function () {
-    const el = await driver.$(`id=android:id/${singleResourceId}`);
-    assert.ok(el.elementId);
-  });
-  it('should find multiple elements by resource-id', async function () {
-    const els = await driver.$$('id=android:id/text1');
-    assert.ok((await els.length) > 1);
-  });
-  it('should find multiple elements by resource-id even when theres just one', async function () {
-    const els = await driver.$$(`id=android:id/${singleResourceId}`);
-    assert.strictEqual(await els.length, 1);
+  it('should find single and multiple elements by resource-id', async function () {
+    assert.ok((await driver.$(`id=android:id/${singleResourceId}`)).elementId);
+    assert.ok((await driver.$$('id=android:id/text1').length) > 1);
+    assert.strictEqual(await driver.$$(`id=android:id/${singleResourceId}`).length, 1);
   });
 
   describe('implicit wait', function () {

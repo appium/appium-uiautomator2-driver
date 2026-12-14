@@ -48,6 +48,64 @@ describe('Find', function () {
     assert.equal(warnStub.callCount, 0);
   });
 
+  describe('special xpath selectors', function () {
+    function proxyCall() {
+      return (driver.uiautomator2.jwproxy.command as sinon.SinonStub).lastCall.args;
+    }
+
+    it('should ask the server for the first visible child of the context element', async function () {
+      await driver.doFindElementOrEls({
+        strategy: 'xpath',
+        selector: '/*[@firstVisible="true"]',
+        context: 'el1',
+        multiple: false,
+      });
+      assert.deepEqual(proxyCall(), ['/appium/element/el1/first_visible', 'GET', {}]);
+    });
+
+    it('should accept single quotes and spaces in the first visible child selector', async function () {
+      await driver.doFindElementOrEls({
+        strategy: 'xpath',
+        selector: "/*[@firstVisible = 'true']",
+        context: 'el2',
+        multiple: false,
+      });
+      assert.equal(proxyCall()[0], '/appium/element/el2/first_visible');
+    });
+
+    it('should turn the exact scrollable selector into a predicate string', async function () {
+      await driver.doFindElementOrEls({
+        strategy: 'xpath',
+        selector: '//*[@scrollable="true"]',
+        context: '',
+        multiple: true,
+      });
+      assert.equal(proxyCall()[0], '/elements');
+      assert.equal(proxyCall()[2].strategy, '-android predicate string');
+      assert.equal(proxyCall()[2].selector, 'scrollable == true');
+    });
+
+    it('should keep the scrollable selector when it is a part of a longer expression', async function () {
+      for (const selector of ['(//*[@scrollable="true"])[2]', '//*[@scrollable="true"]//*[@text="A"]']) {
+        await find('xpath', selector);
+        assert.equal(proxyCall()[2].strategy, 'xpath');
+        assert.equal(proxyCall()[2].selector, selector);
+      }
+    });
+
+    it('should use the single element endpoint unless many elements are requested', async function () {
+      await find('id', 'a');
+      assert.equal(proxyCall()[0], '/element');
+      await driver.doFindElementOrEls({strategy: 'id', selector: 'a', context: '', multiple: true});
+      assert.equal(proxyCall()[0], '/elements');
+    });
+
+    it('should reject an invalid CSS selector without calling the server', async function () {
+      await assert.rejects(find('css selector', '*[text'), /Invalid CSS selector/);
+      sinon.assert.notCalled(driver.uiautomator2.jwproxy.command as sinon.SinonStub);
+    });
+  });
+
   describe('without UiSelector', function () {
     function lastParams() {
       return (driver.uiautomator2.jwproxy.command as sinon.SinonStub).lastCall.args[2];

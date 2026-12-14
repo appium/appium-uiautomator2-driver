@@ -36,11 +36,13 @@ export async function doFindElementOrEls(
   const uiautomator2 = this.uiautomator2;
   if (params.strategy === 'xpath' && MAGIC_FIRST_VIS_CHILD_SEL.test(params.selector)) {
     const elementId = params.context;
-    return (await uiautomator2.jwproxy.command(
+    const element = (await uiautomator2.jwproxy.command(
       `/appium/element/${elementId}/first_visible`,
       'GET',
       {},
     )) as AppiumElement;
+    // A container has at most one first visible child, but find elements must still return a list
+    return params.multiple ? [element] : element;
   }
   if (params.strategy === 'xpath' && MAGIC_SCROLLABLE_SEL.test(params.selector)) {
     params.strategy = '-android predicate string';

@@ -25,9 +25,10 @@ describe('Find - CSS', function () {
       assert.ok(await driver.$(`*[description${op}"Animation"]`).elementId, `operator ${op}`);
     }
   });
-  it('should find an element with nested selectors', async function () {
+  it('should find all the descendants matching nested selectors', async function () {
+    // A descendant combinator selects every match below the focused list, not just the first one
     const els = await driver.$$('*[focused=true] *[clickable=true]');
-    assert.strictEqual(await els.length, 1);
+    assert.ok((await els.length) > 1);
   });
   it('should find an element by a unicode text', async function () {
     await driver.startActivity({appPackage: 'io.appium.android.apis', appActivity: '.text.Unicode'});

@@ -1,3 +1,9 @@
+## [10.8.6](https://github.com/appium/appium-uiautomator2-driver/compare/v10.8.5...v10.8.6) (2026-12-14)
+
+### Bug Fixes
+
+* return a list when finding elements with the first visible child selector ([#1121](https://github.com/appium/appium-uiautomator2-driver/issues/1121)) ([e285686](https://github.com/appium/appium-uiautomator2-driver/commit/e28568612d739e7da22fa6220cbad8efd762699c))
+
 ## [10.8.5](https://github.com/appium/appium-uiautomator2-driver/compare/v10.8.4...v10.8.5) (2026-12-12)
 
 ### Bug Fixes

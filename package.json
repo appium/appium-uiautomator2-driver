@@ -1,6 +1,6 @@
 {
   "name": "appium-uiautomator2-driver",
-  "version": "10.8.5",
+  "version": "10.8.6",
   "description": "UiAutomator2 integration for Appium",
   "keywords": [
     "android",

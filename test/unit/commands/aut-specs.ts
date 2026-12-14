@@ -173,4 +173,159 @@ describe('commands/aut', function () {
       sinon.assert.notCalled(installAUTStub);
     });
   });
+
+  describe('initAUT reset modes', function () {
+    let driver: AndroidUiautomator2Driver;
+    let adb: Record<'isAppInstalled' | 'uninstallApk', sinon.SinonStub>;
+    let installAUTStub: sinon.SinonStub;
+    let resetAUTStub: sinon.SinonStub;
+
+    beforeEach(function () {
+      driver = new AndroidUiautomator2Driver({} as any, false);
+      adb = {isAppInstalled: sandbox.stub().resolves(true), uninstallApk: sandbox.stub().resolves()};
+      driver.adb = adb as any;
+      installAUTStub = sandbox.stub(driver, 'installAUT').resolves();
+      resetAUTStub = sandbox.stub(driver, 'resetAUT').resolves();
+    });
+
+    it('keeps the installed app when noReset is set', async function () {
+      Object.assign(driver.opts, {app: '/a.apk', appPackage: 'a.b', noReset: true});
+      await driver.initAUT();
+      sinon.assert.notCalled(installAUTStub);
+      sinon.assert.notCalled(adb.uninstallApk);
+    });
+
+    it('installs the app with noReset if it is not installed yet', async function () {
+      adb.isAppInstalled.resolves(false);
+      Object.assign(driver.opts, {app: '/a.apk', appPackage: 'a.b', noReset: true, noSign: true});
+      await driver.initAUT();
+      sinon.assert.calledOnce(installAUTStub);
+    });
+
+    it('does not uninstall the old app if skipUninstall is set', async function () {
+      Object.assign(driver.opts, {app: '/a.apk', appPackage: 'a.b', noSign: true, skipUninstall: true});
+      await driver.initAUT();
+      sinon.assert.notCalled(adb.uninstallApk);
+      sinon.assert.calledOnce(installAUTStub);
+    });
+
+    it('requires an app for fullReset', async function () {
+      Object.assign(driver.opts, {appPackage: 'a.b', fullReset: true});
+      await assert.rejects(() => driver.initAUT(), /Full reset requires an app capability/);
+    });
+
+    it('resets the installed app for fastReset without an app', async function () {
+      Object.assign(driver.opts, {appPackage: 'a.b', fastReset: true});
+      await driver.initAUT();
+      sinon.assert.calledOnce(resetAUTStub);
+      sinon.assert.notCalled(installAUTStub);
+    });
+
+    it('does not reset anything for fastReset without a package', async function () {
+      Object.assign(driver.opts, {fastReset: true});
+      await driver.initAUT();
+      sinon.assert.notCalled(resetAUTStub);
+    });
+
+    it('uninstalls the other packages but never the Appium helpers', async function () {
+      const uninstall = sandbox.stub(driver, 'uninstallOtherPackages').resolves();
+      driver.opts.uninstallOtherPackages = JSON.stringify(['x.y', 'z.w']);
+      await driver.initAUT();
+      const [packages, exclusions = []] = uninstall.firstCall.args;
+      assert.deepEqual(packages, ['x.y', 'z.w']);
+      assert.ok(exclusions.includes('io.appium.settings'));
+      assert.ok(exclusions.includes('io.appium.uiautomator2.server'));
+      assert.ok(exclusions.includes('io.appium.uiautomator2.server.test'));
+    });
+  });
+
+  describe('checkAppPresent', function () {
+    it('fails if the app file does not exist', async function () {
+      const driver = new AndroidUiautomator2Driver({} as any, false);
+      driver.opts.app = path.join(tmpDir, 'missing.apk');
+      await assert.rejects(() => driver.checkAppPresent(), /Could not find app apk/);
+    });
+
+    it('fails if no app is set', async function () {
+      await assert.rejects(() => new AndroidUiautomator2Driver({} as any, false).checkAppPresent(), /Could not find/);
+    });
+
+    it('accepts an existing file', async function () {
+      const apk = path.join(tmpDir, 'a.apk');
+      await fs.writeFile(apk, 'apk');
+      const driver = new AndroidUiautomator2Driver({} as any, false);
+      driver.opts.app = apk;
+      await driver.checkAppPresent();
+    });
+  });
+
+  describe('ensureAppStarts', function () {
+    let driver: AndroidUiautomator2Driver;
+    let adb: Record<'startApp' | 'processExists', sinon.SinonStub>;
+
+    beforeEach(function () {
+      driver = new AndroidUiautomator2Driver({} as any, false);
+      adb = {startApp: sandbox.stub().resolves(), processExists: sandbox.stub().resolves(false)};
+      driver.adb = adb as any;
+      driver.opts.appPackage = 'a.b';
+    });
+
+    it('requires the app package', async function () {
+      driver.opts.appPackage = undefined;
+      await assert.rejects(() => driver.ensureAppStarts(), /appPackage capability is required/);
+    });
+
+    it('starts the app with the default launcher intent', async function () {
+      driver.opts.appActivity = '.Main';
+      await driver.ensureAppStarts();
+      const opts = adb.startApp.firstCall.args[0];
+      assert.equal(opts.pkg, 'a.b');
+      assert.equal(opts.activity, '.Main');
+      assert.equal(opts.action, 'android.intent.action.MAIN');
+      assert.equal(opts.category, 'android.intent.category.LAUNCHER');
+      assert.equal(opts.flags, '0x10200000');
+      assert.equal(opts.stopApp, true);
+      assert.equal(opts.retry, true);
+    });
+
+    it('passes on the intent and wait capabilities', async function () {
+      Object.assign(driver.opts, {
+        intentAction: 'act',
+        intentCategory: 'cat',
+        intentFlags: '0x1',
+        appWaitPackage: 'w.p',
+        appWaitActivity: '.W',
+        appWaitDuration: 5,
+        optionalIntentArguments: '-e k v',
+        userProfile: 10,
+      });
+      await driver.ensureAppStarts();
+      const opts = adb.startApp.firstCall.args[0];
+      assert.deepEqual(
+        [opts.action, opts.category, opts.flags, opts.waitPkg, opts.waitActivity, opts.waitDuration, opts.user],
+        ['act', 'cat', '0x1', 'w.p', '.W', 5, 10],
+      );
+      assert.equal(opts.optionalIntentArguments, '-e k v');
+    });
+
+    it('does not restart a running app with noReset', async function () {
+      adb.processExists.resolves(true);
+      driver.opts.noReset = true;
+      await driver.ensureAppStarts();
+      sinon.assert.notCalled(adb.startApp);
+    });
+
+    it('restarts a running app with noReset if forceAppLaunch is set', async function () {
+      adb.processExists.resolves(true);
+      Object.assign(driver.opts, {noReset: true, forceAppLaunch: true});
+      await driver.ensureAppStarts();
+      assert.equal(adb.startApp.firstCall.args[0].stopApp, true);
+    });
+
+    it('does not stop the app if dontStopAppOnReset is set', async function () {
+      driver.opts.dontStopAppOnReset = true;
+      await driver.ensureAppStarts();
+      assert.equal(adb.startApp.firstCall.args[0].stopApp, false);
+    });
+  });
 });

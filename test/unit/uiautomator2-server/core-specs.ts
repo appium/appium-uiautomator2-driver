@@ -1,0 +1,392 @@
+import assert from 'node:assert/strict';
+import {EventEmitter} from 'node:events';
+import {describe, it, beforeEach, afterEach, mock} from 'node:test';
+
+import {ADB} from 'appium-adb';
+import {logger} from 'appium/support.js';
+import axios, {type InternalAxiosRequestConfig} from 'axios';
+import sinon from 'sinon';
+
+import {UiAutomator2Server, INSTRUMENTATION_TARGET} from '../../../lib/uiautomator2-server/core.js';
+
+const log = logger.getLogger('UiAutomator2');
+const defaultAdapter = axios.defaults.adapter;
+
+class FakeProcess extends EventEmitter {
+  isRunning = false;
+  stop = sinon.stub().callsFake(async () => {
+    this.isRunning = false;
+  });
+  constructor(private readonly exitOnStart: boolean) {
+    super();
+  }
+  async start(): Promise<void> {
+    this.isRunning = true;
+    if (this.exitOnStart) {
+      this.isRunning = false;
+      this.emit('exit', 1, null);
+    }
+  }
+}
+
+type AdbStub = Record<string, any>;
+
+describe('UiAutomator2Server', function () {
+  let adb: AdbStub;
+  let processes: FakeProcess[];
+  // Decides for every started process whether it dies right away
+  let exitOnStart: (index: number) => boolean;
+  let httpRequests: Array<{method: string; url: string}>;
+  let sessionsOnServer: Array<{id: string}> | Error;
+  let debug: sinon.SinonStub;
+  let warn: sinon.SinonStub;
+  let error: sinon.SinonStub;
+
+  function createServer(opts: Record<string, any> = {}): UiAutomator2Server {
+    return new UiAutomator2Server(log, {
+      adb: adb as unknown as ADB,
+      host: 'localhost',
+      systemPort: 4724,
+      disableWindowAnimation: false,
+      ...opts,
+    });
+  }
+
+  /** Lets the pending timers fire and the time go by, so retries do not slow the tests down */
+  async function settle<T>(promise: Promise<T>): Promise<T> {
+    let done = false;
+    promise.finally(() => (done = true)).catch(() => {});
+    for (let i = 0; !done && i < 200; i++) {
+      await new Promise((resolve) => setImmediate(resolve));
+      mock.timers.tick(1000);
+    }
+    return await promise;
+  }
+
+  beforeEach(function () {
+    const realAdb = new ADB();
+    processes = [];
+    exitOnStart = () => false;
+    httpRequests = [];
+    sessionsOnServer = [];
+    adb = {
+      APP_INSTALL_STATE: realAdb.APP_INSTALL_STATE,
+      createSubProcess: sinon.stub().callsFake(() => {
+        const proc = new FakeProcess(exitOnStart(processes.length));
+        processes.push(proc);
+        return proc;
+      }),
+      forceStop: sinon.stub().resolves(),
+      killProcessesByName: sinon.stub().resolves(),
+      processExists: sinon.stub().resolves(false),
+      shell: sinon.stub().resolves(`instrumentation:${INSTRUMENTATION_TARGET} (target=x)`),
+    };
+    axios.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+      httpRequests.push({method: (config.method ?? 'get').toLowerCase(), url: String(config.url)});
+      if (sessionsOnServer instanceof Error) {
+        throw sessionsOnServer;
+      }
+      return {data: {value: sessionsOnServer}, status: 200, statusText: 'OK', headers: {}, config};
+    };
+    for (const level of ['info', 'debug', 'warn'] as const) {
+      sinon.stub(log, level);
+    }
+    debug = log.debug as unknown as sinon.SinonStub;
+    warn = log.warn as unknown as sinon.SinonStub;
+    error = sinon.stub(log, 'error');
+    mock.timers.enable({apis: ['setTimeout']});
+    let now = 0;
+    // waitForCondition measures time with performance.now(), so let it move by a second per call
+    sinon.stub(performance, 'now').callsFake(() => (now += 1000));
+  });
+
+  afterEach(function () {
+    mock.timers.reset();
+    axios.defaults.adapter = defaultAdapter;
+    sinon.restore();
+  });
+
+  describe('constructor', function () {
+    for (const key of ['adb', 'host', 'systemPort', 'disableWindowAnimation']) {
+      it(`requires the ${key} option`, function () {
+        assert.throws(() => createServer({[key]: undefined}), new RegExp(`Option '${key}' is required!`));
+      });
+    }
+
+    it('passes the base path and the read timeout on to the proxy', function () {
+      const server = createServer({basePath: '/wd/hub', readTimeout: 12000});
+      assert.equal(server.jwproxy.reqBasePath, '/wd/hub');
+      assert.equal(server.jwproxy.timeout, 12000);
+      assert.equal(server.jwproxy.server, 'localhost');
+      assert.equal(server.jwproxy.port, 4724);
+    });
+
+    it('ignores a non-positive read timeout', function () {
+      assert.notEqual(createServer({readTimeout: 0}).jwproxy.timeout, 0);
+    });
+  });
+
+  describe('proxying', function () {
+    it('refuses to proxy once the instrumentation process has exited', async function () {
+      const server = createServer();
+      server.jwproxy.didInstrumentationExit = true;
+      await assert.rejects(
+        server.proxyCommand('/element', 'POST', {}),
+        /'POST \/element' cannot be proxied.*instrumentation process is not running/,
+      );
+    });
+  });
+
+  describe('startSession', function () {
+    let server: UiAutomator2Server;
+    let command: sinon.SinonStub;
+
+    beforeEach(function () {
+      server = createServer();
+      command = sinon.stub(server.jwproxy, 'command').resolves({});
+    });
+
+    it('starts the instrumentation, waits for the status and creates the session', async function () {
+      server = createServer({disableWindowAnimation: true, disableSuppressAccessibilityService: false});
+      command = sinon.stub(server.jwproxy, 'command').resolves({});
+      await server.startSession({platformName: 'Android'});
+
+      assert.deepEqual(adb.createSubProcess.firstCall.args[0], [
+        'shell',
+        'am',
+        'instrument',
+        '-w',
+        '--no-window-animation',
+        '-e',
+        'DISABLE_SUPPRESS_ACCESSIBILITY_SERVICES',
+        'false',
+        '-e',
+        'disableAnalytics',
+        'true',
+        INSTRUMENTATION_TARGET,
+      ]);
+      assert.deepEqual(
+        command.getCalls().map((c) => [c.args[0], c.args[1]]),
+        [
+          ['/status', 'GET'],
+          ['/session', 'POST'],
+        ],
+      );
+      assert.deepEqual(command.secondCall.args[2], {
+        capabilities: {firstMatch: [{platformName: 'Android'}], alwaysMatch: {}},
+      });
+    });
+
+    it('does not set the optional instrumentation flags by default', async function () {
+      await server.startSession({});
+      assert.deepEqual(adb.createSubProcess.firstCall.args[0].slice(0, 4), ['shell', 'am', 'instrument', '-w']);
+      assert.ok(!adb.createSubProcess.firstCall.args[0].includes('--no-window-animation'));
+      assert.ok(!adb.createSubProcess.firstCall.args[0].includes('DISABLE_SUPPRESS_ACCESSIBILITY_SERVICES'));
+    });
+
+    it('stops the leftovers of the previous session first', async function () {
+      sessionsOnServer = [{id: 'a'}, {id: ''}, {id: 'b'}];
+      await server.startSession({skipServerInstallation: true});
+      assert.deepEqual(
+        httpRequests.map(({method, url}) => `${method} ${url}`),
+        [
+          'get http://localhost:4724/sessions',
+          'delete http://localhost:4724/session/a',
+          'delete http://localhost:4724/session/b',
+        ],
+      );
+      sinon.assert.calledWith(adb.forceStop, 'io.appium.uiautomator2.server');
+      sinon.assert.calledWith(adb.forceStop, 'io.appium.uiautomator2.server.test');
+      sinon.assert.notCalled(adb.killProcessesByName);
+    });
+
+    it('goes on if the server of the previous session cannot be reached', async function () {
+      sessionsOnServer = new Error('ECONNREFUSED');
+      await server.startSession({});
+      assert.match(debug.args.map((a) => a[0]).join('\n'), /No obsolete sessions have been detected \(ECONNREFUSED\)/);
+      sinon.assert.calledOnce(adb.createSubProcess);
+    });
+
+    it('does not fail if the leftover packages cannot be force stopped', async function () {
+      adb.forceStop.rejects(new Error('denied'));
+      await server.startSession({});
+      sinon.assert.calledOnce(adb.createSubProcess);
+    });
+
+    it('keeps polling the status until the server answers', async function () {
+      command.withArgs('/status').onFirstCall().rejects(new Error('down'));
+      command.withArgs('/status').onSecondCall().rejects(new Error('down'));
+      command.withArgs('/status').resolves({});
+      await settle(server.startSession({}));
+      assert.equal(command.withArgs('/status').callCount, 3);
+      sinon.assert.calledWith(command, '/session', 'POST');
+    });
+
+    it('fails with a hint if the server does not answer in time', async function () {
+      command.withArgs('/status').rejects(new Error('down'));
+      await assert.rejects(
+        settle(server.startSession({uiautomator2ServerLaunchTimeout: 3000})),
+        /cannot be initialized within 3000ms timeout.*uiautomator2ServerLaunchTimeout/,
+      );
+      sinon.assert.neverCalledWith(command, '/session', 'POST');
+    });
+
+    it('restarts the instrumentation once if it dies on startup', async function () {
+      exitOnStart = (index) => index === 0;
+      await settle(server.startSession({}));
+      assert.equal(processes.length, 2);
+      // The retry cleans up more thoroughly than the first attempt
+      sinon.assert.calledOnceWithExactly(adb.killProcessesByName, 'uiautomator');
+      assert.match(warn.firstCall.args[0], /unexpectedly terminated\. Retrying.*#1 of 1/);
+      sinon.assert.calledWith(command, '/session', 'POST');
+    });
+
+    it('detects an instrumentation that dies while the status is polled', async function () {
+      exitOnStart = () => false;
+      command.withArgs('/status').callsFake(async () => {
+        processes.at(-1)!.emit('exit', 1, null);
+        throw new Error('down');
+      });
+      await assert.rejects(settle(server.startSession({})), /The instrumentation process cannot be initialized\./);
+      assert.equal(processes.length, 2);
+      sinon.assert.neverCalledWith(command, '/session', 'POST');
+    });
+
+    it('gives up if the instrumentation keeps dying', async function () {
+      exitOnStart = () => true;
+      await assert.rejects(settle(server.startSession({})), /The instrumentation process cannot be initialized\./);
+      assert.equal(processes.length, 2);
+      sinon.assert.notCalled(command);
+    });
+
+    it('detaches the listeners of an instrumentation process that has died', async function () {
+      exitOnStart = (index) => index === 0;
+      await settle(server.startSession({}));
+      // The process that died is not running, so it is only detached
+      assert.equal(processes[0].listenerCount('exit'), 0);
+      assert.equal(processes[0].stop.callCount, 0);
+    });
+  });
+
+  describe('deleteSession', function () {
+    let server: UiAutomator2Server;
+    let command: sinon.SinonStub;
+
+    beforeEach(async function () {
+      server = createServer();
+      command = sinon.stub(server.jwproxy, 'command').resolves({});
+      await server.startSession({});
+      command.resetHistory();
+    });
+
+    it('closes the session, waits for the server to quit and stops everything', async function () {
+      await settle(server.deleteSession());
+      sinon.assert.calledOnceWithExactly(command, '/', 'DELETE');
+      sinon.assert.calledWith(adb.processExists, 'io.appium.uiautomator2.server');
+      assert.equal(processes[0].stop.callCount, 1);
+      sinon.assert.calledWith(adb.forceStop, 'io.appium.uiautomator2.server');
+      sinon.assert.calledWith(adb.forceStop, 'io.appium.uiautomator2.server.test');
+    });
+
+    it('carries on if the server does not confirm the deletion', async function () {
+      command.rejects(new Error('socket hang up'));
+      await settle(server.deleteSession());
+      assert.match(warn.firstCall.args[0], /Did not get the confirmation.*socket hang up/);
+      assert.equal(processes[0].stop.callCount, 1);
+    });
+
+    it('carries on if the instrumentation process cannot be stopped', async function () {
+      processes[0].stop.rejects(new Error('stuck'));
+      await settle(server.deleteSession());
+      assert.match(warn.firstCall.args[0], /Could not stop the instrumentation process.*stuck/);
+      sinon.assert.calledWith(adb.forceStop, 'io.appium.uiautomator2.server.test');
+    });
+
+    it('ignores a failure to force stop the packages', async function () {
+      adb.forceStop.rejects(new Error('denied'));
+      await settle(server.deleteSession());
+      sinon.assert.notCalled(error);
+    });
+
+    it('stops waiting for a server that does not quit and warns about it', async function () {
+      adb.processExists.resolves(true);
+      await settle(server.deleteSession());
+      assert.match(warn.firstCall.args[0], /has not been terminated within 5000ms/);
+      assert.equal(processes[0].stop.callCount, 1);
+    });
+
+    it('does not wait if the process state cannot be read', async function () {
+      adb.processExists.rejects(new Error('adb is gone'));
+      await settle(server.deleteSession());
+      assert.equal(warn.callCount, 0);
+    });
+  });
+
+  describe('installServerApk', function () {
+    let server: UiAutomator2Server;
+
+    beforeEach(function () {
+      server = createServer();
+      Object.assign(adb, {
+        isAppInstalled: sinon.stub().resolves(true),
+        getApplicationInstallState: sinon.stub().resolves(adb.APP_INSTALL_STATE.NEWER_VERSION_INSTALLED),
+        uninstallApk: sinon.stub().resolves(true),
+        install: sinon.stub().resolves(),
+      });
+    });
+
+    it('reinstalls the servers with the given timeout if the installed one is newer', async function () {
+      await settle(server.installServerApk(777));
+      assert.equal(adb.uninstallApk.callCount, 2);
+      assert.equal(adb.install.callCount, 2);
+      assert.deepEqual(adb.install.firstCall.args[1], {
+        noIncremental: true,
+        replace: true,
+        timeout: 777,
+        timeoutCapName: 'uiautomator2ServerInstallTimeout',
+      });
+    });
+
+    it('installs even if an old server cannot be uninstalled', async function () {
+      adb.uninstallApk.rejects(new Error('not installed for user 0'));
+      await settle(server.installServerApk());
+      assert.equal(adb.install.callCount, 2);
+      assert.match(
+        (log.info as unknown as sinon.SinonStub).args.map((a) => a[0]).join('\n'),
+        /Cannot uninstall .*not installed for user 0/,
+      );
+    });
+
+    it('leaves up to date servers alone', async function () {
+      adb.getApplicationInstallState.resolves(adb.APP_INSTALL_STATE.SAME_VERSION_INSTALLED);
+      await settle(server.installServerApk());
+      sinon.assert.notCalled(adb.uninstallApk);
+      sinon.assert.notCalled(adb.install);
+    });
+
+    it('waits for the instrumentation target to be listed by the package manager', async function () {
+      adb.getApplicationInstallState.resolves(adb.APP_INSTALL_STATE.SAME_VERSION_INSTALLED);
+      adb.shell.onFirstCall().resolves('Could not access the Package Manager. Is the system running?');
+      adb.shell.onSecondCall().resolves('instrumentation:some.other/Runner');
+      await settle(server.installServerApk());
+      assert.equal(adb.shell.callCount, 3);
+      assert.match(debug.args.map((a) => a[0]).join('\n'), /Instrumentation target .* is available/);
+      sinon.assert.notCalled(error);
+    });
+
+    it('reports the available targets if the instrumentation target never shows up', async function () {
+      adb.getApplicationInstallState.resolves(adb.APP_INSTALL_STATE.SAME_VERSION_INSTALLED);
+      adb.shell.resolves('instrumentation:some.other/Runner (target=some.other)');
+      await settle(server.installServerApk());
+      assert.match(error.firstCall.args[0], /Unable to find instrumentation target.*not listed by Package Manager/);
+      assert.match(debug.args.map((a) => a[0]).join('\n'), /some\.other\/Runner \(target=some\.other\)/);
+    });
+
+    it('reports a package manager that cannot be queried', async function () {
+      adb.getApplicationInstallState.resolves(adb.APP_INSTALL_STATE.SAME_VERSION_INSTALLED);
+      adb.shell.rejects(new Error('device offline'));
+      await settle(server.installServerApk());
+      assert.match(error.firstCall.args[0], /device offline/);
+    });
+  });
+});

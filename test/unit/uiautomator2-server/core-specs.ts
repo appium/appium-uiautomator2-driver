@@ -7,7 +7,7 @@ import {logger} from 'appium/support.js';
 import axios, {type InternalAxiosRequestConfig} from 'axios';
 import sinon from 'sinon';
 
-import {UiAutomator2Server, INSTRUMENTATION_TARGET} from '../../lib/uiautomator2-server/core.js';
+import {UiAutomator2Server, INSTRUMENTATION_TARGET} from '../../../lib/uiautomator2-server/core.js';
 
 const log = logger.getLogger('UiAutomator2');
 const defaultAdapter = axios.defaults.adapter;

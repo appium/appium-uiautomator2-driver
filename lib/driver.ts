@@ -421,7 +421,15 @@ class AndroidUiautomator2Driver
   override async deleteSession(): Promise<void> {
     sessionClaimHandler.unregisterActiveSession(this);
     // A new session on the same device waits for the teardown to complete before it starts
-    await sessionClaimHandler.trackTeardown(this, async () => await this.teardownSession());
+    await sessionClaimHandler.trackTeardown(this, async () => {
+      // A proxy driver can be deleted directly while its command timeout is still armed.
+      await this.clearNewCommandTimeout();
+      try {
+        await this.teardownSession();
+      } finally {
+        await super.deleteSession();
+      }
+    });
   }
 
   async onSettingsUpdate() {
@@ -513,7 +521,6 @@ class AndroidUiautomator2Driver
       this.log.info('Closing MJPEG stream');
       this.mjpegStream.stop();
     }
-    await super.deleteSession();
   }
 
   private async stopRecordingsAndStreams(): Promise<void> {

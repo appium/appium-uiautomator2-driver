@@ -569,6 +569,38 @@ describe('driver.js', function () {
       sandbox.restore();
     });
 
+    it('should finalize the session if restoring the hidden API policy fails', async function () {
+      const clock = sandbox.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+      const error = new Error('device offline');
+      driver.sessionId = 'test-session';
+      driver.newCommandTimeoutMs = 1000;
+      sandbox.stub(driver, 'mobileIsMediaProjectionRecordingRunning').resolves(false);
+      sandbox.stub(driver.adb, 'getApiLevel').resolves(28);
+      const restorePolicy = sandbox.stub(driver.adb, 'setDefaultHiddenApiPolicy').rejects(error);
+      await driver.startNewCommandTimeout();
+
+      await assert.rejects(driver.deleteSession(), (err) => err === error);
+      assert.equal(driver.sessionId, null);
+      await clock.tickAsync(1000);
+      sinon.assert.calledOnce(restorePolicy);
+    });
+
+    it('should cancel the command timeout before waiting for device cleanup', async function () {
+      const clock = sandbox.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+      driver.sessionId = 'test-session';
+      driver.newCommandTimeoutMs = 1000;
+      sandbox.stub(driver, 'mobileIsMediaProjectionRecordingRunning').resolves(false);
+      sandbox.stub(driver.adb, 'getApiLevel').resolves(28);
+      const shutdown = sandbox.stub(driver, 'startUnexpectedShutdown');
+      sandbox.stub(driver.adb, 'setDefaultHiddenApiPolicy').callsFake(async () => {
+        await clock.tickAsync(1000);
+      });
+      await driver.startNewCommandTimeout();
+
+      await driver.deleteSession();
+      sinon.assert.notCalled(shutdown);
+    });
+
     it('should call setDefaultHiddenApiPolicy', async function () {
       sandbox.stub(driver.adb, 'getApiLevel').resolves(28);
       const setDefaultHiddenApiPolicyStub = sandbox.stub(driver.adb, 'setDefaultHiddenApiPolicy');

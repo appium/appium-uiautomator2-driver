@@ -570,7 +570,7 @@ describe('driver.js', function () {
       sandbox.restore();
     });
 
-    it('should finalize the session if restoring the hidden API policy fails', async function () {
+    it('should close MJPEG and finalize the session if restoring the hidden API policy fails', async function () {
       const clock = sandbox.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
       const error = new Error('device offline');
       const stream = sandbox.createStubInstance(MJpegStream);
@@ -581,12 +581,15 @@ describe('driver.js', function () {
       sandbox.stub(driver.adb, 'getApiLevel').resolves(28);
       const restorePolicy = sandbox.stub(driver.adb, 'setDefaultHiddenApiPolicy').rejects(error);
       await driver.startNewCommandTimeout();
+      assert.ok(driver.noCommandTimer);
 
       await assert.rejects(driver.deleteSession(), (err) => err === error);
       assert.equal(driver.sessionId, null);
+      assert.equal(driver.noCommandTimer, null);
+      sinon.assert.calledOnce(stream.stop);
+
       await clock.tickAsync(1000);
       sinon.assert.calledOnce(restorePolicy);
-      sinon.assert.calledOnce(stream.stop);
     });
 
     it('should cancel the command timeout before waiting for device cleanup', async function () {

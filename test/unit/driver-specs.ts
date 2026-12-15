@@ -9,6 +9,7 @@ import sinon from 'sinon';
 
 import {AndroidUiautomator2Driver} from '../../lib/driver.js';
 import {UiAutomator2Server} from '../../lib/uiautomator2-server/core.js';
+import {MJpegStream} from '../../lib/utils/mjpeg.js';
 
 const sandbox = sinon.createSandbox();
 
@@ -572,6 +573,8 @@ describe('driver.js', function () {
     it('should finalize the session if restoring the hidden API policy fails', async function () {
       const clock = sandbox.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
       const error = new Error('device offline');
+      const stream = sandbox.createStubInstance(MJpegStream);
+      driver.mjpegStream = stream;
       driver.sessionId = 'test-session';
       driver.newCommandTimeoutMs = 1000;
       sandbox.stub(driver, 'mobileIsMediaProjectionRecordingRunning').resolves(false);
@@ -583,6 +586,7 @@ describe('driver.js', function () {
       assert.equal(driver.sessionId, null);
       await clock.tickAsync(1000);
       sinon.assert.calledOnce(restorePolicy);
+      sinon.assert.calledOnce(stream.stop);
     });
 
     it('should cancel the command timeout before waiting for device cleanup', async function () {

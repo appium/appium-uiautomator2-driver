@@ -506,6 +506,11 @@ class AndroidUiautomator2Driver
       this.jwpProxyActive = false;
     }
 
+    if (this.mjpegStream) {
+      this.log.info('Closing MJPEG stream');
+      this.mjpegStream.stop();
+    }
+
     if (this.adb) {
       await this.stopRecordingsAndStreams();
       await this.restoreAppState();
@@ -516,10 +521,6 @@ class AndroidUiautomator2Driver
         this.log.info('Restoring hidden api policy to the device default configuration');
         await this.adb.setDefaultHiddenApiPolicy(!!this.opts.ignoreHiddenApiPolicyError);
       }
-    }
-    if (this.mjpegStream) {
-      this.log.info('Closing MJPEG stream');
-      this.mjpegStream.stop();
     }
   }
 

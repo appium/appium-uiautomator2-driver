@@ -426,9 +426,14 @@ class AndroidUiautomator2Driver
       await this.clearNewCommandTimeout();
       try {
         await this.teardownSession();
-      } finally {
-        await super.deleteSession();
+      } catch (err) {
+        // A second failure during parent cleanup must not mask the device error.
+        await super.deleteSession().catch((cleanupError: unknown) => {
+          this.log.warn(`Parent session cleanup also failed: ${String(cleanupError)}`);
+        });
+        throw err;
       }
+      await super.deleteSession();
     });
   }
 

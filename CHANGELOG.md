@@ -1,3 +1,9 @@
+## [10.8.7](https://github.com/appium/appium-uiautomator2-driver/compare/v10.8.6...v10.8.7) (2026-12-17)
+
+### Bug Fixes
+
+* **deps:** bump appium-adb to v18 and appium-android-driver to v17 ([#1126](https://github.com/appium/appium-uiautomator2-driver/issues/1126)) ([3a0cb35](https://github.com/appium/appium-uiautomator2-driver/commit/3a0cb352fb48600d22e94025a43e42399192b127))
+
 ## [10.8.6](https://github.com/appium/appium-uiautomator2-driver/compare/v10.8.5...v10.8.6) (2026-12-14)
 
 ### Bug Fixes

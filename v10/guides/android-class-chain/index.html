@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://appium.github.io/appium-uiautomator2-driver/latest/guides/android-class-chain/">
       
       
-        <link rel="prev" href="../migrating-from-uiscrollable/">
+        <link rel="prev" href="../android-predicate/">
       
       
         <link rel="next" href="../multiwindow/">
@@ -147,7 +147,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#quick-examples" class="md-skip">
+        <a href="#general-syntax" class="md-skip">
           Skip to content
         </a>
       
@@ -1473,6 +1473,8 @@
       
         
       
+        
+      
     
     
     
@@ -1581,6 +1583,34 @@
                 
   
   
+  
+  
+    <li class="md-nav__item">
+      <a href="../android-predicate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Predicate Locator Strategy
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
     
   
   
@@ -1666,8 +1696,8 @@
 
 <!-- Table of contents item -->
 <li class="md-nav__item">
-  <a href="#quick-examples" class="md-nav__link">
-    <span class="md-ellipsis"> Quick Examples </span>
+  <a href="#general-syntax" class="md-nav__link">
+    <span class="md-ellipsis"> General Syntax </span>
   </a>
 
   <!-- Table of contents list -->
@@ -1701,15 +1731,15 @@
 
 <!-- Table of contents item -->
 <li class="md-nav__item">
-  <a href="#steps" class="md-nav__link">
-    <span class="md-ellipsis"> Steps </span>
+  <a href="#step-basics" class="md-nav__link">
+    <span class="md-ellipsis"> Step Basics </span>
   </a>
 
   <!-- Table of contents list -->
   
-  <nav class="md-nav" aria-label="Steps">
-    <ul class="md-nav__list">
-       <!--
+</li>
+      
+        <!--
   Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
 
   Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -1742,7 +1772,9 @@
 
   <!-- Table of contents list -->
   
-</li>  <!--
+</li>
+      
+        <!--
   Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
 
   Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -1775,7 +1807,9 @@
 
   <!-- Table of contents list -->
   
-</li>  <!--
+</li>
+      
+        <!--
   Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
 
   Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -1808,10 +1842,6 @@
 
   <!-- Table of contents list -->
   
-</li> 
-    </ul>
-  </nav>
-  
 </li>
       
         <!--
@@ -1841,183 +1871,8 @@
 
 <!-- Table of contents item -->
 <li class="md-nav__item">
-  <a href="#axis-steps" class="md-nav__link">
-    <span class="md-ellipsis"> Axis Steps </span>
-  </a>
-
-  <!-- Table of contents list -->
-  
-  <nav class="md-nav" aria-label="Axis Steps">
-    <ul class="md-nav__list">
-       <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
-  <a href="#examples" class="md-nav__link">
-    <span class="md-ellipsis"> Examples </span>
-  </a>
-
-  <!-- Table of contents list -->
-  
-</li>  <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
-  <a href="#positions-on-axes" class="md-nav__link">
-    <span class="md-ellipsis"> Positions on Axes </span>
-  </a>
-
-  <!-- Table of contents list -->
-  
-</li>  <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
-  <a href="#rules" class="md-nav__link">
-    <span class="md-ellipsis"> Rules </span>
-  </a>
-
-  <!-- Table of contents list -->
-  
-</li> 
-    </ul>
-  </nav>
-  
-</li>
-      
-        <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
-  <a href="#predicate-string-strategy" class="md-nav__link">
-    <span class="md-ellipsis"> Predicate String Strategy </span>
-  </a>
-
-  <!-- Table of contents list -->
-  
-</li>
-      
-        <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
-  <a href="#search-scope" class="md-nav__link">
-    <span class="md-ellipsis"> Search Scope </span>
+  <a href="#axis-indicators" class="md-nav__link">
+    <span class="md-ellipsis"> Axis Indicators </span>
   </a>
 
   <!-- Table of contents list -->
@@ -2053,41 +1908,6 @@
 <li class="md-nav__item">
   <a href="#performance" class="md-nav__link">
     <span class="md-ellipsis"> Performance </span>
-  </a>
-
-  <!-- Table of contents list -->
-  
-</li>
-      
-        <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
-  <a href="#more-information" class="md-nav__link">
-    <span class="md-ellipsis"> More Information </span>
   </a>
 
   <!-- Table of contents list -->
@@ -2335,8 +2155,8 @@
 
 <!-- Table of contents item -->
 <li class="md-nav__item">
-  <a href="#quick-examples" class="md-nav__link">
-    <span class="md-ellipsis"> Quick Examples </span>
+  <a href="#general-syntax" class="md-nav__link">
+    <span class="md-ellipsis"> General Syntax </span>
   </a>
 
   <!-- Table of contents list -->
@@ -2370,15 +2190,15 @@
 
 <!-- Table of contents item -->
 <li class="md-nav__item">
-  <a href="#steps" class="md-nav__link">
-    <span class="md-ellipsis"> Steps </span>
+  <a href="#step-basics" class="md-nav__link">
+    <span class="md-ellipsis"> Step Basics </span>
   </a>
 
   <!-- Table of contents list -->
   
-  <nav class="md-nav" aria-label="Steps">
-    <ul class="md-nav__list">
-       <!--
+</li>
+      
+        <!--
   Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
 
   Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -2411,7 +2231,9 @@
 
   <!-- Table of contents list -->
   
-</li>  <!--
+</li>
+      
+        <!--
   Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
 
   Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -2444,7 +2266,9 @@
 
   <!-- Table of contents list -->
   
-</li>  <!--
+</li>
+      
+        <!--
   Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
 
   Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -2477,10 +2301,6 @@
 
   <!-- Table of contents list -->
   
-</li> 
-    </ul>
-  </nav>
-  
 </li>
       
         <!--
@@ -2510,183 +2330,8 @@
 
 <!-- Table of contents item -->
 <li class="md-nav__item">
-  <a href="#axis-steps" class="md-nav__link">
-    <span class="md-ellipsis"> Axis Steps </span>
-  </a>
-
-  <!-- Table of contents list -->
-  
-  <nav class="md-nav" aria-label="Axis Steps">
-    <ul class="md-nav__list">
-       <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
-  <a href="#examples" class="md-nav__link">
-    <span class="md-ellipsis"> Examples </span>
-  </a>
-
-  <!-- Table of contents list -->
-  
-</li>  <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
-  <a href="#positions-on-axes" class="md-nav__link">
-    <span class="md-ellipsis"> Positions on Axes </span>
-  </a>
-
-  <!-- Table of contents list -->
-  
-</li>  <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
-  <a href="#rules" class="md-nav__link">
-    <span class="md-ellipsis"> Rules </span>
-  </a>
-
-  <!-- Table of contents list -->
-  
-</li> 
-    </ul>
-  </nav>
-  
-</li>
-      
-        <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
-  <a href="#predicate-string-strategy" class="md-nav__link">
-    <span class="md-ellipsis"> Predicate String Strategy </span>
-  </a>
-
-  <!-- Table of contents list -->
-  
-</li>
-      
-        <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
-  <a href="#search-scope" class="md-nav__link">
-    <span class="md-ellipsis"> Search Scope </span>
+  <a href="#axis-indicators" class="md-nav__link">
+    <span class="md-ellipsis"> Axis Indicators </span>
   </a>
 
   <!-- Table of contents list -->
@@ -2722,41 +2367,6 @@
 <li class="md-nav__item">
   <a href="#performance" class="md-nav__link">
     <span class="md-ellipsis"> Performance </span>
-  </a>
-
-  <!-- Table of contents list -->
-  
-</li>
-      
-        <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
-  <a href="#more-information" class="md-nav__link">
-    <span class="md-ellipsis"> More Information </span>
   </a>
 
   <!-- Table of contents list -->
@@ -2864,14 +2474,13 @@
 
   <h1>Class Chain Locator Strategy</h1>
 
-<p>The UiAutomator2 driver supports searching elements using the <em>class chain</em>
-<a href="../../reference/locator-strategies/#class-chain">locator search strategy</a> (<code>-android class chain</code>). It is
-inspired by the class chain locators of the XCUITest driver, and is a simplified and much faster
-alternative of <a href="../../reference/locator-strategies/#xpath">XPath</a>: the chain is evaluated directly on the
-accessibility tree, in a single pass, and the lookup does not need the page source of the whole
-application. A class chain is a <code>/</code>-separated list of <em>steps</em>. Each step selects elements of a
-certain type, optionally narrowed down by predicates and a position, relative to the elements
-matched by the previous step.</p>
+<p>The UiAutomator2 driver supports element lookup using the <a href="../../reference/locator-strategies/#class-chain">class chain locator strategy</a>.
+It is inspired by the class chain strategy of the XCUITest driver, and is a simplified and much
+faster alternative of <a href="../../reference/locator-strategies/#xpath">XPath</a>.</p>
+<p>Class chains can be used to find elements using their own properties, as well as those of other
+elements, such as parents, siblings and/or children. The strategy aims to fit the majority of
+usecases where an XPath would otherwise be the only option.</p>
+<p>The strategy can be referenced using the name <code>-android class chain</code>.</p>
 <div class="admonition info">
 <p class="admonition-title">Availability</p>
 <p>The strategy is available since driver version 10.1.0 (UiAutomator2 server 11.5.0).
@@ -2879,383 +2488,308 @@ Older versions reject such locators as an unsupported locator strategy.</p>
 </div>
 <div class="admonition tip">
 <p class="admonition-title">Tip</p>
-<p>Use <code>id</code>, <code>accessibility id</code> or <code>class name</code> locators for elements that can be identified
-only by one of their own attributes. Class chain is the right choice when the element has to be
-identified by a combination of attributes, or can be found only in relation to other elements,
-like its parent, descendants or siblings.</p>
+<p>Use <a href="../android-predicate/">predicate string</a> locators for elements that can be identified
+only by their own attributes. Class chain is the right choice when the element can be found
+only in relation to other elements, like its parent, descendants or siblings.</p>
 </div>
-<h2 id="quick-examples">Quick Examples<a class="headerlink" href="#quick-examples" title="Permanent link">&para;</a></h2>
-<p>The strategy name and the chain are passed to the standard element lookup endpoints,
-for example <code>POST /session/:id/element</code>:</p>
-<div class="language-json highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="p">{</span><span class="nt">"using"</span><span class="p">:</span><span class="w"> </span><span class="s2">"-android class chain"</span><span class="p">,</span><span class="w"> </span><span class="nt">"value"</span><span class="p">:</span><span class="w"> </span><span class="s2">"**/android.widget.TextView[`text BEGINSWITH 'A'`]"</span><span class="p">}</span>
-</span></code></pre></div>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Class Chain</label><label for="__tabbed_1_2">XPath</label></div>
-<div class="tabbed-content">
-<div class="tabbed-block">
-<div class="language-text highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>**/android.widget.LinearLayout[`resource-id == 'com.example:id/row'`]/android.widget.Button[2]
-</span></code></pre></div>
-</div>
-<div class="tabbed-block">
-<div class="language-text highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>(//android.widget.LinearLayout[@resource-id='com.example:id/row']/android.widget.Button)[2]
-</span></code></pre></div>
-</div>
-</div>
-</div>
-<p>Both examples select the second button among the direct children of all rows.</p>
-<h2 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h2>
-<p>Every step starts with an element type, which is the <em>full name</em> of the Android class of the element
-(the <a href="../../reference/element-attributes/#class"><code>class</code></a> attribute), for example <code>android.widget.Button</code>, or <code>*</code>
-for any type. The type is matched exactly, so <code>android.view.View</code> does not match the elements of its
-subclasses.</p>
-<h3 id="children-and-descendants">Children and Descendants<a class="headerlink" href="#children-and-descendants" title="Permanent link">&para;</a></h3>
-<p>Steps are separated by <code>/</code>, and select direct children of the elements matched by the previous step.
-Use <code>**/</code> to select all descendants instead. The first step is relative to the element the search
-is made from, which are the roots of the windows (see below) if the search is made on the driver.</p>
+<h2 id="general-syntax">General Syntax<a class="headerlink" href="#general-syntax" title="Permanent link">&para;</a></h2>
+<p>The syntax of the Android class chain aims to match its XCUITest driver counterpart, which itself
+is a layer over Apple's <a href="https://developer.apple.com/documentation/xctest/xcuielementquery"><code>XCUIElementQuery</code></a>
+lookup calls with some additional features, taking a form similar to a standard XPath. However,
+unlike XPaths, class chains do not require retrieving the full application page source, resulting
+in greater performance.</p>
+<p>The general syntax rules are as follows:</p>
+<ul>
+<li>A class chain selector consists of one or more <em>steps</em>, separated by a forward slash (<code>/</code>)</li>
+<li>Each step matches against the children of all elements found in the previous step</li>
+<li>Each step must specify the type of element to match against</li>
+<li>Each step can optionally narrow down the selection using a positional index and/or predicate
+  (using <a href="../android-predicate/#general-syntax">the predicate string selector syntax</a>)</li>
+<li>Each step can optionally begin with an axis indicator to specify traversal across ancestors or
+  siblings, as opposed to children</li>
+</ul>
+<p>Here are a few simple examples with their equivalent XPaths:</p>
 <table>
 <thead>
 <tr>
 <th>Class chain</th>
-<th>Selects</th>
-<th>XPath alternative</th>
+<th>XPath equivalent</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>android.widget.FrameLayout/android.widget.LinearLayout</code></td>
-<td>linear layouts, which are children of frame layouts, which are the window roots</td>
-<td><code>/hierarchy/android.widget.FrameLayout/android.widget.LinearLayout</code></td>
+<td><code>android.widget.Button</code></td>
+<td><code>/*/android.widget.Button</code></td>
 </tr>
 <tr>
 <td><code>**/android.widget.Button</code></td>
-<td>all buttons</td>
 <td><code>//android.widget.Button</code></td>
 </tr>
 <tr>
-<td><code>**/android.widget.ListView/**/android.widget.TextView</code></td>
-<td>all text views inside of lists, at any depth</td>
-<td><code>//android.widget.ListView//android.widget.TextView</code></td>
+<td><code>**/android.widget.Button[`text == 'hello'`]</code></td>
+<td><code>//android.widget.Button[@text = 'hello']</code></td>
+</tr>
+<tr>
+<td><code>**/android.widget.Button[2]</code></td>
+<td><code>(//android.widget.Button)[2]</code></td>
 </tr>
 </tbody>
 </table>
-<h3 id="positions">Positions<a class="headerlink" href="#positions" title="Permanent link">&para;</a></h3>
-<p>A position in square brackets selects a single element among the matches of the entire preceding
-chain, not per matched element of the previous step, like for XPath. Positions start with <code>1</code>.
-A negative position counts from the end: <code>-1</code> is the last match. Avoid positions in the
-intermediate steps if possible, because they make the lookup slower, and negative ones need all
-matches of the step.</p>
+<h2 id="step-basics">Step Basics<a class="headerlink" href="#step-basics" title="Permanent link">&para;</a></h2>
+<p>Every step must specify the type of element to match against. This type must match the full name of
+the Android element class (the <a href="../../reference/element-attributes/#class"><code>class</code></a> attribute), e.g.
+<code>android.widget.Button</code>.</p>
+<p>It is also possible to match against any element type using the asterisk (<code>*</code>).</p>
+<h2 id="children-and-descendants">Children and Descendants<a class="headerlink" href="#children-and-descendants" title="Permanent link">&para;</a></h2>
+<p>Multiple steps can be separated by <code>/</code>. Each next step matches against the <em>direct children</em> of all
+elements matched by the previous step. It is also possible to match all <em>descendants</em> instead, by
+using the <code>**/</code> step (equivalent to <code>//</code> in XPath).</p>
+<p>Unlike XPath, the first step in a class chain <em>cannot</em> match the window root element (<code>hierarchy</code>),
+but is <em>relative to it</em> instead, thereby only matching against its children or descendants.
+Available root elements depend on the <a href="../../reference/settings/#enablemultiwindows"><code>enableMultiWindows</code></a>
+and <a href="../../reference/settings/#enabletopmostwindowfromactivepackage"><code>enableTopmostWindowFromActivePackage</code></a>
+settings.</p>
+<p>Invisible elements are skipped, unless the <a href="../../reference/settings/#allowinvisibleelements"><code>allowInvisibleElements</code></a>
+setting is enabled, or the class of the element is included in the
+<a href="../../reference/settings/#alwaystraversableviewclasses"><code>alwaysTraversableViewClasses</code></a> setting.</p>
+<p>Toast messages are not searched. The page source adds them to the end of the tree as synthetic
+elements built from the toast notifications, they are not part of the accessibility tree that
+a class chain walks, whereas XPath looks them up in the page source.</p>
 <table>
 <thead>
 <tr>
 <th>Class chain</th>
-<th>Selects</th>
-<th>XPath alternative</th>
+<th>XPath equivalent</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>**/android.widget.TextView[3]</code></td>
-<td>the third text view</td>
-<td><code>(//android.widget.TextView)[3]</code></td>
+<td><code>android.view.View/android.widget.Button</code></td>
+<td><code>/*/android.view.View/android.widget.Button</code></td>
 </tr>
 <tr>
-<td><code>**/android.widget.TextView[-1]</code></td>
-<td>the last text view</td>
-<td><code>(//android.widget.TextView)[last()]</code></td>
+<td><code>**/android.widget.Button</code></td>
+<td><code>//android.widget.Button</code></td>
 </tr>
 <tr>
-<td><code>**/android.widget.ListView/android.widget.TextView[2]</code></td>
-<td>the second text view among the children of all lists</td>
-<td><code>(//android.widget.ListView/android.widget.TextView)[2]</code></td>
+<td><code>**/android.view.View/**/android.widget.TextView</code></td>
+<td><code>//android.view.View//android.widget.TextView</code></td>
 </tr>
 <tr>
-<td><code>**/android.widget.ListView[1]/*[-2]</code></td>
-<td>the second last child of the first list</td>
-<td><code>(//android.widget.ListView)[1]/*[last() - 1]</code></td>
+<td><code>**/android.view.View/*/android.widget.TextView</code></td>
+<td><code>//android.view.View/*/android.widget.TextView</code></td>
 </tr>
 </tbody>
 </table>
-<h3 id="predicates">Predicates<a class="headerlink" href="#predicates" title="Permanent link">&para;</a></h3>
-<p>Predicates restrict the elements of a step. They are put into square brackets before the position,
-and every predicate is an expression using the <a href="../../reference/element-attributes/">element attributes</a>:</p>
-<ul>
-<li><code>[`predicate`]</code> - the predicate is applied to the matched elements themselves</li>
-<li><code>[$predicate$]</code> - the predicate is applied to all <em>descendants</em> of the matched elements;
-  an element is selected if at least one of its descendants (not the element itself) satisfies
-  the predicate</li>
-</ul>
-<p>Only the marker enclosing the predicate has to be escaped inside of it by doubling: a backtick
-in <code>[`...`]</code> or a dollar sign in <code>[$...$]</code>, for example <code>[$text == 'a$$b'$]</code>.
-Predicates are always put before the position, never after it. Several predicates are applied
-one after another, in the given order.</p>
+<h2 id="positions">Positions<a class="headerlink" href="#positions" title="Permanent link">&para;</a></h2>
+<p>A position index can be optionally specified after the element type, in order to select a single
+element among the resulting matches. The position must be enclosed in square brackets.</p>
+<p>Position values must be integers written with ASCII digits. They begin at <code>1</code> (and cannot be <code>0</code>),
+while negative values can also be used to count from the end of the list.</p>
+<p>Avoid using positions in intermediate steps, as this decreases lookup performance.</p>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>Unlike XPath, class chain positions match against <em>the entire preceding chain</em>, not just the
+previous step. XPath equivalents to such class chains must therefore be enclosed in round
+brackets.</p>
+</div>
 <table>
 <thead>
 <tr>
 <th>Class chain</th>
-<th>Selects</th>
-<th>XPath alternative</th>
+<th>XPath equivalent</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>**/android.view.View[2]</code></td>
+<td><code>(//android.view.View)[2]</code></td>
+</tr>
+<tr>
+<td><code>**/android.view.View[-1]</code></td>
+<td><code>(//android.view.View)[last()]</code></td>
+</tr>
+<tr>
+<td><code>**/android.view.View/android.widget.Button[2]</code></td>
+<td><code>(//android.view.View/android.widget.Button)[2]</code></td>
+</tr>
+<tr>
+<td><code>android.view.View[2]/*[-2]</code></td>
+<td><code>/*/android.view.View[2]/*[last() - 1]</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="predicates">Predicates<a class="headerlink" href="#predicates" title="Permanent link">&para;</a></h2>
+<p>Predicates can be optionally specified after the element type (but <em>before</em> the position), in
+order to further narrow down the selection. They follow the same syntax as
+<a href="../android-predicate/#general-syntax">the predicate string selector</a>. Both single and compound
+predicates are supported, and multiple predicates can also be specified one after another.</p>
+<p>Like positions, each predicate must also be enclosed in square brackets, but additionally require a
+second pair of enclosing symbols within the brackets, which can be either backticks (<code>`</code>) or
+dollar signs (<code>$</code>):</p>
+<ul>
+<li><code>[`predicate`]</code> - the predicate is applied to the matched elements themselves, similar to the
+  XCTest <a href="https://developer.apple.com/documentation/xctest/xcuielementquery/1500471-matchingpredicate?language=objc"><code>matchingPredicate:</code></a>
+  selector</li>
+<li><code>[$predicate$]</code> - the predicate is applied to all <em>descendants</em> of the matched elements, similar
+  to the XCTest <a href="https://developer.apple.com/documentation/xctest/xcuielementquery/1500956-containingpredicate?language=objc"><code>containingPredicate:</code></a>
+  selector. An element is selected if at least one of its descendants satisfies the predicate.</li>
+</ul>
+<p>If the predicate itself uses backticks or dollar signs, they must be escaped by doubling, but this
+is only required for the symbols that match the enclosing pair, e.g. <code>text == 'a$b'</code> can be used
+verbatim as a matching predicate (<code>[`text == 'a$b'`]</code>), but requires escaping in order to work as
+a containing predicate (<code>[$text == 'a$$b'$]</code>).</p>
+<p>A predicate must not be empty, and its text is never used as a format string, so it must not
+contain format specifiers like <code>%@</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Class chain</th>
+<th>XPath equivalent</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>**/android.widget.Button[`text == 'OK'`]</code></td>
-<td>buttons with the text <code>OK</code></td>
 <td><code>//android.widget.Button[@text='OK']</code></td>
 </tr>
 <tr>
-<td><code>**/android.widget.TextView[`clickable == true AND text CONTAINS 'done'`]</code></td>
-<td>clickable text views with <code>done</code> in the text</td>
-<td><code>//android.widget.TextView[@clickable='true' and contains(@text, 'done')]</code></td>
+<td><code>**/*[`text == 'OK' AND hint CONTAINS 'done'`]</code></td>
+<td><code>//*[@text='OK' and contains(@hint, 'done')]</code></td>
 </tr>
 <tr>
-<td><code>**/android.widget.LinearLayout[$class == 'android.widget.CheckBox' AND checked == true$]</code></td>
-<td>linear layouts, which contain a checked checkbox</td>
-<td><code>//android.widget.LinearLayout[.//android.widget.CheckBox[@checked='true']]</code></td>
+<td><code>**/*[`text == 'OK'`][`hint CONTAINS 'done'`]</code></td>
+<td><code>//*[@text='OK' and contains(@hint, 'done')]</code></td>
 </tr>
 <tr>
-<td><code>**/android.widget.TextView[`text BEGINSWITH 'A'`][-1]</code></td>
-<td>the last text view, whose text starts with <code>A</code></td>
-<td><code>(//android.widget.TextView[starts-with(@text, 'A')])[last()]</code></td>
+<td><code>**/android.widget.Button[$text == 'OK'$]</code></td>
+<td><code>//android.widget.Button[.//*[@text='OK']]</code></td>
+</tr>
+<tr>
+<td><code>**/*[`content-desc BEGINSWITH 'A'`][-1]</code></td>
+<td><code>(//*[starts-with(@content-desc, 'A')])[last()]</code></td>
 </tr>
 </tbody>
 </table>
-<h4 id="predicate-syntax">Predicate Syntax<a class="headerlink" href="#predicate-syntax" title="Permanent link">&para;</a></h4>
-<p>A predicate is a subset of the <a href="https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/Predicates/AdditionalChapters/Introduction.html">NSPredicate</a>
-syntax, the same one that the iOS strategies use. A comparison is <code>attribute OPERATOR value</code>.</p>
-<ul>
-<li><strong>Attributes:</strong> any <a href="../../reference/element-attributes/">element attribute</a> that has a plain value, for
-  example <code>text</code>, <code>content-desc</code>, <code>resource-id</code>, <code>class</code>, <code>package</code>, <code>index</code>, <code>checked</code>,
-  <code>clickable</code>, <code>enabled</code>, <code>selected</code> or <code>scrollable</code>, either by its name or by one of its aliases
-  (<code>contentDescription</code>, <code>resourceId</code>). The attributes that are not in the page source by default
-  (<code>actions</code>, <code>text-size</code>, <code>text-unit</code>) can be used without enabling the settings that add them
-  to it. <code>bounds</code> as a whole, <code>extras</code> and the collection attributes cannot be used,
-  but the numeric parts of the bounds can be: <code>bounds.left</code>, <code>bounds.top</code>, <code>bounds.right</code>,
-  <code>bounds.bottom</code>, <code>bounds.width</code> and <code>bounds.height</code>.</li>
-<li><strong>Values:</strong> strings in single or double quotes (a backslash escapes the quote), integer
-  and floating point numbers, booleans (<code>true</code>/<code>false</code>, <code>YES</code>/<code>NO</code>, <code>1</code>/<code>0</code>) and <code>nil</code> (or <code>NULL</code>)
-  for a missing value.</li>
-<li><strong>Operators:</strong> <code>==</code> (or <code>=</code>), <code>!=</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code>, <code>BETWEEN {1, 5}</code>, <code>IN {'a', 'b'}</code>,
-  <code>BEGINSWITH</code>, <code>ENDSWITH</code>, <code>CONTAINS</code>, <code>LIKE</code> (with the <code>*</code> and <code>?</code> wildcards) and <code>MATCHES</code>
-  (a <a href="https://docs.oracle.com/en/java/javase/17/docs/api/java/util/regex/Pattern.html">Java regular expression</a>
-  that has to match the whole value). <code>[c]</code> and <code>[d]</code> modifiers make string operators ignore the
-  case and diacritics: <code>text CONTAINS[cd] 'cafe'</code>.</li>
-<li><strong>Logic:</strong> <code>AND</code> (<code>&amp;&amp;</code>), <code>OR</code> (<code>||</code>), <code>NOT</code> (<code>!</code>) and parentheses, as well as <code>TRUEPREDICATE</code>
-  and <code>FALSEPREDICATE</code>.</li>
-</ul>
-<p>Numbers are compared by their value, strings exactly. A missing value (for example, <code>original-text</code>
-of an element without text) only satisfies <code>== nil</code>, <code>!= value</code> and <code>IN {..., nil}</code>. <code>actions CONTAINS 'ACTION_CLICK'</code>
-matches a whole action name of the comma-separated list, while the other string attributes are
-matched by a substring. Attributes are read only if a predicate needs them, and <code>AND</code>/<code>OR</code> stop at
-the first operand that decides the result, so put the cheap and the most selective conditions first.</p>
-<h2 id="axis-steps">Axis Steps<a class="headerlink" href="#axis-steps" title="Permanent link">&para;</a></h2>
-<p>Axis steps select elements relative to the elements matched by the previous step in a direction
-other than "down". They replace the XPath axes, which are the most common reason to use the
-much slower XPath strategy.</p>
+<h2 id="axis-indicators">Axis Indicators<a class="headerlink" href="#axis-indicators" title="Permanent link">&para;</a></h2>
+<p>An axis indicator can be optionally specified <em>before</em> the element type in order to change the
+direction of the matcher. These indicators are equivalent to XPath axes:</p>
 <table>
 <thead>
 <tr>
-<th>Step</th>
+<th>Axis indicator</th>
 <th>Selects</th>
-<th>XPath alternative</th>
+<th>XPath equivalent</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>..</code></td>
-<td>the parent</td>
+<td>None</td>
+<td>Children or descendants</td>
+<td>None/<code>child::</code> or <code>descendant::</code></td>
+</tr>
+<tr>
+<td><code>..</code><sup id="fnref:parent"><a class="footnote-ref" href="#fn:parent">1</a></sup></td>
+<td>Direct parent</td>
 <td><code>..</code> or <code>parent::*</code></td>
 </tr>
 <tr>
-<td><code>^android.widget.ListView</code></td>
-<td>all ancestors of the given type</td>
-<td><code>ancestor::android.widget.ListView</code></td>
+<td><code>^</code></td>
+<td>Ancestors</td>
+<td><code>ancestor::</code></td>
 </tr>
 <tr>
-<td><code>&gt;android.widget.Button</code></td>
-<td>all following siblings of the given type</td>
-<td><code>following-sibling::android.widget.Button</code></td>
+<td><code>&gt;</code></td>
+<td>Following siblings</td>
+<td><code>following-sibling::</code></td>
 </tr>
 <tr>
-<td><code>&lt;android.widget.Button</code></td>
-<td>all preceding siblings of the given type</td>
-<td><code>preceding-sibling::android.widget.Button</code></td>
+<td><code>&lt;</code></td>
+<td>Preceding siblings</td>
+<td><code>preceding-sibling::</code></td>
 </tr>
 <tr>
-<td><code>~android.widget.Button</code></td>
-<td>all siblings of the given type, except the matched element itself</td>
-<td><code>preceding-sibling::android.widget.Button \| following-sibling::android.widget.Button</code></td>
+<td><code>~</code></td>
+<td>All siblings</td>
+<td>Union of <code>following-sibling::</code> and <code>preceding-sibling::</code></td>
 </tr>
 </tbody>
 </table>
-<p>Axis steps accept <code>*</code>, predicates and positions, the same way as regular steps. <code>..</code> is the
-exception: it has neither a type nor a position, but may have predicates.</p>
-<h3 id="examples">Examples<a class="headerlink" href="#examples" title="Permanent link">&para;</a></h3>
-<p>The button right before the "OK" button:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Class Chain</label><label for="__tabbed_2_2">XPath</label></div>
-<div class="tabbed-content">
-<div class="tabbed-block">
-<div class="language-text highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>**/android.widget.Button[`text == 'OK'`]/&lt;android.widget.Button[1]
-</span></code></pre></div>
-</div>
-<div class="tabbed-block">
-<div class="language-text highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>//android.widget.Button[@text='OK']/preceding-sibling::android.widget.Button[1]
-</span></code></pre></div>
-</div>
-</div>
-</div>
-<p>The first row after the row containing the "Total" label:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">Class Chain</label><label for="__tabbed_3_2">XPath</label></div>
-<div class="tabbed-content">
-<div class="tabbed-block">
-<div class="language-text highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>**/android.widget.TextView[`text == 'Total'`]/^android.widget.LinearLayout[1]/&gt;android.widget.LinearLayout[1]
-</span></code></pre></div>
-</div>
-<div class="tabbed-block">
-<div class="language-text highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>//android.widget.TextView[@text='Total']/ancestor::android.widget.LinearLayout[1]
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>/following-sibling::android.widget.LinearLayout[1]
-</span></code></pre></div>
-</div>
-</div>
-</div>
-<p>All buttons next to the "OK" button, which are children of the same parent:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="4:2"><input checked="checked" id="__tabbed_4_1" name="__tabbed_4" type="radio" /><input id="__tabbed_4_2" name="__tabbed_4" type="radio" /><div class="tabbed-labels"><label for="__tabbed_4_1">Class Chain</label><label for="__tabbed_4_2">XPath</label></div>
-<div class="tabbed-content">
-<div class="tabbed-block">
-<div class="language-text highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>**/android.widget.Button[`text == 'OK'`]/~android.widget.Button
-</span></code></pre></div>
-</div>
-<div class="tabbed-block">
-<div class="language-text highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a>//android.widget.Button[@text='OK']/preceding-sibling::android.widget.Button
-</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>| //android.widget.Button[@text='OK']/following-sibling::android.widget.Button
-</span></code></pre></div>
-</div>
-</div>
-</div>
-<p>The input field, which is next to the label "Email", found through the parent:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="5:2"><input checked="checked" id="__tabbed_5_1" name="__tabbed_5" type="radio" /><input id="__tabbed_5_2" name="__tabbed_5" type="radio" /><div class="tabbed-labels"><label for="__tabbed_5_1">Class Chain</label><label for="__tabbed_5_2">XPath</label></div>
-<div class="tabbed-content">
-<div class="tabbed-block">
-<div class="language-text highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>**/android.widget.TextView[`text == 'Email'`]/../android.widget.EditText
-</span></code></pre></div>
-</div>
-<div class="tabbed-block">
-<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>//android.widget.TextView[@text='Email']/../android.widget.EditText
-</span></code></pre></div>
-</div>
-</div>
-</div>
-<p>The dialog layout containing the "OK" button, using a predicate on the parent:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="6:2"><input checked="checked" id="__tabbed_6_1" name="__tabbed_6" type="radio" /><input id="__tabbed_6_2" name="__tabbed_6" type="radio" /><div class="tabbed-labels"><label for="__tabbed_6_1">Class Chain</label><label for="__tabbed_6_2">XPath</label></div>
-<div class="tabbed-content">
-<div class="tabbed-block">
-<div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>**/android.widget.Button[`text == 'OK'`]/..[`resource-id == 'android:id/parentPanel'`]
-</span></code></pre></div>
-</div>
-<div class="tabbed-block">
-<div class="language-text highlight"><pre><span></span><code><span id="__span-12-1"><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a>//android.widget.Button[@text='OK']/parent::*[@resource-id='android:id/parentPanel']
-</span></code></pre></div>
-</div>
-</div>
-</div>
-<h3 id="positions-on-axes">Positions on Axes<a class="headerlink" href="#positions-on-axes" title="Permanent link">&para;</a></h3>
-<p>Positions count along the axis, as they do for XPath axes: from the nearest element for <code>^</code>
-and <code>&lt;</code>, in document order for <code>&gt;</code> and <code>~</code>, and from the other end if negative.</p>
+<p>When using an axis indicator, all element types, predicates and positions can still be used. The
+only exception is <code>..</code>, which has neither a type nor a position, but may have predicates.</p>
+<p>An axis indicator may follow any step (except for <code>**/</code>), and may also start the chain, in which
+case it is relative to the element the search is made from, for example, when querying an element
+within another element.</p>
 <table>
 <thead>
 <tr>
-<th>Class chain</th>
-<th>Selects</th>
-<th>XPath alternative</th>
+<th><div style="width:22em">Class chain</div></th>
+<th>XPath equivalent</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>^android.widget.LinearLayout[1]</code></td>
-<td>the closest ancestor of the type</td>
-<td><code>ancestor::android.widget.LinearLayout[1]</code></td>
+<td><code>**/*[`text == 'A'`]/../android.view.View</code></td>
+<td><code>//*[@text='A']/../android.view.View</code></td>
+</tr>
+<tr>
+<td><code>**/*[`text == 'A'`]/..[`hint == 'B'`]</code></td>
+<td><code>//*[@text='A']/parent::*[@hint='B']</code></td>
+</tr>
+<tr>
+<td><code>**/*[`text == 'A'`]/^android.view.View</code></td>
+<td><code>//*[@text='A']/ancestor::android.view.View</code></td>
+</tr>
+<tr>
+<td><code>**/*[`text == 'A'`]/&lt;*[`hint == 'B'`]</code></td>
+<td><code>//*[@text='A']/preceding-sibling::*[@hint='B']</code></td>
+</tr>
+<tr>
+<td><code>**/*[`text == 'A'`]/&gt;*[`hint == 'B'`]</code></td>
+<td><code>//*[@text='A']/following-sibling::*[@hint='B']</code></td>
+</tr>
+<tr>
+<td><code>**/*[`text == 'A'`]/~*[`hint == 'B'`]</code></td>
+<td><code>//*[@text='A']/preceding-sibling::*[@hint='B'] | //*[@text='A']/following-sibling::*[@hint='B']</code></td>
+</tr>
+</tbody>
+</table>
+<p>If using axis indicators with positions, the positional order takes the axis into account, the same
+way as for XPaths:</p>
+<ul>
+<li>Indices begin from the nearest element for <code>^</code> (ancestor) and <code>&lt;</code> (preceding sibling)</li>
+<li>Indices follow the document order for <code>&gt;</code> (following sibling) and <code>~</code> (all siblings)</li>
+<li>Negative indices start from the opposite end</li>
+</ul>
+<p>Since class chain positions match against the entire preceding chain (see <a href="#positions">Positions</a>),
+if a search using an axis indicator returns multiple results, any added position applies to the
+full merged and deduplicated set of these results.</p>
+<table>
+<thead>
+<tr>
+<th>Class chain</th>
+<th>XPath equivalent</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>^android.widget.TextView[1]</code></td>
+<td><code>ancestor::android.widget.TextView[1]</code></td>
 </tr>
 <tr>
 <td><code>^*[-1]</code></td>
-<td>the outermost ancestor</td>
 <td><code>ancestor::*[last()]</code></td>
 </tr>
 <tr>
-<td><code>&lt;android.widget.Button[1]</code></td>
-<td>the closest preceding button</td>
-<td><code>preceding-sibling::android.widget.Button[1]</code></td>
+<td><code>&lt;android.view.View[1]</code></td>
+<td><code>preceding-sibling::android.view.View[1]</code></td>
 </tr>
 <tr>
-<td><code>&gt;android.widget.Button[-1]</code></td>
-<td>the last following button</td>
-<td><code>following-sibling::android.widget.Button[last()]</code></td>
+<td><code>&gt;android.view.View[-1]</code></td>
+<td><code>following-sibling::android.view.View[last()]</code></td>
 </tr>
 </tbody>
 </table>
-<h3 id="rules">Rules<a class="headerlink" href="#rules" title="Permanent link">&para;</a></h3>
-<ul>
-<li>An axis step may follow any step, and may also start the chain, in which case it is relative
-  to the element the search is made from, for example when finding an element within another element.</li>
-<li>An axis step cannot directly follow <code>**/</code>, but <code>**/</code> may follow an axis step:
-  <code>android.widget.Button/../**/android.widget.ImageView</code>.</li>
-<li>As for the other steps, a position selects among the matches of the whole step. If the previous step
-  matches several elements, then the matches of <code>&gt;</code> and <code>~</code> for all of them are merged in the document order
-  before the position is applied, while the matches of <code>^</code> and <code>&lt;</code> stay in the order of the axis, with
-  duplicates removed. XPath applies the position for each element separately.</li>
-<li>The matches of a chain containing axis steps are always returned in the document order, same as for XPath.</li>
-</ul>
-<h2 id="predicate-string-strategy">Predicate String Strategy<a class="headerlink" href="#predicate-string-strategy" title="Permanent link">&para;</a></h2>
-<p>If the elements can be identified only by their own attributes, the <code>-android predicate string</code>
-locator strategy is a shorter alternative. Its value is a predicate with the
-<a href="#predicate-syntax">syntax</a> described above, and the strategy finds all elements below the search
-root that satisfy it. It is the same as the class chain <code>**/*[`predicate`]</code>, so the search scope
-and the performance are the same, and a position or a step cannot be used. The predicate does not
-have to be enclosed in backticks.</p>
-<div class="admonition info">
-<p class="admonition-title">Availability</p>
-<p>The strategy is available since driver version 10.2.0 (UiAutomator2 server 11.6.0).</p>
-</div>
-<table>
-<thead>
-<tr>
-<th>Predicate string</th>
-<th>Class chain</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>text == 'OK'</code></td>
-<td><code>**/*[`text == 'OK'`]</code></td>
-</tr>
-<tr>
-<td><code>class == 'android.widget.Button' AND enabled == true</code></td>
-<td><code>**/*[`class == 'android.widget.Button' AND enabled == true`]</code></td>
-</tr>
-<tr>
-<td><code>text CONTAINS[cd] 'cafe' OR content-desc BEGINSWITH 'menu'</code></td>
-<td><code>**/*[`text CONTAINS[cd] 'cafe' OR content-desc BEGINSWITH 'menu'`]</code></td>
-</tr>
-</tbody>
-</table>
-<p>A malformed predicate fails before anything is searched, with an <code>invalid selector</code> error that
-points to the position of the problem.</p>
-<h2 id="search-scope">Search Scope<a class="headerlink" href="#search-scope" title="Permanent link">&para;</a></h2>
-<p>The elements of the tree are the same as in the page source and XPath lookups:</p>
-<ul>
-<li>The first step is relative to the roots of the windows, which depend on the
-  <a href="../../reference/settings/#enablemultiwindows"><code>enableMultiWindows</code></a> and
-  <a href="../../reference/settings/#enabletopmostwindowfromactivepackage"><code>enableTopmostWindowFromActivePackage</code></a>
-  settings. A lookup within an element only searches below that element.</li>
-<li>Invisible elements are skipped, unless <a href="../../reference/settings/#allowinvisibleelements"><code>allowInvisibleElements</code></a>
-  is enabled or the class of the element is listed in
-  <a href="../../reference/settings/#alwaystraversableviewclasses"><code>alwaysTraversableViewClasses</code></a>,
-  and the depth of the tree is limited by <a href="../../reference/settings/#snapshotmaxdepth"><code>snapshotMaxDepth</code></a>.</li>
-<li>The <code>index</code> attribute is the position of the element among the children of its parent, as in the
-  page source, and the <code>text</code> attribute is <code>""</code> for elements without a text, as in XPath.</li>
-<li>Toast messages are not searched. The page source adds them to the end of the tree as synthetic
-  elements built from the toast notifications, they are not part of the accessibility tree that
-  a class chain walks, whereas XPath looks them up in the page source.</li>
-</ul>
-<p>Malformed chains and predicates fail before anything is searched, with an <code>invalid selector</code>
-error that points to the position of the problem.</p>
 <h2 id="performance">Performance<a class="headerlink" href="#performance" title="Permanent link">&para;</a></h2>
 <p>A class chain reads the accessibility tree lazily and only once per lookup. The children of a node
 are fetched only when the search gets to them, and a lookup of a single element stops at the first
@@ -3302,12 +2836,14 @@ the median times were about:</p>
 </table>
 <p>So looking up a single element is about as fast as with <a href="../../reference/locator-strategies/#uiautomator"><code>-android uiautomator</code></a>,
 and the lookups of multiple elements are faster than with both alternatives.</p>
-<h2 id="more-information">More Information<a class="headerlink" href="#more-information" title="Permanent link">&para;</a></h2>
-<ul>
-<li><a href="../../reference/locator-strategies/">Locator Strategies</a> — overview of all strategies and their performance</li>
-<li><a href="../../reference/element-attributes/">Element Attributes</a> — attributes available in predicates</li>
-<li><a href="../../reference/settings/">Settings</a> — settings that define which elements are searched</li>
-</ul>
+<div class="footnote">
+<hr />
+<ol>
+<li id="fn:parent">
+<p>The element type is omitted for this axis, same as for its XPath equivalent&#160;<a class="footnote-backref" href="#fnref:parent" title="Jump back to footnote 1 in the text">&#8617;</a></p>
+</li>
+</ol>
+</div>
 
 
 
@@ -3328,7 +2864,7 @@ and the lookups of multiple elements are faster than with both alternatives.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="November 24, 2026 17:27:25 UTC"><span class="timeago" datetime="2026-11-24T17:27:25+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="November 24, 2026 17:27:25 UTC">2026-11-24</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 18, 2026 17:19:59 UTC"><span class="timeago" datetime="2026-12-18T17:19:59+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 18, 2026 17:19:59 UTC">2026-12-18</span>
   </span>
 
     

@@ -1767,6 +1767,8 @@
       
         
       
+        
+      
     
     
     
@@ -1855,6 +1857,34 @@
     
   
     Migrating from UiScrollable and UiSelector
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/android-predicate/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Predicate Locator Strategy
   
 
     
@@ -2577,12 +2607,11 @@ strategy only for elements that cannot be identified by the other strategies, as
 </tbody>
 </table>
 <p>This strategy finds all elements below the search root (the whole screen or the context element)
-that satisfy a predicate on their attributes. It is a shorthand for the
-<a href="#class-chain">class chain</a> <code>**/*[`predicate`]</code>, uses the same
-<a href="../../guides/android-class-chain/#predicate-syntax">predicate syntax</a> and has the same performance.
-Available since driver version 10.2.0.
-Read the <a href="../../guides/android-class-chain/#predicate-string-strategy">Class Chain Locator Strategy</a>
-article for more details.</p>
+that satisfy a predicate on their attributes. It is a subset of the <a href="#class-chain">class chain</a>
+locator strategy, uses the same predicate syntax and has the same performance.</p>
+<p>Refer to the <a href="../../guides/android-predicate/">Predicate Locator Strategy</a> guide for more details on
+how to build such locators.</p>
+<p>Available since driver version 10.2.0.</p>
 <div class="admonition info">
 <p class="admonition-title">When to Use</p>
 <p>Use this strategy for elements that can be identified by a combination of their own attributes,
@@ -2606,14 +2635,13 @@ the parent, sibling or descendant elements are not needed.</p>
 </tr>
 </tbody>
 </table>
-<p>This strategy evaluates a chain of steps (children, descendants, parents, ancestors and siblings of
-the elements, each one optionally narrowed down by predicates on the element attributes and
-a position) directly on the accessibility tree. It is a layer over the same tree as the
-<a href="#xpath">XPath</a> strategy, but it does not need the page source of the whole application, so it is
-much faster, and about as fast as <a href="#uiautomator">UiAutomator</a> for finding single elements.
-Available since driver version 10.1.0.
-Read the <a href="../../guides/android-class-chain/">Class Chain Locator Strategy</a> article for more details on how
+<p>This strategy evaluates a chain of steps, similarly to the <a href="#xpath">XPath</a> strategy, but it
+searches the accessibility tree directly and does not need the page source of the whole application.
+This means it is much faster, and about as fast as <a href="#uiautomator">UiAutomator</a> for finding single
+elements.</p>
+<p>Refer to the <a href="../../guides/android-class-chain/">Class Chain Locator Strategy</a> guide for more details on how
 to build such locators.</p>
+<p>Available since driver version 10.1.0.</p>
 <div class="admonition info">
 <p class="admonition-title">When to Use</p>
 <p>Use this strategy for elements that <em>cannot</em> be identified only using their own attributes,
@@ -2666,7 +2694,7 @@ ones that combine several elements of the hierarchy.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="November 24, 2026 18:45:46 UTC"><span class="timeago" datetime="2026-11-24T18:45:46+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="November 24, 2026 18:45:46 UTC">2026-11-24</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 18, 2026 17:19:59 UTC"><span class="timeago" datetime="2026-12-18T17:19:59+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 18, 2026 17:19:59 UTC">2026-12-18</span>
   </span>
 
     

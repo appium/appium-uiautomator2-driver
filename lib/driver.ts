@@ -421,7 +421,20 @@ class AndroidUiautomator2Driver
   override async deleteSession(): Promise<void> {
     sessionClaimHandler.unregisterActiveSession(this);
     // A new session on the same device waits for the teardown to complete before it starts
-    await sessionClaimHandler.trackTeardown(this, async () => await this.teardownSession());
+    await sessionClaimHandler.trackTeardown(this, async () => {
+      // A proxy driver can be deleted directly while its command timeout is still armed.
+      await this.clearNewCommandTimeout();
+      try {
+        await this.teardownSession();
+      } catch (err) {
+        // A second failure during parent cleanup must not mask the device error.
+        await super.deleteSession().catch((cleanupError: unknown) => {
+          this.log.warn(`Parent session cleanup also failed: ${String(cleanupError)}`);
+        });
+        throw err;
+      }
+      await super.deleteSession();
+    });
   }
 
   async onSettingsUpdate() {
@@ -498,6 +511,11 @@ class AndroidUiautomator2Driver
       this.jwpProxyActive = false;
     }
 
+    if (this.mjpegStream) {
+      this.log.info('Closing MJPEG stream');
+      this.mjpegStream.stop();
+    }
+
     if (this.adb) {
       await this.stopRecordingsAndStreams();
       await this.restoreAppState();
@@ -509,11 +527,6 @@ class AndroidUiautomator2Driver
         await this.adb.setDefaultHiddenApiPolicy(!!this.opts.ignoreHiddenApiPolicyError);
       }
     }
-    if (this.mjpegStream) {
-      this.log.info('Closing MJPEG stream');
-      this.mjpegStream.stop();
-    }
-    await super.deleteSession();
   }
 
   private async stopRecordingsAndStreams(): Promise<void> {

@@ -50,7 +50,7 @@ The driver logs a warning, once per session, if it sees one. This guide shows wh
 
 ### Replacing `UiSelector` lookups
 
-Prefer the [`-android predicate string`](../guides/android-class-chain.md#predicate-string-strategy) and
+Prefer the [`-android predicate string`](../guides/android-predicate.md) and
 [`-android class chain`](../guides/android-class-chain.md) strategies to `xpath`. They are evaluated directly on
 the accessibility tree, without building the page source of the whole application. In the
 [measurements](../guides/android-class-chain.md#performance), a single element is found about as fast as with

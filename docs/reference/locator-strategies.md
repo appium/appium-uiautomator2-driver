@@ -85,12 +85,13 @@ To scroll without `UiScrollable`, see [Migrating from UiScrollable and UiSelecto
 |`-android predicate string`|⭐⭐⭐⭐|``text == 'Gallery' AND clickable == true``|
 
 This strategy finds all elements below the search root (the whole screen or the context element)
-that satisfy a predicate on their attributes. It is a shorthand for the
-[class chain](#class-chain) ``**/*[`predicate`]``, uses the same
-[predicate syntax](../guides/android-class-chain.md#predicate-syntax) and has the same performance.
+that satisfy a predicate on their attributes. It is a subset of the [class chain](#class-chain)
+locator strategy, uses the same predicate syntax and has the same performance.
+
+Refer to the [Predicate Locator Strategy](../guides/android-predicate.md) guide for more details on
+how to build such locators.
+
 Available since driver version 10.2.0.
-Read the [Class Chain Locator Strategy](../guides/android-class-chain.md#predicate-string-strategy)
-article for more details.
 
 !!! info "When to Use"
 
@@ -104,14 +105,15 @@ article for more details.
 |---|---|---|
 |`-android class chain`|⭐⭐⭐⭐|``**/android.widget.TextView[`text == 'Gallery'`]``|
 
-This strategy evaluates a chain of steps (children, descendants, parents, ancestors and siblings of
-the elements, each one optionally narrowed down by predicates on the element attributes and
-a position) directly on the accessibility tree. It is a layer over the same tree as the
-[XPath](#xpath) strategy, but it does not need the page source of the whole application, so it is
-much faster, and about as fast as [UiAutomator](#uiautomator) for finding single elements.
-Available since driver version 10.1.0.
-Read the [Class Chain Locator Strategy](../guides/android-class-chain.md) article for more details on how
+This strategy evaluates a chain of steps, similarly to the [XPath](#xpath) strategy, but it
+searches the accessibility tree directly and does not need the page source of the whole application.
+This means it is much faster, and about as fast as [UiAutomator](#uiautomator) for finding single
+elements.
+
+Refer to the [Class Chain Locator Strategy](../guides/android-class-chain.md) guide for more details on how
 to build such locators.
+
+Available since driver version 10.1.0.
 
 !!! info "When to Use"
 

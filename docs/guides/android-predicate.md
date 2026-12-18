@@ -12,6 +12,11 @@ those are required, prefer using the [Class Chain locator strategy](./android-cl
 
 The strategy can be referenced using the name `-android predicate string`.
 
+!!! info "Availability"
+
+    This strategy is available since driver version 10.2.0 (UiAutomator2 server 11.6.0).
+    Older versions reject such locators as an unsupported locator strategy.
+
 ## General Syntax
 
 The syntax of a predicate string selector is based on the syntax defined in Apple's [Predicate Programming Guide](https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/Predicates/AdditionalChapters/Introduction.html),
@@ -155,9 +160,8 @@ The following string comparison operators are supported:
         //*[matches(@content-desc, '.*Total: \$.*')]
         ```
 
-* `MATCHES` - the left hand expression equals the right hand expression using a regex-style
-  comparison according to ICU v3 (for more details see the ICU User Guide for
-  [Regular Expressions](https://unicode-org.github.io/icu/userguide/strings/regexp.html)):
+* `MATCHES` - the left hand expression equals the right hand expression, which must match a
+  [Java regular expression](https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/util/regex/Pattern.html):
 
     === "Predicate String"
 

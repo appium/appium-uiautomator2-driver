@@ -1,3 +1,9 @@
+## [10.8.8](https://github.com/appium/appium-uiautomator2-driver/compare/v10.8.7...v10.8.8) (2026-12-18)
+
+### Miscellaneous Chores
+
+* **deps:** bump appium-uiautomator2-server to ^11.7.14 ([#1128](https://github.com/appium/appium-uiautomator2-driver/issues/1128)) ([6a54a8f](https://github.com/appium/appium-uiautomator2-driver/commit/6a54a8f5248a873e93d4182d30f9d530fc66478c))
+
 ## [10.8.7](https://github.com/appium/appium-uiautomator2-driver/compare/v10.8.6...v10.8.7) (2026-12-17)
 
 ### Bug Fixes

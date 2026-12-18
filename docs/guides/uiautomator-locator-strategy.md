@@ -19,8 +19,8 @@ locator strategy.
     Google is going to [remove](https://developer.android.com/training/testing/other-components/ui-automator-legacy#ui-automator)
     the `UiScrollable` and `UiSelector` classes from the UiAutomator framework. If you use these locators to
     scroll, see the [Migrating from UiScrollable and UiSelector](migrating-from-uiscrollable.md) guide. For
-    element lookup, prefer the [predicate string and class chain](android-class-chain.md) strategies instead,
-    which are equally as fast.
+    element lookup, prefer the [predicate string](android-predicate.md) or [class chain](android-class-chain.md)
+    strategies instead, which are equally as fast.
 
 ## Examples
 

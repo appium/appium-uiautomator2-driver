@@ -32,8 +32,6 @@ asynchronous execution. The client does not have any control over this action, a
 unschedule it later, or fetch its execution history. All actions are being scheduled on the main UI
 thread, and are reset automatically upon a new session creation.
 
-Scheduled actions are supported by the UiAutomator2 driver since version 2.26.0.
-
 ## Available APIs
 
 The driver exposes the following execute methods for managing scheduled actions:

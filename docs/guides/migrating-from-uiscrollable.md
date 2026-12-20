@@ -2,25 +2,23 @@
 title: Migrating from UiScrollable and UiSelector
 ---
 
-Many tests use `-android uiautomator` expressions not to find elements, but to scroll:
+Many tests use [`-android uiautomator`](../reference/locator-strategies.md#uiautomator) expressions
+not to find elements, but to scroll, e.g.
 `new UiScrollable(new UiSelector().scrollable(true).instance(0)).scrollIntoView(...)`.
-Google is going to [remove](https://developer.android.com/training/testing/other-components/ui-automator-legacy#ui-automator)
-`UiScrollable` and `UiSelector` from the UiAutomator framework, after which these locators stop working.
-The driver logs a warning, once per session, if it sees one. This guide shows what to use instead.
+Unfortunately, Google is planning to [remove](https://developer.android.com/training/testing/other-components/ui-automator-legacy#ui-automator)
+`UiScrollable` and `UiSelector` from the UiAutomator framework, after which these locators will
+stop working. This guide shows what to use instead.
 
-!!! note "Requirements"
+The driver logs a warning, once per session, if any `-android uiautomator` locator is used. 
 
-    The scrolling features described here are available since driver version 10.3.0. With older
-    versions, `mobile: scroll` only supports the `accessibility id`, `class name` and
-    `-android uiautomator` strategies, and `mobile: scrollGesture` requires an element or an area.
-    The `-android predicate string` and `-android class chain` strategies, which the guide recommends
-    for finding elements, are available since driver versions 10.2.0 and 10.1.0.
-    The Java snippets use
-    [java-client](https://github.com/appium/java-client) 11. With java-client 10, cast the elements to
-    `RemoteWebElement` instead of `AppiumWebElement` to get their identifiers. The approach is
-    the same for any client, only the way of calling `mobile:` commands differs.
+!!! note "Client Syntax"
 
-## Why migrate
+    The Java snippets shown here use [java-client](https://github.com/appium/java-client) 11. With
+    java-client 10, cast the elements to `RemoteWebElement` instead of `AppiumWebElement` to get
+    their identifiers. The approach is the same for any client, only the way of calling `mobile:`
+    commands differs.
+
+## Why Migrate
 
 - `UiScrollable` is going away, and so are the locators built on `UiSelector`.
 - It can be slow. On an emulator, scrolling a strip of 30 tabs from the first tab to the 28th took
@@ -34,7 +32,7 @@ The driver logs a warning, once per session, if it sees one. This guide shows wh
   by up to the swipe limit before searching forward, so a long list may only be rewound partway, and there is no
   parameter to change that.
 
-## What replaces what
+## What Replaces What
 
 | Legacy | Use instead |
 |---|---|
@@ -48,7 +46,7 @@ The driver logs a warning, once per session, if it sees one. This guide shows wh
 | ViewPager and carousels | [`mobile: swipeGesture`](#page-through-a-carousel) |
 | Plain `UiSelector` lookups | A [predicate string or class chain](#replacing-uiselector-lookups) locator, or a simple strategy |
 
-### Replacing `UiSelector` lookups
+### Replacing `UiSelector` Lookups
 
 Prefer the [`-android predicate string`](../guides/android-predicate.md) and
 [`-android class chain`](../guides/android-class-chain.md) strategies to `xpath`. They are evaluated directly on
@@ -101,7 +99,7 @@ The XPath above lower-cases the attribute and expects a lower-case literal for t
 `...StartsWith` methods, and uses the anchors and the `s` flag for `...Matches`. XPath 2 is the default,
 unless the [`enforceXPath1`](../reference/settings.md#enforcexpath1) setting is enabled.
 
-## Choosing the tool
+## Choosing the Tool
 
 | | `mobile: scroll` | `mobile: scrollGesture` | W3C actions |
 |---|---|---|---|
@@ -150,14 +148,10 @@ For example, `scrollTo(driver, "text == 'Settings'")` replaces
 - The search goes down by default. It does not return to the beginning of the content unless
   `fromStart` is `true`, so use `fromStart` if the element might be above the current position.
 - The strategies `-android predicate string`, `-android class chain`, `id`, `xpath`, `accessibility id`
-  and `class name` are supported. `-android uiautomator` is supported too, but deprecated. Prefer the first two
-  to `xpath`, as described [above](#replacing-uiselector-lookups): the element is looked up after every swipe,
-  so the speed of the lookup adds up.
-
-!!! warning
-
-    Eventually, all locators based on the `-android uiautomator` strategy will fail, not only the
-    ones used for scrolling.
+  and `class name` are supported. `-android uiautomator` is supported too, but is deprecated as
+  mentioned earlier in this guide. Prefer the first two to `xpath`, as described
+  [above](#replacing-uiselector-lookups): the element is looked up after every swipe, so the speed
+  of the lookup adds up.
 
 ### Scroll horizontal lists
 
@@ -291,7 +285,7 @@ static void swipeUp(AndroidDriver driver, WebElement view) {
 W3C actions do not report whether more content is available, so check the result of the swipe
 yourself, for example by looking for the element after each swipe.
 
-## Things to know
+## Things to Know
 
 - **Speed.** One scroll gesture takes about a second and a half, plus the time to look for the
   element. Searching the far end of a long list can take half a minute, so give `mobile: scroll`

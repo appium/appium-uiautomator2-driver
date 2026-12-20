@@ -42,8 +42,6 @@ for more details.
 This setting only affects the XPath lookup and the page source buildup. The list of classes may
 also include glob patterns, e.g. `androidx.compose.ui.viewinterop.*,android.widget.ImageButton`.
 
-Available since driver version 5.0.3.
-
 ## `currentDisplayId`
 
 | Type | Default |
@@ -58,8 +56,6 @@ If set to `-1`, the display is reset to the default one.
 
 Refer to the [Multi-Window Testing guide](../guides/multiwindow.md) for detailed usage information.
 
-Available since driver version 4.2.0.
-
 ## `deferAccessibilityCacheReset`
 
 | Type | Default |
@@ -73,8 +69,6 @@ but may result in significant memory usage under sustained lookups.
 
 See [this UiAutomator2 server issue](https://github.com/appium/appium-uiautomator2-server/issues/774)
 for more details.
-
-Available since driver version 8.1.0.
 
 ## `disableIdLocatorAutocompletion`
 
@@ -96,8 +90,6 @@ also explains how to set it.
 
 By default, the driver adds the above prefix automatically to all unprefixed `resource-id` locators,
 but this setting allows disabling this behavior.
-
-Available since driver version 2.0.6.
 
 ## `elementResponseAttributes`
 
@@ -144,8 +136,6 @@ not be the case for multi-window apps, or devices with multiple displays.
 
 Refer to the [Multi-Window Testing guide](../guides/multiwindow.md) for detailed usage information.
 
-Available since driver version 2.25.2.
-
 ## `enforceXPath1`
 
 | Type | Default |
@@ -186,8 +176,6 @@ Whether to include the [`actions`](./element-attributes.md#actions) element attr
 application source. This attribute value could be huge if elements in the page source have a lot of
 actions, which could affect the performance of page source generation.
 
-Available since driver version 4.0.0.
-
 ## `includeExtraRenderingInfo`
 
 | Type | Default |
@@ -198,8 +186,6 @@ Whether to include the [`text-size`](./element-attributes.md#text-size) and [`te
 element attributes in the application source. Retrieval of these attributes has a slight effect on
 the performance of page source generation. 
 
-Available since driver version 6.7.10.
-
 ## `includeExtrasInPageSource`
 
 | Type | Default |
@@ -209,8 +195,6 @@ Available since driver version 6.7.10.
 Whether to include the [`extras`](./element-attributes.md#extras) element attribute in the
 application source. This attribute value could be huge if elements in the page source have a lot of
 extras, which could affect the performance of page source generation.
-
-Available since driver version 2.1.0.
 
 ## `keyInjectionDelay`
 
@@ -240,8 +224,6 @@ a request like `findElement(By.xpath, "//root").findElement(By.xpath, "//element
 the current context and search for `element` through the whole page source. In such cases it is
 recommended to use the dot (`.`) notation: `findElement(By.xpath, "//root").findElement(By.xpath, ".//element")`.
 
-Available since driver version 2.0.2.
-
 ## `mapTestTagToResourceId`
 
 | Type | Default |
@@ -258,8 +240,6 @@ consistently applied to element attribute retrieval, page source/XPath generatio
 element lookups. Unlike the [`disableIdLocatorAutocompletion`](#disableidlocatorautocompletion)
 setting, bare `testTag` values are matched as-is, without automatically prepending the application
 package name.
-
-Available since driver version 8.4.0.
 
 ## `mjpegBilinearFiltering`
 
@@ -394,8 +374,6 @@ decreases precision of element bounds. Use with care.
 The maximum retrieved depth of the application page source tree. Lower values can help speed up
 source retrieval and prevent out of memory or timeout errors such as [#12545](https://github.com/appium/appium/issues/12545)
 or [#12892](https://github.com/appium/appium/issues/12892). Must be in range `1..500`.
-
-Available since driver version 2.27.0.
 
 ## `trackScrollEvents`
 

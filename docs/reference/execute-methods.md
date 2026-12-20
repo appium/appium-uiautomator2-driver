@@ -60,8 +60,6 @@ from your client code:
 Adds a new action to the list of scheduled actions. Refer to [the Scheduled Actions guide](../guides/scheduled-actions.md)
 for more details.
 
-Available since driver version 2.29.6.
-
 #### Parameters
 
 |<div style="width:9em">Name</div>|<div style="width:10em">Type</div>|Description|
@@ -119,8 +117,6 @@ The contents of `payload` (`ActionStepPayload`) must be an object, and its prope
 Returns the execution history for an action. Refer to [the Scheduled Actions guide](../guides/scheduled-actions.md)
 for more details.
 
-Available since driver version 2.29.6.
-
 #### Parameters
 
 |Name|Type|Description|
@@ -151,8 +147,6 @@ Each item in `stepResults` array (`ActionInvocation`) is itself an array of obje
 
 Removes an action from the list of scheduled actions and returns its execution history. Refer to
 [the Scheduled Actions guide](../guides/scheduled-actions.md) for more details.
-
-Available since driver version 2.29.6.
 
 #### Parameters
 
@@ -235,8 +229,6 @@ which may differ from any runtime orientation overrides (e.g. `Activity.setReque
 or the current display orientation (`PORTRAIT`/`LANDSCAPE`) returned by
 [the Get Orientation API](https://appium.io/docs/en/latest/reference/api/appium/#getappiumorientation).
 
-Available since driver version 8.5.0.
-
 #### Response
 
 `string | null` - the name of the declared screen orientation constant (e.g. `SCREEN_ORIENTATION_PORTRAIT`),
@@ -248,8 +240,6 @@ Retrieves a list of all displays available on the device under test. Under the h
 for physical displays, and `adb shell dumpsys SurfaceFlinger --displays` for virtual displays.
 
 Refer to the [Multi-Window Testing guide](../guides/multiwindow.md) for detailed usage information.
-
-Available since driver version 6.6.0.
 
 #### Response
 
@@ -286,8 +276,6 @@ all available displays (using [`UiAutomation.getWindowsOnAllDisplays()`](https:/
 For older devices, only windows from the default display are retrieved (using [`UiAutomation.getWindows()`](https://developer.android.com/reference/android/app/UiAutomation#getWindows())).
 
 Refer to the [Multi-Window Testing guide](../guides/multiwindow.md) for detailed usage information.
-
-Available since driver version 6.5.0.
 
 #### Parameters
 
@@ -354,8 +342,6 @@ and subtracting the dimensions of the device status and navigation bars.
 
 Retrieves the density of the current display in DPI.
 
-Available since driver version 2.21.0.
-
 #### Response
 
 `integer` - the display density in DPI
@@ -363,8 +349,6 @@ Available since driver version 2.21.0.
 ### `mobile: getSystemBars`
 
 Retrieves properties of various bars in the system UI.
-
-Available since driver version 2.21.0.
 
 #### Response
 
@@ -388,8 +372,6 @@ All system bars include the following properties:
 
 Retrieves performance data about the given Android subsystem. The data is parsed from the output of
 the `dumpsys` utility.
-
-Available since driver version 2.24.0.
 
 #### Parameters
 
@@ -416,8 +398,6 @@ For example, a response for the `cpuinfo` datatype could look as follows:
 
 Retrieves supported performance data types, which can be used as the `dataType` argument for the
 [`mobile: getPerformanceData`](#mobile-getperformancedata) method.
-
-Available since driver version 2.24.0.
 
 #### Response
 
@@ -473,8 +453,6 @@ issues.
 Note that this method also waits until the app under test becomes idle, so it may affect test
 performance if called too often under dynamic circumstances.
 
-Available since driver version 6.4.1.
-
 #### Response
 
 `null`
@@ -483,8 +461,6 @@ Available since driver version 6.4.1.
 
 Retrieves the value for the specified device appearance mode. Only supported since Android 10 (Q /
 API level 29). Calls `adb shell cmd uimode` under the hood.
-
-Available since driver version 2.34.0.
 
 #### Parameters
 
@@ -500,8 +476,6 @@ Available since driver version 2.34.0.
 
 Sets the device appearance mode. Only supported since Android 10 (Q / API level 29). Calls
 `adb shell cmd uimode` under the hood.
-
-Available since driver version 2.34.0.
 
 #### Parameters
 
@@ -522,8 +496,6 @@ This method uses _physical or virtual_ display IDs, which are different from _lo
 used by the [`currentDisplayId`](./settings.md#currentdisplayid) setting. Physical/virtual display
 IDs can be obtained using the [`mobile: listDisplays`](#mobile-listdisplays) or [`mobile: listWindows`](#mobile-listwindows)
 execute methods, or the `adb shell dumpsys SurfaceFlinger --display-id` command.
-
-Available since driver version 2.29.0. Virtual display IDs are supported since driver version 6.6.2.
 
 #### Parameters
 
@@ -619,8 +591,6 @@ a time. The stream can be stopped using [`mobile: stopMediaStream`](#mobile-stop
 stopped automatically when the session ends. Use [`mobile: getMediaStreamCapabilities`](#mobile-getmediastreamcapabilities)
 to check what the device supports.
 
-Available since driver version 9.2.0.
-
 #### Parameters
 
 |<div style="width:11em">Name</div>|Type|Description|
@@ -659,8 +629,6 @@ configuration.
 Stops a stream started by [`mobile: startMediaStream`](#mobile-startmediastream). Stopping a stream that
 has already ended is a no-op.
 
-Available since driver version 9.2.0.
-
 #### Parameters
 
 |<div style="width:7em">Name</div>|Type|Description|
@@ -674,8 +642,6 @@ Available since driver version 9.2.0.
 ### `mobile: getMediaStreamCapabilities`
 
 Reports whether media streaming works on the device and which video codecs it can encode.
-
-Available since driver version 9.2.0.
 
 #### Response
 
@@ -696,8 +662,6 @@ Starts recording the device screen and audio using Android's [Media Projection](
 API. Only supported since Android 10 (Q / API level 29). Recording can be stopped using the
 [`mobile: stopMediaProjectionRecording`](#mobile-stopmediaprojectionrecording)
 execute method.
-
-Available since driver version 2.4.0.
 
 #### Parameters
 
@@ -721,8 +685,6 @@ either returning its payload or uploading it to a remote location. Only supporte
 If the recording process is not running, but another recording has previously finished, its data is
 used instead. If no previous recording was found, an error is thrown.
 
-Available since driver version 2.4.0.
-
 #### Parameters
 
 |<div style="width:8em">Name</div>|<div style="width:8em">Type</div>|Description|
@@ -734,7 +696,7 @@ Available since driver version 2.4.0.
 |`headers?`|`Record<string, any>`|Additional headers to use for the HTTP(S) multipart upload|
 |`fileFieldName?`|`string`|Name of the form field for storing the file content blob for HTTP(S) uploads. Set to `file` by default.|
 |`formFields?`|`Record<string, any>` or `Array<[string, any]>`|Additional form fields to use for the HTTP(S) multipart upload|
-|`uploadTimeout?`|`integer`|Maximum timeout for uploading the file. Set to `240000` (4 minutes) by default. Available since driver version 2.18.0.|
+|`uploadTimeout?`|`integer`|Maximum timeout for uploading the file. Set to `240000` (4 minutes) by default.|
 
 #### Response
 
@@ -746,8 +708,6 @@ set
 Determines whether a Media Projection-based recording is currently active. Only supported since
 Android 10 (Q / API level 29).
 
-Available since driver version 2.4.0.
-
 #### Response
 
 `boolean` - `true` if recording is active, otherwise `false`
@@ -756,8 +716,6 @@ Available since driver version 2.4.0.
 
 Locks the device and optionally unlocks it after a specified duration. Only simple (e.g. without a
 password) locks are supported.
-
-Available since driver version 2.26.3.
 
 #### Parameters
 
@@ -791,8 +749,6 @@ for more details.
 
 Determines whether the device is locked.
 
-Available since driver version 2.18.0.
-
 #### Response
 
 `boolean` - `true` if the device is locked, otherwise `false`
@@ -814,8 +770,6 @@ Retrieves the current system time on the device under test.
 ### `mobile: openNotifications`
 
 Opens the notification tray on the device under test. Does nothing if the tray is already opened.
-
-Available since driver version 2.23.0.
 
 #### Response
 
@@ -874,8 +828,6 @@ Example output:
 Performs the specified command on the system status bar. Calls `adb shell cmd statusbar` under the
 hood. Only supported since Android 8 (Oreo / API level 26).
 
-Available since driver version 2.25.0.
-
 #### Parameters
 
 |<div style="width:6em">Name</div>|Type|Description|
@@ -903,8 +855,6 @@ The following values are supported for the `command` parameter:
 
 Retrieves the state of one or more connectivity-related system services.
 
-Available since driver version 2.13.0.
-
 #### Parameters
 
 |Name|Type|Description|
@@ -919,8 +869,6 @@ Available since driver version 2.13.0.
 
 Sets the state of one or more connectivity-related system services. On real devices, switching WiFi
 only works reliably since Android 11 (R / API level 30).
-
-Available since driver version 2.13.0.
 
 !!! warning
 
@@ -949,8 +897,6 @@ of its service remains unchanged.
 Performs the specified action on the Android system Bluetooth adapter. An error is thrown if the
 device under test does not have a Bluetooth adapter.
 
-Available since driver version 3.4.0.
-
 #### Parameters
 
 |Name|Type|Description|
@@ -965,8 +911,6 @@ Available since driver version 3.4.0.
 
 Performs the specified action on the Android system NFC adapter. An error is thrown if the device
 under test does not have a NFC adapter.
-
-Available since driver version 3.4.0.
 
 #### Parameters
 
@@ -983,8 +927,6 @@ Available since driver version 3.4.0.
 Toggles the state of location services (GPS). This functionality only works reliably starting from
 Android 12 (S / API level 31).
 
-Available since driver version 2.23.0.
-
 #### Response
 
 `null`
@@ -993,8 +935,6 @@ Available since driver version 2.23.0.
 
 Determines whether location services (GPS) are enabled. This functionality only works reliably
 starting from Android 12 (S / API level 31).
-
-Available since driver version 2.23.0.
 
 #### Response
 
@@ -1023,8 +963,6 @@ The device under test must either have Google Play Services installed, or be run
 
 Retrieves the current location of the device under test.
 
-Available since driver version 3.8.1.
-
 #### Response
 
 `Location` - an object with the following properties:
@@ -1039,8 +977,6 @@ Available since driver version 3.8.1.
 
 Sets the current location of the device under test.
 
-Available since driver version 3.8.1.
-
 #### Parameters
 
 |<div style="width:7em">Name</div>|Type|Description|
@@ -1048,10 +984,10 @@ Available since driver version 3.8.1.
 |`latitude`|`float`|New latitude value|
 |`longitude`|`float`|New longitude value|
 |`altitude?`|`float`|New altitude value|
-|`satellites?`|`integer`|Number of satellites being tracked. Only supported on emulators. Must be in the range `[1, 12]`. Available since driver version 4.1.0.|
-|`speed?`|`float`|Current speed in meters per second. Must not be negative. See [`Location.setSpeed`](https://developer.android.com/reference/android/location/Location#setSpeed(float)) for more details. Available since driver version 4.1.0.|
-|`bearing?`|`float`|Current bearing in degrees. Only supported on real devices. Must be in the range `[0, 360)`. See [`Location.setBearing`](https://developer.android.com/reference/android/location/Location#setBearing(float)) for more details. Available since driver version 4.1.0.|
-|`accuracy?`|`float`|Current horizontal accuracy in meters. Only supported on real devices. Must not be negative. See [`Location.setAccuracy`](https://developer.android.com/reference/android/location/Location#setAccuracy(float)) for more details. Available since driver version 4.1.0.|
+|`satellites?`|`integer`|Number of satellites being tracked. Only supported on emulators. Must be in the range `[1, 12]`.|
+|`speed?`|`float`|Current speed in meters per second. Must not be negative. See [`Location.setSpeed`](https://developer.android.com/reference/android/location/Location#setSpeed(float)) for more details.|
+|`bearing?`|`float`|Current bearing in degrees. Only supported on real devices. Must be in the range `[0, 360)`. See [`Location.setBearing`](https://developer.android.com/reference/android/location/Location#setBearing(float)) for more details.|
+|`accuracy?`|`float`|Current horizontal accuracy in meters. Only supported on real devices. Must not be negative. See [`Location.setAccuracy`](https://developer.android.com/reference/android/location/Location#setAccuracy(float)) for more details.|
 
 #### Response
 
@@ -1062,8 +998,6 @@ Available since driver version 3.8.1.
 Resets the current location of the device under test to the default/system one. Only supported on
 real devices.
 
-Available since driver version 3.8.1.
-
 #### Response
 
 `null`
@@ -1072,8 +1006,6 @@ Available since driver version 3.8.1.
 
 Pushes data to a file on the device under test. If the target file already exists, its contents
 will be overwritten.
-
-Available since driver version 2.6.0.
 
 #### Parameters
 
@@ -1089,8 +1021,6 @@ Available since driver version 2.6.0.
 ### `mobile: pullFile`
 
 Pulls the contents of a file from the device under test.
-
-Available since driver version 2.6.0.
 
 #### Parameters
 
@@ -1119,8 +1049,6 @@ Deletes a file from the device under test.
 ### `mobile: pullFolder`
 
 Pulls the contents of a directory from the device under test.
-
-Available since driver version 2.6.0.
 
 #### Parameters
 
@@ -1185,8 +1113,6 @@ Example output:
 
 Hides the on-screen keyboard. An error is thrown if the keyboard cannot be hidden.
 
-Available since driver version 2.25.1.
-
 #### Response
 
 `boolean` - `true` if the keyboard was successfully hidden, otherwise `false`
@@ -1194,8 +1120,6 @@ Available since driver version 2.25.1.
 ### `mobile: isKeyboardShown`
 
 Determines whether the on-screen keyboard is shown.
-
-Available since driver version 2.16.0.
 
 #### Response
 
@@ -1208,8 +1132,6 @@ insecure feature must be enabled.
 
 This functionality can be used to hide a possible system popup titled 'Try out your stylus'. Refer
 to [this ticket](https://github.com/appium/appium-uiautomator2-driver/issues/909) for more details.
-
-Available since driver version 7.1.0.
 
 #### Parameters
 
@@ -1225,8 +1147,6 @@ Available since driver version 7.1.0.
 
 Retrieves the content of the primary clipboard on the device under test.
 
-Available since driver version 3.7.0.
-
 #### Response
 
 `string` - the clipboard content as a Base64-encoded string. An empty string is returned if the
@@ -1236,8 +1156,6 @@ clipboard contains no data.
 
 Sets the contents of the primary device clipboard. Calls [`ClipboardManager.setPrimaryClip()`](https://developer.android.com/reference/android/content/ClipboardManager#setPrimaryClip(android.content.ClipData))
 under the hood.
-
-Available since driver version 3.7.0.
 
 #### Parameters
 
@@ -1257,8 +1175,6 @@ Emulates a single key press of the specified key. Uses either [`pressKey()`](htt
 or a new [`KeyEvent`](https://developer.android.com/reference/android/view/KeyEvent#KeyEvent(long,%20long,%20int,%20int,%20int,%20int,%20int,%20int,%20int))
 under the hood.
 
-Available since driver version 2.17.0.
-
 #### Parameters
 
 |<div style="width:7em">Name</div>|Type|Description|
@@ -1267,7 +1183,7 @@ Available since driver version 2.17.0.
 |`metastate`|`integer`|One or more meta keys that should be simultaneously pressed. Must match the combined numerical value for one or more supported KeyEvent `META_` constants.|
 |`flags`|`integer`|Flags to apply during the press. Must match the combined numerical value for one or more supported KeyEvent `FLAG_` constants.|
 |`isLongPress?`|`boolean`|Whether to emulate a long press. Set to `false` by default.|
-|`source?`|`integer`|Input device source. Must be set to the value of an [`InputDevice`](https://developer.android.com/reference/android/view/InputDevice) `SOURCE_` constant, or an bitwise OR combination of multiple such values. Set to `257` (`SOURCE_KEYBOARD`) by default. Available since driver version 6.8.0.|
+|`source?`|`integer`|Input device source. Must be set to the value of an [`InputDevice`](https://developer.android.com/reference/android/view/InputDevice) `SOURCE_` constant, or an bitwise OR combination of multiple such values. Set to `257` (`SOURCE_KEYBOARD`) by default.|
 
 #### Response
 
@@ -1300,8 +1216,6 @@ Sets the specified image as the output of the camera viewfinder. Only supported 
 
 This functionality can be useful, for example, when testing QR code scanning functionality in the
 application under test.
-
-Available since driver version 3.2.0.
 
 #### Preconditions
 
@@ -1343,8 +1257,6 @@ After that, make sure to (re)start the emulator to pick up the changes. The valu
 
 Emulates sending an SMS to the specified phone number. Only supported on emulators.
 
-Available since driver version 2.22.0.
-
 #### Parameters
 
 |Name|Type|Description|
@@ -1359,8 +1271,6 @@ Available since driver version 2.22.0.
 ### `mobile: gsmCall`
 
 Emulates a GSM call action for the specified phone number. Only supported on emulators.
-
-Available since driver version 2.22.0.
 
 #### Parameters
 
@@ -1377,8 +1287,6 @@ Available since driver version 2.22.0.
 
 Emulates a change of the GSM signal strength profile. Only supported on emulators.
 
-Available since driver version 2.22.0.
-
 #### Parameters
 
 |<div style="width:8em">Name</div>|Type|Description|
@@ -1392,8 +1300,6 @@ Available since driver version 2.22.0.
 ### `mobile: gsmVoice`
 
 Emulates a change of the GSM voice state. Only supported on emulators.
-
-Available since driver version 2.22.0.
 
 #### Parameters
 
@@ -1409,8 +1315,6 @@ Available since driver version 2.22.0.
 
 Emulates a power state change on the device. Only supported on emulators.
 
-Available since driver version 2.22.0.
-
 #### Parameters
 
 |Name|Type|Description|
@@ -1425,8 +1329,6 @@ Available since driver version 2.22.0.
 
 Emulates a power capacity change on the device. Only supported on emulators.
 
-Available since driver version 2.22.0.
-
 #### Parameters
 
 |Name|Type|Description|
@@ -1440,8 +1342,6 @@ Available since driver version 2.22.0.
 ### `mobile: networkSpeed`
 
 Emulates a network connection speed mode change. Only supported on emulators.
-
-Available since driver version 2.22.0.
 
 #### Parameters
 
@@ -1475,8 +1375,6 @@ guide for more details.
 Gets the current value of a specific hardware sensor on the device under test, for example to check
 the result of [`mobile: sensorSet`](#mobile-sensorset). Only supported on emulators.
 
-Available since driver version 10.4.3.
-
 #### Parameters
 
 |<div style="width:6em">Name</div>|Type|Description|
@@ -1485,8 +1383,8 @@ Available since driver version 10.4.3.
 
 #### Response
 
-`number[]` - the components of the sensor value, for example `[0, 9.77631, 0.812349]` for
-`acceleration` (x, y and z in m/s²) or `[1013.25]` for `pressure` (hPa)
+`number[]` - the components of the sensor value, for example, `[0, 9.77631, 0.812349]` for
+`acceleration` (x, y and z in m/s²), or `[1013.25]` for `pressure` (hPa)
 
 ### `mobile: shake`
 
@@ -1509,13 +1407,11 @@ for the emulator console (a little over 3 s by default). Android 11 (API level 3
 get sensor values only every 800 ms, so there each swing lasts 900 ms and the default shake takes
 about 14.5 s. Set the HTTP read timeout of your client a few seconds above the shake duration.
 
-Available since driver version 10.5.0.
-
 #### Parameters
 
-|<div style="width:6em">Name</div>|Type|Description|
+|<div style="width:7em">Name</div>|Type|Description|
 |--|--|--|
-|`durationMs?`|`integer`|How long the shake lasts, in milliseconds, from `500` to `60000`. It is rounded to a whole number of swings. `3000` by default (`14400` on API level 30). React Native's developer menu needs sixteen swings, so shorter shakes may not open it.|
+|`durationMs?`|`integer`|How long the shake lasts, in milliseconds, from `500` to `60000`. It is rounded to a whole number of swings. `3000` by default (`14400` on API level 30). React Native's developer menu needs 16 swings, so shorter shakes may not open it.|
 
 #### Response
 
@@ -1529,8 +1425,6 @@ emulators running Android 6 (Marshmallow / API level 23) or later.
 Virtual fingerprints should first be registered by opening the Android fingerprint registration
 settings and running this command with the ID that the fingerprint should be assigned to. Once
 registered, the command and ID can be used in fingerprint authentication prompts.
-
-Available since driver version 2.22.0.
 
 #### Parameters
 
@@ -1549,8 +1443,6 @@ Available since driver version 2.22.0.
 Retrieves information about installed applications on the device under test. Only supported since
 Android 8 (Oreo / API level 26).
 
-Available since driver version 6.9.0.
-
 #### Parameters
 
 |Name|Type|Description|
@@ -1563,22 +1455,17 @@ Available since driver version 6.9.0.
 `versionCode` property is only populated for devices running Android 9 (Pie / API level 28) or
 later.
 
-In UiAutomator2 driver versions before 7.0.0, the response is `Array<string>` - a list of package
-names.
-
 ### `mobile: isAppInstalled`
 
 Determines whether the application with the specified package identifier is installed on the device
 under test.
-
-Available since driver version 2.5.0.
 
 #### Parameters
 
 |Name|Type|Description|
 |---|---|---|
 |`appId`|`string`|Package identifier of the application|
-|`user?`|`integer` or `string`|ID of the user for which the app is installed. The `current` user is used by default. Available since driver version 3.3.0.|
+|`user?`|`integer` or `string`|ID of the user for which the app is installed. The `current` user is used by default.|
 
 #### Response
 
@@ -1588,8 +1475,6 @@ Available since driver version 2.5.0.
 
 Retrieves the state of the application with the specified package identifier on the device under
 test.
-
-Available since driver version 2.5.0.
 
 #### Parameters
 
@@ -1615,8 +1500,6 @@ simulating a tap on the app icon on the Android UI.
 
 For devices running Android 6 (Marshmallow / API level 23) or older, this method calls the `monkey` tool under the hood, which [turns on auto-rotation](https://stackoverflow.com/questions/56684778/adb-shell-monkey-command-changing-device-orientation-lock).
 
-Available since driver version 2.5.0.
-
 #### Parameters
 
 |Name|Type|Description|
@@ -1632,14 +1515,12 @@ Available since driver version 2.5.0.
 Terminates the application with the specified package identifier and waits until its app process
 has stopped.
 
-Available since driver version 2.5.0.
-
 #### Parameters
 
 |Name|Type|Description|
 |--|--|--|
 |`appId`|`string`|Package identifier of the app to terminate|
-|`timeout?`|`integer`|Number of milliseconds to wait until the app is terminated. Set to `500` by default. Since driver version 2.9.0, setting this to `0` or a negative value skips the app state check.|
+|`timeout?`|`integer`|Number of milliseconds to wait until the app is terminated. Set to `500` by default. Setting this to `0` or a negative value skips the app state check.|
 
 #### Response
 
@@ -1649,8 +1530,6 @@ Available since driver version 2.5.0.
 
 Moves the active app to the background and optionally restores it into the foreground after a
 specified duration. The call is blocking.
-
-Available since driver version 2.19.0.
 
 #### Parameters
 
@@ -1669,14 +1548,12 @@ Installs the specified application on the device under test.
 If a newer version of the application was already installed, the `INSTALL_FAILED_VERSION_DOWNGRADE`
 error may be raised.
 
-Available since driver version 2.5.0.
-
 #### Parameters
 
 |<div style="width:10em">Name</div>|Type|Description|
 |--|--|--|
 |`appPath`|`string`|Full path to a file on the host machine, or URL to a remote location. The app must have the `.apk` or `.apks` extension.|
-|`checkVersion?`|`boolean`|Whether to skip installation if an identical or newer app version is already installed. Unset by default. Applied before `replace`. Available since driver version 2.45.0.|
+|`checkVersion?`|`boolean`|Whether to skip installation if an identical or newer app version is already installed. Unset by default. Applied before `replace`.|
 |`timeout?`|`integer`|Number of milliseconds to wait until the app is installed. Set to `60000` by default, unless overridden using the [`appium:adbExecTimeout`](./capabilities.md#adbexectimeout) capability|
 |`allowTestPackages?`|`boolean`|Whether to allow installation of test packages. Set to `false` by default|
 |`useSdcard?`|`boolean`|Whether to install the app on the SD card instead of built-in storage. Set to `false` by default|
@@ -1734,8 +1611,6 @@ cache, and settings. Calls `adb shell pm clear <appId>` under the hood.
 
 Uninstalls the application with the specified package identifier from the device under test.
 
-Available since driver version 2.5.0.
-
 #### Parameters
 
 |<div style="width:10em">Name</div>|Type|Description|
@@ -1754,14 +1629,12 @@ Available since driver version 2.5.0.
 Retrieves string resources for the specified app language. An error is thrown if strings cannot be
 fetched, or no strings exist for the specified language.
 
-Available since driver version 2.15.0.
-
 #### Parameters
 
 |<div style="width:7em">Name</div>|Type|Description|
 |--|--|--|
 |`language?`|`string`|Language whose strings should be retrieved. If omitted, the default system language is used (affected by the [`appium:language`](./capabilities.md#language) capability)|
-|`stringFile?`|`string`|Path to the app whose strings should be retrieved. If not specified, the app under test is used. Available since driver version 8.3.0.|
+|`stringFile?`|`string`|Path to the app whose strings should be retrieved. If not specified, the app under test is used.|
 
 #### Response
 
@@ -1787,14 +1660,14 @@ Retrieves runtime permissions for a specified application package.
 Changes runtime permissions for a specified application package.
 
 This function supports two modes, `pm` and `appops`, which can be distinguished using the `target`
-parameter. Use of the `appops` mode requires driver version 2.11.0 or later, and the
-[`adb_shell`](./insecure-features.md#adb_shell) insecure feature to be enabled.
+parameter. Use of the `appops` mode requires the [`adb_shell`](./insecure-features.md#adb_shell)
+insecure feature to be enabled.
 
 #### Parameters
 
 |<div style="width:7em">Name</div>|<div style="width:7em">Type</div>|Description|
 |---|---|---|
-|`permissions`|`string` or `Array<string>`|One or more permissions to be changed. For `pm` mode, supported values can be found in the [Android Manifest documentation](https://developer.android.com/reference/android/Manifest.permission), and the `all` magic string is additionally supported since driver version 2.8.0. For `appops` mode, supported values can be found in the [Android AppOpsManager documentation](https://developer.android.com/reference/android/app/AppOpsManager). Full constant values must be used for both modes.|
+|`permissions`|`string` or `Array<string>`|One or more permissions to be changed. For `pm` mode, supported values can be found in the [Android Manifest documentation](https://developer.android.com/reference/android/Manifest.permission), and the `all` magic string is additionally supported. For `appops` mode, supported values can be found in the [Android AppOpsManager documentation](https://developer.android.com/reference/android/app/AppOpsManager). Full constant values must be used for both modes.|
 |`appPackage?`|`string`|Name of the application package to change. Set to the package of the app under test by default.|
 |`action`|`string`|Permission action to apply. Supported values are either `grant` or `revoke` (in `pm` mode), or `allow`, `ignore`, `deny` and `default` (in `appops` mode).|
 |`target?`|`string`|The mode to use. Supported values are `pm` and `appops`. Set to `pm` by default.|
@@ -1807,8 +1680,6 @@ parameter. Use of the `appops` mode requires driver version 2.11.0 or later, and
 
 Retrieves the package name of the currently focused app.
 
-Available since driver version 2.20.0.
-
 #### Response
 
 `string` - name of the focused app package. Could be `null`
@@ -1816,8 +1687,6 @@ Available since driver version 2.20.0.
 ### `mobile: getCurrentActivity`
 
 Retrieves the name of the currently focused app activity.
-
-Available since driver version 2.20.0.
 
 #### Response
 
@@ -1962,7 +1831,7 @@ guide for more details.
 |<div style="width:8em">Name</div>|Type|Description|
 |--|--|--|
 |`url`|`string`|Deep link URI to open|
-|`package?`|`string`|Name of the package to start the URI with. If omitted, the intent names no package, so Android resolves which app opens the URI, as for any implicit intent. Required for driver versions before 3.9.3.|
+|`package?`|`string`|Name of the package to start the URI with. If omitted, the intent names no package, so Android resolves which app opens the URI, as for any implicit intent.|
 |`waitForLaunch?`|`boolean`|Whether to block the call until the activity returns control to the system. Set to `true` by default.|
 
 #### Response
@@ -1978,8 +1847,6 @@ since Android 6 (Marshmallow / API level 23).
 
 Refer to the [Diving Into Android 'M' Doze](https://www.protechtraining.com/blog/post/diving-into-android-m-doze-875)
 guide for more details.
-
-Available since driver version 2.32.0.
 
 #### Parameters
 
@@ -2000,8 +1867,6 @@ Simulates a system memory trimming-related event for the specified package, by c
 This functionality can be useful to verify app functionality under different system memory usage
 levels. Refer to the Android [Manage your app's memory](https://developer.android.com/topic/performance/memory)
 guide for more details.
-
-Available since driver version 2.41.0.
 
 #### Parameters
 
@@ -2025,7 +1890,7 @@ include non-webview (e.g. native) contexts.
 
 |<div style="width:10em">Name</div>|Type|Description|
 |--|--|--|
-|`waitForWebviewMs?`|`integer`|Number of milliseconds for how long to retry retrieval of webview data. Set to `0` by default. Higher values can help prevent ChromeDriver errors such as `failed to connect to socket 'localabstract:chrome_devtools_remote'`. Refer to [this issue](https://github.com/appium/appium/issues/19251) for more details. Available since driver version 2.35.0.|
+|`waitForWebviewMs?`|`integer`|Number of milliseconds for how long to retry retrieval of webview data. Set to `0` by default. Higher values can help prevent ChromeDriver errors such as `failed to connect to socket 'localabstract:chrome_devtools_remote'`. Refer to [this issue](https://github.com/appium/appium/issues/19251) for more details.|
 
 #### Response
 
@@ -2067,15 +1932,11 @@ include non-webview (e.g. native) contexts.
 ]
 ```
 
-The `rect` property is included since driver version 8.7.0.
-
 ### `mobile: getChromeCapabilities`
 
 Retrieves the current ChromeDriver session capabilities. Only supported in a webview context. Can
 be useful for debugging Chrome/webview automation issues and understanding what capabilities are
 being applied to the Chromedriver instance.
-
-Available since driver version 6.2.0.
 
 #### Response
 
@@ -2091,8 +1952,6 @@ Unlike [the standard Get Element Rect endpoint](https://appium.io/docs/en/latest
 this method adjusts the result depending on the visible viewport, zoom level, iframes, scroll
 offsets, ancestor frame offsets, webview bounds, and the device pixel ratio. An error is thrown if
 the element is fully located outside of the visible viewport.
-
-Available since driver version 8.6.0.
 
 #### Parameters
 
@@ -2169,7 +2028,7 @@ Performs a double click action on the specified element or coordinates using the
 Performs a scroll action on the specified element or area using the W3C Actions API.
 
 If neither `elementId` nor the area (`left`/`top`/`width`/`height`) is provided, the first scrollable
-element on the current display is scrolled. This is available since driver version 10.3.0.
+element on the current display is scrolled.
 
 #### Parameters
 
@@ -2306,11 +2165,6 @@ command fails with "no such element".
 
 This function returns immediately if the destination element is already visible in the viewport.
 
-The `id`, `xpath`, `-android class chain` and `-android predicate string` strategies, scrolling a view located
-with any strategy, and the `direction` and `fromStart` arguments are available since driver version 10.3.0.
-The `-android class chain` and `-android predicate string` strategies require driver versions 10.1.0
-and 10.2.0 at least, and are the recommended ones, because they are faster than `xpath` and are not going to be removed.
-
 !!! warning "Deprecated"
 
     The `-android uiautomator` strategy is deprecated and is going to be removed, because Google is
@@ -2338,7 +2192,7 @@ and 10.2.0 at least, and are the recommended ones, because they are faster than 
 Scrolls a scrollable view until the target element is reported as displayed. The target element
 must still exist in the view hierarchy for this to work. The method has no direction parameter:
 the direction is detected automatically (`down`, or `right` if the view is a `HorizontalScrollView`).
-Use [mobile: scroll](#mobile-scroll) to scroll in an explicit direction.
+Use [`mobile: scroll`](#mobile-scroll) to scroll in an explicit direction.
 
 !!! warning "Deprecated"
 
@@ -2378,8 +2232,6 @@ Unicode input characters.
 ### `mobile: replaceElementValue`
 
 Sets the value of a given element, replacing its existing value.
-
-Available since driver version 2.22.0.
 
 #### Parameters
 

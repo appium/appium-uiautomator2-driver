@@ -12,11 +12,6 @@ usecases where an XPath would otherwise be the only option.
 
 The strategy can be referenced using the name `-android class chain`.
 
-!!! info "Availability"
-
-    The strategy is available since driver version 10.1.0 (UiAutomator2 server 11.5.0).
-    Older versions reject such locators as an unsupported locator strategy.
-
 !!! tip
 
     Use [predicate string](./android-predicate.md) locators for elements that can be identified

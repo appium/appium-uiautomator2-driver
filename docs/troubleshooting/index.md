@@ -193,25 +193,6 @@ locators:
     applications, which may contain invisible nodes with visible child elements. By default, such
     child elements are not included in the application source.
 
-## ClassCastException During XPath Lookup
-
-Driver versions older than 7.5.2 may encounter the following error for complex XPath2-based queries:
-
-```
-ClassCastException: java.util.ArrayList$ListItr cannot be cast to org.eclipse.wst.xml.xpath2.processor
-```
-
-This exception was caused by a bug in the [Eclipse's PsychoPath](https://wiki.eclipse.org/PsychoPathXPathProcessor)
-library used by the driver to support [XPath2](https://www.w3.org/TR/xpath20/) syntax. The issue was
-primarily observed while using `following::` or `preceding::` axes in XPath queries (e.g.
-`(//android.widget.TextView[@text='some, text']/following::android.widget.ImageButton)[1]`).
-
-The bug has been fixed since driver version 7.5.2. For older driver versions, a possible
-workaround is to set the [`enforceXPath1`](../reference/settings.md#enforcexpath1) setting, which
-forcefully switches the driver's XPath processor to the standard Android's Apache Harmony-based
-XPath1, which does not have this issue (but also does not support XPath2 syntax). Refer to issue
-[#16142](https://github.com/appium/appium/issues/16142#issuecomment-1003954166) for more details.
-
 ## Slow Element Interaction
 
 If tests need at least 10 seconds or more to locate/interact with a single element, consider
@@ -242,8 +223,6 @@ The UiAutomator2 driver provides multiple options for automating touch gestures:
 - Scrolling to an element can be automated with `mobile: scroll`, see [Migrating from UiScrollable and UiSelector](../guides/migrating-from-uiscrollable.md). The older [UiScrollable-based UiAutomator locators](../guides/uiautomator-locator-strategy.md) also work, but are going to be removed by Google
 - For more sophisticated gestures, consider using [W3C actions](https://w3c.github.io/webdriver/#actions)
 - To emulate a mouse wheel, use the `wheel` input source of W3C actions, see [Mouse Wheel Scrolling](../guides/input-events.md#mouse-wheel-scrolling)
-
-The deprecated JSONWP TouchActions API is no longer supported since driver version 3.0.0.
 
 If the action code in the client source looks good and satisfies the above requirements, but its
 execution still does not deliver the expected result, then the following debugging meassures may

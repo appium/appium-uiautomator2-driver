@@ -12,11 +12,6 @@ those are required, prefer using the [Class Chain locator strategy](./android-cl
 
 The strategy can be referenced using the name `-android predicate string`.
 
-!!! info "Availability"
-
-    This strategy is available since driver version 10.2.0 (UiAutomator2 server 11.6.0).
-    Older versions reject such locators as an unsupported locator strategy.
-
 ## General Syntax
 
 The syntax of a predicate string selector is based on the syntax defined in Apple's [Predicate Programming Guide](https://developer.apple.com/library/archive/documentation/Cocoa/Conceptual/Predicates/AdditionalChapters/Introduction.html),

@@ -30,8 +30,8 @@ older versions is specified in the tables listed below.
 
 !!! note
 
-    If you already have the driver installed, since version 2.39.0 you can also verify most of its
-    requirements with the built-in Appium Doctor:
+    If you already have the driver installed, you can also verify most of its requirements with the
+    built-in Appium Doctor:
 
     ```
     appium driver doctor uiautomator2

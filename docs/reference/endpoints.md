@@ -9,8 +9,6 @@ Refer to the documentation of your Appium client for how to call specific endpoi
 The driver also defines several additional endpoints listed below. Please note that most of the
 driver-specific functionality is available using [Execute Methods](./execute-methods.md) instead.
 
-All endpoints listed below are supported since driver version 2.12.2, unless otherwise specified.
-
 ## JSON Wire Protocol
 
 ### availableIMEEngines
@@ -237,8 +235,6 @@ POST /session/:sessionId/log
 Retrieves the logs for a given log type. Supported log types can be retrieved using the
 [getLogTypes](#getlogtypes) endpoint.
 
-Available since before driver version 2.0.0.
-
 #### Parameters
 
 |Name|Type|Description|
@@ -266,8 +262,6 @@ GET /session/:sessionId/log/types
 > JSONWP documentation: [/session/:sessionId/log/types](https://www.selenium.dev/documentation/legacy/json_wire_protocol/#sessionsessionidlogtypes)
 
 Retrieves the available log types that can be used to call the [getLog](#getlog) endpoint.
-
-Available since before driver version 2.0.0.
 
 #### Response
 

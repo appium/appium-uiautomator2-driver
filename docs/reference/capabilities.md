@@ -101,8 +101,6 @@ completed.
 Whether to skip installation of the Appium Settings helper application (`io.appium.settings`) upon
 session start. Can be useful for environments where this application is provisioned separately.
 
-Available since driver version 8.1.1.
-
 ### skipLogcatCapture
 
 | Name | Type | Default |
@@ -175,8 +173,6 @@ The service is disabled again when the session ends, unless it had already been 
 session started. Such a pre-existing state is left as is. If the capability is not specified, the
 service is not enabled.
 
-Available since driver version 9.1.0.
-
 ### disableWindowAnimation
 
 | Name | Type | Default |
@@ -229,8 +225,6 @@ If specified, [`appium:language`](#language) and [`appium:locale`](#locale) must
 Value used to override the current timezone of the device. Persists until the next override. Must
 be [a valid TZ identifier](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones).
 
-Available since driver version 3.1.0.
-
 ### hideKeyboard
 
 | Name | Type | Default |
@@ -244,8 +238,6 @@ user normally interacts with the application under test.
 If explicitly set to `false`, `adb shell ime reset` is run on session startup, which resets the
 currently selected/enabled IMEs to the default ones, as if the device was initially booted with the
 current locale.
-
-Available since driver version 2.33.0.
 
 ### orientation
 
@@ -428,8 +420,6 @@ optional, with the given defaults used for absent keys.
 | `position` | Offset coefficients for X/Y/Z axes, where 0 means centered | `{x: 0, y: 0, z: -1.5}` |
 | `rotation` | Degrees of rotation for X/Y/Z axes | `{x: 0, y: 0, z: 0}` |
 
-Available since driver version 3.6.0.
-
 ## ADB
 
 ### adbPort
@@ -493,8 +483,6 @@ Whether to listen on all network interfaces, not only `localhost`. Maps to the `
 The [`adb_listen_all_network` insecure feature](./insecure-features.md#adb_listen_all_network) must
 be enabled.
 
-Available since driver version 6.7.0.
-
 ## UiAutomator2 Server
 
 ### systemPort
@@ -507,9 +495,9 @@ The port on the ADB server host that forwards to the UiAutomator2 server on the 
 each session - see the [Testing in Parallel guide](../guides/parallel-tests.md) for details. If not
 provided, Appium will try the first available port in the range `[8200, 8299]`.
 
-An explicit `systemPort` must differ from `appium:mjpegServerPort`. Session creation fails if the
-requested port is already forwarded on the ADB server. See
-[Recovering a stale forward](../guides/mjpeg.md#recovering-a-stale-forward) for migration steps.
+If provided, the value must differ from the [`appium:mjpegServerPort`](#mjpegserverport) capability.
+Session creation fails if the requested port is already forwarded on the ADB server. See
+[Recovering a Stale Forward](../guides/mjpeg.md#recovering-a-stale-forward) for migration steps.
 
 On the device under test, the UiAutomator2 server port can be configured using the
 [`serverPort`](./settings.md#serverport) setting.
@@ -560,10 +548,9 @@ app is not compatible with the driver or the app under test.
 
 The port on the ADB server host used to connect to the MJPEG stream outside of the session. Choose a
 free port unique to this session. If omitted, the MJPEG stream is not forwarded from the device.
-An explicit `mjpegServerPort` must differ from `appium:systemPort`.
+If provided, the value must differ from the [`appium:systemPort`](#systemport) capability.
 
-Session creation fails if the port is already forwarded. The driver previously replaced the
-existing MJPEG forward. See [Recovering a stale forward](../guides/mjpeg.md#recovering-a-stale-forward)
+Session creation fails if the port is already forwarded. See [Recovering a Stale Forward](../guides/mjpeg.md#recovering-a-stale-forward)
 if a session ended without releasing the port.
 
 On the device under test, the MJPEG server port can be configured using the
@@ -597,8 +584,6 @@ If the [`app_path_wildcards` insecure feature](./insecure-features.md#app_path_w
 enabled, local paths may also use glob wildcard patterns in the filename segment.
 
 Do not set this capability in combination with [`browserName`](#browsername).
-
-This capability is always required for driver versions 2.31.2 or earlier.
 
 ### appPackage
 
@@ -783,8 +768,6 @@ Whether to launch the application under test on session start, and wait until it
 
 Whether to relaunch the app upon session startup even if [`appium:noReset`](#noreset) is set.
 
-Available since driver version 2.12.0.
-
 ### shouldTerminateApp
 
 | Name | Type | Default |
@@ -792,8 +775,6 @@ Available since driver version 2.12.0.
 | `appium:shouldTerminateApp` | `boolean` | Not specified |
 
 Whether to stop the app upon session deletion even if [`appium:noReset`](#noreset) is set.
-
-Available since driver version 2.14.0.
 
 ### autoGrantPermissions
 
@@ -955,8 +936,6 @@ the [`appium:autoWebviewName`](#autowebviewname) capability.
 Custom name of a webview context, used to replace the application package part of the initial
 webview name used by [`appium:autoWebview`](#autowebview).
 
-Available since driver version 2.10.0.
-
 ### autoWebviewTimeout
 
 | Name | Type | Default |
@@ -1035,7 +1014,7 @@ port is used.
 
 | Name | Type | Default |
 | -- | -- | -- |
-| `appium:chromedriverPort` | `Array<number | Array<number>>` | Not specified |
+| `appium:chromedriverPorts` | `Array<number | Array<number>>` | Not specified |
 
 List of possible ports and/or port ranges to use for ChromeDriver communication, for example,
 `[5600, 5610, [5650, 5660]]`. An error is thrown if all specified ports are busy. 
@@ -1089,7 +1068,7 @@ details.
 
 | Name | Type | Default |
 | -- | -- | -- |
-| `appium:chromedriverExecutableDir` | `string` | See below |
+| `appium:chromedriverChromeMappingFile` | `string` | See below |
 
 Custom path to a JSON file containing a mapping of webview/browser versions to the ChromeDriver
 versions that are capable of automating them, similarly to the following:
@@ -1140,8 +1119,6 @@ session context terminates this connection. Requires the BiDi protocol to be ena
 
 Note that older ChromeDriver versions may only have partial to no support for the BiDi protocol.
 
-Available since driver version 6.1.0.
-
 ### chromedriverGrantPermissions
 
 | Name | Type | Default |
@@ -1150,8 +1127,6 @@ Available since driver version 6.1.0.
 
 Whether to automatically grant all requested runtime permissions for the Chrome/webview package,
 so that the session is not interrupted by any native runtime permission dialogs.
-
-Available since driver version 8.1.0.
 
 ### recreateChromeDriverSessions
 

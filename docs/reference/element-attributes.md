@@ -16,8 +16,6 @@ Whether the element is accessibility focused. Retrieved from [`AccessibilityNode
 
 This attribute can also be retrieved using the `accessibilityFocused` alias.
 
-Available since driver version 4.0.0.
-
 ## `a11y-important`
 
 > Example: `true`
@@ -26,8 +24,6 @@ Whether the element is considered important for accessibility. Retrieved from [`
 Supported since Android 7 (Nougat / API level 24).
 
 This attribute can also be retrieved using the `importantForAccessibility` alias.
-
-Available since driver version 4.0.0.
 
 ## `actions`
 
@@ -39,8 +35,6 @@ Retrieved from [`AccessibilityNodeInfo.getActionList()`](https://developer.andro
 This attribute is not included in the default page source due to performance reasons, but it can be
 added by changing the [`includeA11yActionsInPageSource`](./settings.md#includea11yactionsinpagesource)
 setting to true, or retrieved using [the standard Get Element Attribute endpoint](https://www.w3.org/TR/webdriver2/#get-element-attribute).
-
-Available since driver version 4.0.0.
 
 ## `bounds`
 
@@ -91,8 +85,6 @@ Could be `null` if the element is not a collection.
 
 This attribute can also be retrieved using the `collectionInfo` alias.
 
-Available since driver version 8.3.0.
-
 ## `collection-item-info`
 
 > Example: `{"rowIndex":2,"columnIndex":0,"rowSpan":1,"columnSpan":1,"isHeading":false,"isSelected":true,"rowTitle":null,"columnTitle":null}`
@@ -107,8 +99,6 @@ This attribute is not included in the default page source, but it can be retriev
 Could be `null` if the element is not a collection item.
 
 This attribute can also be retrieved using the `collectionItemInfo` alias.
-
-Available since driver version 8.3.0.
 
 ## `content-desc`
 
@@ -131,8 +121,6 @@ Whether the content of this element is invalid, e.g. a date that is not well-for
 
 This attribute can also be retrieved using the `contentInvalid` alias.
 
-Available since driver version 4.0.0.
-
 ## `contentSize`
 
 > Example: `{"left": 0, "top":0, "width": 100, "height": 100, "scrollableOffset": 10, "touchPadding": 0}`
@@ -153,15 +141,11 @@ Supported since Android 6 (Marshmallow / API level 23).
 
 This attribute can also be retrieved using the `contextClickable` alias.
 
-Available since driver version 4.0.0.
-
 ## `dismissable`
 
 > Example: `true`
 
 Whether the element can be dismissed. Retrieved from [`AccessibilityNodeInfo.isDismissable()`](https://developer.android.com/reference/android/view/accessibility/AccessibilityNodeInfo#isDismissable()).
-
-Available since driver version 4.0.0.
 
 ## `displayed`
 
@@ -179,8 +163,6 @@ Supported since Android 7 (Nougat / API level 24).
 
 This attribute can also be retrieved using the `drawingOrder` alias.
 
-Available since driver version 4.0.0.
-
 ## `enabled`
 
 > Example: `true`
@@ -195,8 +177,6 @@ Error text of the element. Retrieved from [`AccessibilityNodeInfo.getError()`](h
 
 This attribute can also be retrieved using the `errorText` alias.
 
-Available since driver version 4.0.0.
-
 ## `extras`
 
 > Example: `AccessibilityNodeInfo.roleDescription=;ACTION_ARGUMENT_HTML_ELEMENT_STRING_VALUES=ARTICLE,BLOCKQUOTE`
@@ -210,8 +190,6 @@ values are preserved.
 This attribute is not included in the default page source due to performance reasons, but it can be
 added by changing the [`includeExtrasInPageSource`](./settings.md#includeextrasinpagesource)
 setting to true, or retrieved using [the standard Get Element Attribute endpoint](https://www.w3.org/TR/webdriver2/#get-element-attribute).
-
-Available since driver version 2.1.0.
 
 ## `focusable`
 
@@ -233,16 +211,12 @@ Always set to `false` if [`focusable`](#focusable) is `false`.
 Whether element represents a heading. Retrieved from [`AccessibilityNodeInfo.isHeading()`](https://developer.android.com/reference/android/view/accessibility/AccessibilityNodeInfo#isHeading()).
 Supported since Android 9 (Pie / API level 28).
 
-Available since driver version 4.0.0.
-
 ## `hint`
 
 > Example: `enter text here`
 
 Hint text of the element. Retrieved from [`AccessibilityNodeInfo.getHintText()`](https://developer.android.com/reference/android/view/accessibility/AccessibilityNodeInfo#getHintText()).
 Supported since Android 8 (Oreo / API level 26).
-
-Available since driver version 2.0.4.
 
 ## `index`
 
@@ -263,8 +237,6 @@ This attribute is omitted from the page source if its value is `0` (`TYPE_NUMBER
 
 This attribute can also be retrieved using the `inputType` alias.
 
-Available since driver version 4.0.0.
-
 ## `is-collection`
 
 > Example: `true`
@@ -275,8 +247,6 @@ and checking whether it is not `null`.
 This attribute is only included in the page source if its value is `true`.
 
 This attribute can also be retrieved using the `isCollection` alias.
-
-Available since driver version 8.3.0.
 
 ## `is-collection-item`
 
@@ -289,8 +259,6 @@ This attribute is only included in the page source if its value is `true`.
 
 This attribute can also be retrieved using the `isCollectionItem` alias.
 
-Available since driver version 8.3.0.
-
 ## `live-region`
 
 > Example: `1`
@@ -298,8 +266,6 @@ Available since driver version 8.3.0.
 Integer value of the element's live region mode. Retrieved from [`AccessibilityNodeInfo.getLiveRegion()`](https://developer.android.com/reference/android/view/accessibility/AccessibilityNodeInfo#getLiveRegion()).
 
 This attribute can also be retrieved using the `liveRegion` alias.
-
-Available since driver version 4.0.0.
 
 ## `long-clickable`
 
@@ -320,8 +286,6 @@ set).
 
 This attribute can also be retrieved using the `maxTextLength` alias.
 
-Available since driver version 4.0.0.
-
 ## `multiline`
 
 > Example: `true`
@@ -333,8 +297,6 @@ This attribute is omitted from the page source if the value of [`max-text-length
 is `-1`.
 
 This attribute can also be retrieved using the `multiLine` alias.
-
-Available since driver version 4.0.0.
 
 ## `package`
 
@@ -351,8 +313,6 @@ Title of the pane represented by this element. Retrieved from [`AccessibilityNod
 Supported since Android 9 (Pie / API level 28).
 
 This attribute can also be retrieved using the `paneTitle` alias.
-
-Available since driver version 4.0.0.
 
 ## `password`
 
@@ -425,8 +385,6 @@ Supported since Android 8 (Oreo / API level 26).
 
 This attribute can also be retrieved using the `showingHintText` alias.
 
-Available since driver version 4.0.0.
-
 ## `text`
 
 > Example: `some text`
@@ -449,8 +407,6 @@ Whether the element represents a text entry key that is part of a keyboard or ke
 
 This attribute can also be retrieved using the `textEntryKey` alias.
 
-Available since driver version 4.0.0.
-
 ## `text-has-clickable-span`
 
 > Example: `true`
@@ -461,8 +417,6 @@ Retrieved from [`Spanned.getSpans()`](https://developer.android.com/reference/an
 Only available for text elements.
 
 This attribute can also be retrieved using the `textHasClickableSpan` alias.
-
-Available since driver version 4.2.7.
 
 ## `text-size`
 
@@ -477,8 +431,6 @@ added by changing the [`includeExtraRenderingInfo`](./settings.md#includeextrare
 setting to true, or retrieved using [the standard Get Element Attribute endpoint](https://www.w3.org/TR/webdriver2/#get-element-attribute).
 
 This attribute can also be retrieved using the `textSize` alias.
-
-Available since driver version 6.7.10.
 
 ## `text-unit`
 
@@ -503,8 +455,6 @@ setting to true, or retrieved using [the standard Get Element Attribute endpoint
 
 This attribute can also be retrieved using the `textUnit` alias.
 
-Available since driver version 6.7.10.
-
 ## `tooltip-text`
 
 > Example: `Paste`
@@ -514,8 +464,6 @@ Supported since Android 9 (Pie / API level 28).
 
 This attribute can also be retrieved using the `tooltipText` alias.
 
-Available since driver version 4.2.7.
-
 ## `window-id`
 
 > Example: `123`
@@ -523,5 +471,3 @@ Available since driver version 4.2.7.
 Identifier of the window this element belongs to. Retrieved from [`AccessibilityNodeInfo.getWindowId()`](https://developer.android.com/reference/android/view/accessibility/AccessibilityNodeInfo#getWindowId()).
 
 This attribute can also be retrieved using the `windowId` alias.
-
-Available since driver version 6.4.1.

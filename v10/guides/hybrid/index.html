@@ -1562,39 +1562,6 @@
 
 <!-- Table of contents item -->
 <li class="md-nav__item">
-  <a href="#upon-driver-installation" class="md-nav__link">
-    <span class="md-ellipsis"> Upon Driver Installation </span>
-  </a>
-
-  <!-- Table of contents list -->
-  
-</li>  <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
   <a href="#executable-verification" class="md-nav__link">
     <span class="md-ellipsis"> Executable Verification </span>
   </a>
@@ -2431,39 +2398,6 @@
 
 <!-- Table of contents item -->
 <li class="md-nav__item">
-  <a href="#upon-driver-installation" class="md-nav__link">
-    <span class="md-ellipsis"> Upon Driver Installation </span>
-  </a>
-
-  <!-- Table of contents list -->
-  
-</li>  <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
   <a href="#executable-verification" class="md-nav__link">
     <span class="md-ellipsis"> Executable Verification </span>
   </a>
@@ -2719,8 +2653,7 @@ drawbacks alike:</p>
 <li>No support for endpoints and execute methods proxied to the UiAutomator2 server app</li>
 </ul>
 <h2 id="managing-chromedriver">Managing ChromeDriver<a class="headerlink" href="#managing-chromedriver" title="Permanent link">&para;</a></h2>
-<p>Similarly to the UiAutomator2 server application, the ChromeDriver instance may also require
-configuration before creating a session.</p>
+<p>The ChromeDriver instance may require additional configuration before creating a session.</p>
 <p>The most important property of this instance is its ChromeDriver version: since Chrome 73
 (March 2019), Google requires this version to follow the version of Chromium used to build the
 webview under test, and in case of a mismatch, ChromeDriver will simply fail to attach to the
@@ -2749,46 +2682,20 @@ ChromeDriver <a href="https://developer.chrome.com/docs/chromedriver/downloads/v
 guide.</p>
 <p>For Chrome 72 / ChromeDriver 2.46 or earlier, supported Chrome versions can be found under each
 entry in the <a href="https://developer.chrome.com/docs/chromedriver/downloads">ChromeDriver release notes</a>.</p>
-<h3 id="upon-driver-installation">Upon Driver Installation<a class="headerlink" href="#upon-driver-installation" title="Permanent link">&para;</a></h3>
-<div class="admonition warning">
-<p class="admonition-title">Warning</p>
-<p>This approach is only applicable to UiAutomator2 driver versions 3.7.11 or earlier.</p>
-</div>
-<p>ChromeDriver versions are managed by the <a href="https://github.com/appium/appium-android/tree/main/packages/chromedriver"><code>appium-chromedriver</code></a>
-package, which comes bundled with the UiAutomator2 driver. Upon installation, <code>appium-chromedriver</code>
-automatically tries to download the most recent version of ChromeDriver.</p>
-<p>If the target webview version of the application under test is known in advance, it is possible to
-specify the ChromeDriver version to be installed alongside the UiAutomator2 driver. This is done using the <code>CHROMEDRIVER_VERSION</code> environment variable:</p>
-<div class="language-sh highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">CHROMEDRIVER_VERSION</span><span class="o">=</span><span class="m">2</span>.20<span class="w"> </span>appium<span class="w"> </span>install<span class="w"> </span>driver<span class="w"> </span>uiautomator2
-</span></code></pre></div>
-<p>It is possible to instruct the driver to skip this automatic download, by setting the
-<code>APPIUM_SKIP_CHROMEDRIVER_INSTALL</code> environment variable:</p>
-<div class="language-bash highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nv">APPIUM_SKIP_CHROMEDRIVER_INSTALL</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>appium<span class="w"> </span>driver<span class="w"> </span>install<span class="w"> </span>uiautomator2
-</span></code></pre></div>
-<p>If ChromeDriver has already been automatically installed this way, it is also possible to skip its
-usage using the <a href="../../reference/capabilities/#chromedriverusesystemexecutable"><code>appium:chromedriverUseSystemExecutable</code></a>
-capability.</p>
 <h3 id="executable-verification">Executable Verification<a class="headerlink" href="#executable-verification" title="Permanent link">&para;</a></h3>
-<p>Since version 10.0.0, the driver verifies the SHA-256 checksum of a ChromeDriver executable before
-running it. The executable must be a build distributed by Google (or by Microsoft, in the case of
-Microsoft Edge WebDriver), which is checked against the checksums shipped with the
+<p>By default, the driver verifies the SHA-256 checksum of a ChromeDriver executable before running it.
+The executable must be a build distributed by Google (or by Microsoft, in the case of Microsoft
+Edge WebDriver), which is checked against the checksums shipped with the
 <a href="https://github.com/appium/appium-android/tree/main/packages/chromedriver#executable-verification"><code>appium-chromedriver</code></a>
 package, or it must have been downloaded by the driver itself using the
-<a href="../../reference/insecure-features/#chromedriver_autodownload"><code>chromedriver_autodownload</code></a> feature.
-This applies to the executables set via the <a href="../../reference/capabilities/#chromedriverexecutable"><code>appium:chromedriverExecutable</code></a>
+<a href="../../reference/insecure-features/#chromedriver_autodownload"><code>chromedriver_autodownload</code></a> feature.</p>
+<p>This verification applies to the executables set via the <a href="../../reference/capabilities/#chromedriverexecutable"><code>appium:chromedriverExecutable</code></a>
 capability and to the ones found in the folder set via <a href="../../reference/capabilities/#chromedriverexecutabledir"><code>appium:chromedriverExecutableDir</code></a>.
 Executables that fail the verification are not run.</p>
 <p>Custom or self-built ChromeDriver binaries, as well as older builds that are not covered by the
-checksums, can only be used if the server explicitly allows it using the
+checksums, can only be used by enabling the
 <a href="../../reference/insecure-features/#chromedriver_allow_any_executable"><code>chromedriver_allow_any_executable</code></a>
-feature:</p>
-<div class="language-sh highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>appium<span class="w"> </span>server<span class="w"> </span>--allow-insecure<span class="w"> </span>uiautomator2:chromedriver_allow_any_executable
-</span></code></pre></div>
-<div class="admonition warning">
-<p class="admonition-title">Warning</p>
-<p>With this feature enabled, any client that is able to create a session can make the server run an
-arbitrary executable from the host file system. Only enable it if you trust all your clients.</p>
-</div>
+insecure feature.</p>
 <h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>
 <h3 id="downloading">Downloading<a class="headerlink" href="#downloading" title="Permanent link">&para;</a></h3>
 <p>In case of issues when downloading ChromeDriver, the underlying <code>appium-chromedriver</code> package
@@ -2797,11 +2704,10 @@ for details.</p>
 <p>It may also be necessary to adjust network proxy and firewall settings for the above to work.</p>
 <h3 id="w3c-support">W3C Support<a class="headerlink" href="#w3c-support" title="Permanent link">&para;</a></h3>
 <p>Since ChromeDriver version 75, it defaults to using the W3C protocol, while older versions defaulted to
-the Mobile JSON Wire Protocol (MJSONWP).</p>
+the Mobile JSON Wire Protocol (MJSONWP). The UiAutomator2 driver only supports W3C, so it enforces
+older ChromeDriver versions to also use W3C.</p>
 <p>If you encounter a proxy command error like in <a href="https://github.com/appium/python-client/issues/234">this issue</a>,
-please update your ChromeDriver version. For older Android devices that cannot use newer
-ChromeDrivers, it may also be possible to enforce MJSONWP usage by including <code>{'w3c': false}</code> in
-the <a href="../../reference/capabilities/#chromeoptions"><code>appium:chromeOptions</code></a> capability.</p>
+please update your ChromeDriver version.</p>
 
 
 
@@ -2822,7 +2728,7 @@ the <a href="../../reference/capabilities/#chromeoptions"><code>appium:chromeOpt
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="November 22, 2026 20:23:40 UTC"><span class="timeago" datetime="2026-11-22T20:23:40+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="November 22, 2026 20:23:40 UTC">2026-11-22</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 20, 2026 18:33:12 UTC"><span class="timeago" datetime="2026-12-20T18:33:12+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 20, 2026 18:33:12 UTC">2026-12-20</span>
   </span>
 
     

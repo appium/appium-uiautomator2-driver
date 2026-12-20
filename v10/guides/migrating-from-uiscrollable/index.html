@@ -1641,7 +1641,7 @@
 <!-- Table of contents item -->
 <li class="md-nav__item">
   <a href="#why-migrate" class="md-nav__link">
-    <span class="md-ellipsis"> Why migrate </span>
+    <span class="md-ellipsis"> Why Migrate </span>
   </a>
 
   <!-- Table of contents list -->
@@ -1676,12 +1676,12 @@
 <!-- Table of contents item -->
 <li class="md-nav__item">
   <a href="#what-replaces-what" class="md-nav__link">
-    <span class="md-ellipsis"> What replaces what </span>
+    <span class="md-ellipsis"> What Replaces What </span>
   </a>
 
   <!-- Table of contents list -->
   
-  <nav class="md-nav" aria-label="What replaces what">
+  <nav class="md-nav" aria-label="What Replaces What">
     <ul class="md-nav__list">
        <!--
   Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
@@ -1711,7 +1711,7 @@
 <!-- Table of contents item -->
 <li class="md-nav__item">
   <a href="#replacing-uiselector-lookups" class="md-nav__link">
-    <span class="md-ellipsis"> Replacing UiSelector lookups </span>
+    <span class="md-ellipsis"> Replacing UiSelector Lookups </span>
   </a>
 
   <!-- Table of contents list -->
@@ -1750,7 +1750,7 @@
 <!-- Table of contents item -->
 <li class="md-nav__item">
   <a href="#choosing-the-tool" class="md-nav__link">
-    <span class="md-ellipsis"> Choosing the tool </span>
+    <span class="md-ellipsis"> Choosing the Tool </span>
   </a>
 
   <!-- Table of contents list -->
@@ -2057,7 +2057,7 @@
 <!-- Table of contents item -->
 <li class="md-nav__item">
   <a href="#things-to-know" class="md-nav__link">
-    <span class="md-ellipsis"> Things to know </span>
+    <span class="md-ellipsis"> Things to Know </span>
   </a>
 
   <!-- Table of contents list -->
@@ -2397,7 +2397,7 @@
 <!-- Table of contents item -->
 <li class="md-nav__item">
   <a href="#why-migrate" class="md-nav__link">
-    <span class="md-ellipsis"> Why migrate </span>
+    <span class="md-ellipsis"> Why Migrate </span>
   </a>
 
   <!-- Table of contents list -->
@@ -2432,12 +2432,12 @@
 <!-- Table of contents item -->
 <li class="md-nav__item">
   <a href="#what-replaces-what" class="md-nav__link">
-    <span class="md-ellipsis"> What replaces what </span>
+    <span class="md-ellipsis"> What Replaces What </span>
   </a>
 
   <!-- Table of contents list -->
   
-  <nav class="md-nav" aria-label="What replaces what">
+  <nav class="md-nav" aria-label="What Replaces What">
     <ul class="md-nav__list">
        <!--
   Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
@@ -2467,7 +2467,7 @@
 <!-- Table of contents item -->
 <li class="md-nav__item">
   <a href="#replacing-uiselector-lookups" class="md-nav__link">
-    <span class="md-ellipsis"> Replacing UiSelector lookups </span>
+    <span class="md-ellipsis"> Replacing UiSelector Lookups </span>
   </a>
 
   <!-- Table of contents list -->
@@ -2506,7 +2506,7 @@
 <!-- Table of contents item -->
 <li class="md-nav__item">
   <a href="#choosing-the-tool" class="md-nav__link">
-    <span class="md-ellipsis"> Choosing the tool </span>
+    <span class="md-ellipsis"> Choosing the Tool </span>
   </a>
 
   <!-- Table of contents list -->
@@ -2813,7 +2813,7 @@
 <!-- Table of contents item -->
 <li class="md-nav__item">
   <a href="#things-to-know" class="md-nav__link">
-    <span class="md-ellipsis"> Things to know </span>
+    <span class="md-ellipsis"> Things to Know </span>
   </a>
 
   <!-- Table of contents list -->
@@ -2956,24 +2956,21 @@
 
   <h1>Migrating from UiScrollable and UiSelector</h1>
 
-<p>Many tests use <code>-android uiautomator</code> expressions not to find elements, but to scroll:
+<p>Many tests use <a href="../../reference/locator-strategies/#uiautomator"><code>-android uiautomator</code></a> expressions
+not to find elements, but to scroll, e.g.
 <code>new UiScrollable(new UiSelector().scrollable(true).instance(0)).scrollIntoView(...)</code>.
-Google is going to <a href="https://developer.android.com/training/testing/other-components/ui-automator-legacy#ui-automator">remove</a>
-<code>UiScrollable</code> and <code>UiSelector</code> from the UiAutomator framework, after which these locators stop working.
-The driver logs a warning, once per session, if it sees one. This guide shows what to use instead.</p>
+Unfortunately, Google is planning to <a href="https://developer.android.com/training/testing/other-components/ui-automator-legacy#ui-automator">remove</a>
+<code>UiScrollable</code> and <code>UiSelector</code> from the UiAutomator framework, after which these locators will
+stop working. This guide shows what to use instead.</p>
+<p>The driver logs a warning, once per session, if any <code>-android uiautomator</code> locator is used. </p>
 <div class="admonition note">
-<p class="admonition-title">Requirements</p>
-<p>The scrolling features described here are available since driver version 10.3.0. With older
-versions, <code>mobile: scroll</code> only supports the <code>accessibility id</code>, <code>class name</code> and
-<code>-android uiautomator</code> strategies, and <code>mobile: scrollGesture</code> requires an element or an area.
-The <code>-android predicate string</code> and <code>-android class chain</code> strategies, which the guide recommends
-for finding elements, are available since driver versions 10.2.0 and 10.1.0.
-The Java snippets use
-<a href="https://github.com/appium/java-client">java-client</a> 11. With java-client 10, cast the elements to
-<code>RemoteWebElement</code> instead of <code>AppiumWebElement</code> to get their identifiers. The approach is
-the same for any client, only the way of calling <code>mobile:</code> commands differs.</p>
+<p class="admonition-title">Client Syntax</p>
+<p>The Java snippets shown here use <a href="https://github.com/appium/java-client">java-client</a> 11. With
+java-client 10, cast the elements to <code>RemoteWebElement</code> instead of <code>AppiumWebElement</code> to get
+their identifiers. The approach is the same for any client, only the way of calling <code>mobile:</code>
+commands differs.</p>
 </div>
-<h2 id="why-migrate">Why migrate<a class="headerlink" href="#why-migrate" title="Permanent link">&para;</a></h2>
+<h2 id="why-migrate">Why Migrate<a class="headerlink" href="#why-migrate" title="Permanent link">&para;</a></h2>
 <ul>
 <li><code>UiScrollable</code> is going away, and so are the locators built on <code>UiSelector</code>.</li>
 <li>It can be slow. On an emulator, scrolling a strip of 30 tabs from the first tab to the 28th took
@@ -2987,7 +2984,7 @@ the same for any client, only the way of calling <code>mobile:</code> commands d
   by up to the swipe limit before searching forward, so a long list may only be rewound partway, and there is no
   parameter to change that.</li>
 </ul>
-<h2 id="what-replaces-what">What replaces what<a class="headerlink" href="#what-replaces-what" title="Permanent link">&para;</a></h2>
+<h2 id="what-replaces-what">What Replaces What<a class="headerlink" href="#what-replaces-what" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
@@ -3034,7 +3031,7 @@ the same for any client, only the way of calling <code>mobile:</code> commands d
 </tr>
 </tbody>
 </table>
-<h3 id="replacing-uiselector-lookups">Replacing <code>UiSelector</code> lookups<a class="headerlink" href="#replacing-uiselector-lookups" title="Permanent link">&para;</a></h3>
+<h3 id="replacing-uiselector-lookups">Replacing <code>UiSelector</code> Lookups<a class="headerlink" href="#replacing-uiselector-lookups" title="Permanent link">&para;</a></h3>
 <p>Prefer the <a href="../android-predicate/"><code>-android predicate string</code></a> and
 <a href="../android-class-chain/"><code>-android class chain</code></a> strategies to <code>xpath</code>. They are evaluated directly on
 the accessibility tree, without building the page source of the whole application. In the
@@ -3178,7 +3175,7 @@ syntax is for. Both are described in the <a href="../android-class-chain/">Class
 <p>The XPath above lower-cases the attribute and expects a lower-case literal for the <code>...Contains</code> and
 <code>...StartsWith</code> methods, and uses the anchors and the <code>s</code> flag for <code>...Matches</code>. XPath 2 is the default,
 unless the <a href="../../reference/settings/#enforcexpath1"><code>enforceXPath1</code></a> setting is enabled.</p>
-<h2 id="choosing-the-tool">Choosing the tool<a class="headerlink" href="#choosing-the-tool" title="Permanent link">&para;</a></h2>
+<h2 id="choosing-the-tool">Choosing the Tool<a class="headerlink" href="#choosing-the-tool" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
@@ -3254,15 +3251,11 @@ swipes (30 by default). If the element is not found, the command fails with "no 
 <li>The search goes down by default. It does not return to the beginning of the content unless
   <code>fromStart</code> is <code>true</code>, so use <code>fromStart</code> if the element might be above the current position.</li>
 <li>The strategies <code>-android predicate string</code>, <code>-android class chain</code>, <code>id</code>, <code>xpath</code>, <code>accessibility id</code>
-  and <code>class name</code> are supported. <code>-android uiautomator</code> is supported too, but deprecated. Prefer the first two
-  to <code>xpath</code>, as described <a href="#replacing-uiselector-lookups">above</a>: the element is looked up after every swipe,
-  so the speed of the lookup adds up.</li>
+  and <code>class name</code> are supported. <code>-android uiautomator</code> is supported too, but is deprecated as
+  mentioned earlier in this guide. Prefer the first two to <code>xpath</code>, as described
+  <a href="#replacing-uiselector-lookups">above</a>: the element is looked up after every swipe, so the speed
+  of the lookup adds up.</li>
 </ul>
-<div class="admonition warning">
-<p class="admonition-title">Warning</p>
-<p>Eventually, all locators based on the <code>-android uiautomator</code> strategy will fail, not only the
-ones used for scrolling.</p>
-</div>
 <h3 id="scroll-horizontal-lists">Scroll horizontal lists<a class="headerlink" href="#scroll-horizontal-lists" title="Permanent link">&para;</a></h3>
 <p>A <code>HorizontalScrollView</code> is scrolled to the right by default, so the code above works for tab
 strips. Other horizontal containers, for example a horizontal <code>RecyclerView</code>, need a direction:</p>
@@ -3369,7 +3362,7 @@ it, away from the screen edges.</p>
 </span></code></pre></div>
 <p>W3C actions do not report whether more content is available, so check the result of the swipe
 yourself, for example by looking for the element after each swipe.</p>
-<h2 id="things-to-know">Things to know<a class="headerlink" href="#things-to-know" title="Permanent link">&para;</a></h2>
+<h2 id="things-to-know">Things to Know<a class="headerlink" href="#things-to-know" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Speed.</strong> One scroll gesture takes about a second and a half, plus the time to look for the
   element. Searching the far end of a long list can take half a minute, so give <code>mobile: scroll</code>
@@ -3445,7 +3438,7 @@ yourself, for example by looking for the element after each swipe.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 18, 2026 17:19:59 UTC"><span class="timeago" datetime="2026-12-18T17:19:59+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 18, 2026 17:19:59 UTC">2026-12-18</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 20, 2026 18:33:12 UTC"><span class="timeago" datetime="2026-12-20T18:33:12+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 20, 2026 18:33:12 UTC">2026-12-20</span>
   </span>
 
     

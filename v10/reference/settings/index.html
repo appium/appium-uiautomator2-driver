@@ -4498,7 +4498,6 @@ and <a href="https://github.com/appium/appium-uiautomator2-server/issues/709">th
 for more details.</p>
 <p>This setting only affects the XPath lookup and the page source buildup. The list of classes may
 also include glob patterns, e.g. <code>androidx.compose.ui.viewinterop.*,android.widget.ImageButton</code>.</p>
-<p>Available since driver version 5.0.3.</p>
 <h2 id="currentdisplayid"><code>currentDisplayId</code><a class="headerlink" href="#currentdisplayid" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -4519,7 +4518,6 @@ finding elements, etc. Available values can be retrieved using the <a href="../e
 execute method, or by running <code>adb shell dumpsys display</code> (search for <code>mDisplayId</code>).</p>
 <p>If set to <code>-1</code>, the display is reset to the default one.</p>
 <p>Refer to the <a href="../../guides/multiwindow/">Multi-Window Testing guide</a> for detailed usage information.</p>
-<p>Available since driver version 4.2.0.</p>
 <h2 id="deferaccessibilitycachereset"><code>deferAccessibilityCacheReset</code><a class="headerlink" href="#deferaccessibilitycachereset" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -4541,7 +4539,6 @@ the cache is cleared for every element/source lookup, which prevents the cache f
 but may result in significant memory usage under sustained lookups.</p>
 <p>See <a href="https://github.com/appium/appium-uiautomator2-server/issues/774">this UiAutomator2 server issue</a>
 for more details.</p>
-<p>Available since driver version 8.1.0.</p>
 <h2 id="disableidlocatorautocompletion"><code>disableIdLocatorAutocompletion</code><a class="headerlink" href="#disableidlocatorautocompletion" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -4569,7 +4566,6 @@ allows setting an arbitrary string without the prefix rule.
 also explains how to set it.</p>
 <p>By default, the driver adds the above prefix automatically to all unprefixed <code>resource-id</code> locators,
 but this setting allows disabling this behavior.</p>
-<p>Available since driver version 2.0.6.</p>
 <h2 id="elementresponseattributes"><code>elementResponseAttributes</code><a class="headerlink" href="#elementresponseattributes" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -4644,7 +4640,6 @@ messages for up to <code>3500</code> ms after their expiration.</p>
 the driver selects the focused window, which generally also has the highest Z-order, but this may
 not be the case for multi-window apps, or devices with multiple displays.</p>
 <p>Refer to the <a href="../../guides/multiwindow/">Multi-Window Testing guide</a> for detailed usage information.</p>
-<p>Available since driver version 2.25.2.</p>
 <h2 id="enforcexpath1"><code>enforceXPath1</code><a class="headerlink" href="#enforcexpath1" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -4706,7 +4701,6 @@ viewing and searching the hierarchy inefficient are removed.</p>
 <p>Whether to include the <a href="../element-attributes/#actions"><code>actions</code></a> element attribute in the
 application source. This attribute value could be huge if elements in the page source have a lot of
 actions, which could affect the performance of page source generation.</p>
-<p>Available since driver version 4.0.0.</p>
 <h2 id="includeextrarenderinginfo"><code>includeExtraRenderingInfo</code><a class="headerlink" href="#includeextrarenderinginfo" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -4725,7 +4719,6 @@ actions, which could affect the performance of page source generation.</p>
 <p>Whether to include the <a href="../element-attributes/#text-size"><code>text-size</code></a> and <a href="../element-attributes/#text-unit"><code>text-unit</code></a>
 element attributes in the application source. Retrieval of these attributes has a slight effect on
 the performance of page source generation. </p>
-<p>Available since driver version 6.7.10.</p>
 <h2 id="includeextrasinpagesource"><code>includeExtrasInPageSource</code><a class="headerlink" href="#includeextrasinpagesource" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -4744,7 +4737,6 @@ the performance of page source generation. </p>
 <p>Whether to include the <a href="../element-attributes/#extras"><code>extras</code></a> element attribute in the
 application source. This attribute value could be huge if elements in the page source have a lot of
 extras, which could affect the performance of page source generation.</p>
-<p>Available since driver version 2.1.0.</p>
 <h2 id="keyinjectiondelay"><code>keyInjectionDelay</code><a class="headerlink" href="#keyinjectiondelay" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -4787,7 +4779,6 @@ no longer fail.</p>
 a request like <code>findElement(By.xpath, "//root").findElement(By.xpath, "//element")</code> would ignore
 the current context and search for <code>element</code> through the whole page source. In such cases it is
 recommended to use the dot (<code>.</code>) notation: <code>findElement(By.xpath, "//root").findElement(By.xpath, ".//element")</code>.</p>
-<p>Available since driver version 2.0.2.</p>
 <h2 id="maptesttagtoresourceid"><code>mapTestTagToResourceId</code><a class="headerlink" href="#maptesttagtoresourceid" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -4812,7 +4803,6 @@ consistently applied to element attribute retrieval, page source/XPath generatio
 element lookups. Unlike the <a href="#disableidlocatorautocompletion"><code>disableIdLocatorAutocompletion</code></a>
 setting, bare <code>testTag</code> values are matched as-is, without automatically prepending the application
 package name.</p>
-<p>Available since driver version 8.4.0.</p>
 <h2 id="mjpegbilinearfiltering"><code>mjpegBilinearFiltering</code><a class="headerlink" href="#mjpegbilinearfiltering" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -5035,7 +5025,6 @@ decreases precision of element bounds. Use with care.</p>
 <p>The maximum retrieved depth of the application page source tree. Lower values can help speed up
 source retrieval and prevent out of memory or timeout errors such as <a href="https://github.com/appium/appium/issues/12545">#12545</a>
 or <a href="https://github.com/appium/appium/issues/12892">#12892</a>. Must be in range <code>1..500</code>.</p>
-<p>Available since driver version 2.27.0.</p>
 <h2 id="trackscrollevents"><code>trackScrollEvents</code><a class="headerlink" href="#trackscrollevents" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -5151,7 +5140,7 @@ under test from going to sleep during an automated test.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="November 23, 2026 20:30:04 UTC"><span class="timeago" datetime="2026-11-23T20:30:04+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="November 23, 2026 20:30:04 UTC">2026-11-23</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 20, 2026 18:33:12 UTC"><span class="timeago" datetime="2026-12-20T18:33:12+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 20, 2026 18:33:12 UTC">2026-12-20</span>
   </span>
 
     

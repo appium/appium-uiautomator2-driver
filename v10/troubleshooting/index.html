@@ -2324,41 +2324,6 @@
 
 <!-- Table of contents item -->
 <li class="md-nav__item">
-  <a href="#classcastexception-during-xpath-lookup" class="md-nav__link">
-    <span class="md-ellipsis"> ClassCastException During XPath Lookup </span>
-  </a>
-
-  <!-- Table of contents list -->
-  
-</li>
-      
-        <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
   <a href="#slow-element-interaction" class="md-nav__link">
     <span class="md-ellipsis"> Slow Element Interaction </span>
   </a>
@@ -3011,41 +2976,6 @@
 
 <!-- Table of contents item -->
 <li class="md-nav__item">
-  <a href="#classcastexception-during-xpath-lookup" class="md-nav__link">
-    <span class="md-ellipsis"> ClassCastException During XPath Lookup </span>
-  </a>
-
-  <!-- Table of contents list -->
-  
-</li>
-      
-        <!--
-  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to
-  deal in the Software without restriction, including without limitation the
-  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
-  sell copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in
-  all copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
-  IN THE SOFTWARE.
--->
-
-<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
-     for the purpose of not showing all heading objects in the TOC -->
-
-<!-- Table of contents item -->
-<li class="md-nav__item">
   <a href="#slow-element-interaction" class="md-nav__link">
     <span class="md-ellipsis"> Slow Element Interaction </span>
   </a>
@@ -3322,19 +3252,6 @@ applications, which may contain invisible nodes with visible child elements. By 
 child elements are not included in the application source.</p>
 </li>
 </ul>
-<h2 id="classcastexception-during-xpath-lookup">ClassCastException During XPath Lookup<a class="headerlink" href="#classcastexception-during-xpath-lookup" title="Permanent link">&para;</a></h2>
-<p>Driver versions older than 7.5.2 may encounter the following error for complex XPath2-based queries:</p>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>ClassCastException: java.util.ArrayList$ListItr cannot be cast to org.eclipse.wst.xml.xpath2.processor
-</span></code></pre></div>
-<p>This exception was caused by a bug in the <a href="https://wiki.eclipse.org/PsychoPathXPathProcessor">Eclipse's PsychoPath</a>
-library used by the driver to support <a href="https://www.w3.org/TR/xpath20/">XPath2</a> syntax. The issue was
-primarily observed while using <code>following::</code> or <code>preceding::</code> axes in XPath queries (e.g.
-<code>(//android.widget.TextView[@text='some, text']/following::android.widget.ImageButton)[1]</code>).</p>
-<p>The bug has been fixed since driver version 7.5.2. For older driver versions, a possible
-workaround is to set the <a href="../reference/settings/#enforcexpath1"><code>enforceXPath1</code></a> setting, which
-forcefully switches the driver's XPath processor to the standard Android's Apache Harmony-based
-XPath1, which does not have this issue (but also does not support XPath2 syntax). Refer to issue
-<a href="https://github.com/appium/appium/issues/16142#issuecomment-1003954166">#16142</a> for more details.</p>
 <h2 id="slow-element-interaction">Slow Element Interaction<a class="headerlink" href="#slow-element-interaction" title="Permanent link">&para;</a></h2>
 <p>If tests need at least 10 seconds or more to locate/interact with a single element, consider
 changing the default value of the <a href="../reference/settings/#waitforidletimeout"><code>waitForIdleTimeout</code></a>
@@ -3361,7 +3278,6 @@ test flows significantly in some situations.</p>
 <li>For more sophisticated gestures, consider using <a href="https://w3c.github.io/webdriver/#actions">W3C actions</a></li>
 <li>To emulate a mouse wheel, use the <code>wheel</code> input source of W3C actions, see <a href="../guides/input-events/#mouse-wheel-scrolling">Mouse Wheel Scrolling</a></li>
 </ul>
-<p>The deprecated JSONWP TouchActions API is no longer supported since driver version 3.0.0.</p>
 <p>If the action code in the client source looks good and satisfies the above requirements, but its
 execution still does not deliver the expected result, then the following debugging meassures may
 help:</p>
@@ -3400,17 +3316,17 @@ implementation, the WEBVIEW context may require switching to a specific the wind
 order to interact with contents.</p>
 <p>This approach may be useful if <code>chrome://inspect</code> or <a href="../reference/execute-methods/#mobile-getcontexts"><code>mobile: getContexts</code></a>
 returns more available pages than actual contexts.</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># Ruby</span>
-</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="c1"># Change the context to WebView (Attach to a chromedriver session)</span>
-</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">driver</span><span class="o">.</span><span class="n">set_context</span><span class="p">(</span><span class="s1">'WEBVIEW_XYZ'</span><span class="p">)</span>
-</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
-</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="c1"># Get available tabs/windows in the chrome instance</span>
-</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="n">driver</span><span class="o">.</span><span class="n">window_handles</span>
-</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
-</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="c1"># Change the tab/window in the "chrome" instance</span>
-</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="n">driver</span><span class="o">.</span><span class="n">switch_to</span><span class="o">.</span><span class="n">window</span><span class="p">(</span><span class="s1">'a window_handle name'</span><span class="p">)</span>
-</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>
-</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="c1"># interact with the tab/window</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># Ruby</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="c1"># Change the context to WebView (Attach to a chromedriver session)</span>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">driver</span><span class="o">.</span><span class="n">set_context</span><span class="p">(</span><span class="s1">'WEBVIEW_XYZ'</span><span class="p">)</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="c1"># Get available tabs/windows in the chrome instance</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">driver</span><span class="o">.</span><span class="n">window_handles</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="c1"># Change the tab/window in the "chrome" instance</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="n">driver</span><span class="o">.</span><span class="n">switch_to</span><span class="o">.</span><span class="n">window</span><span class="p">(</span><span class="s1">'a window_handle name'</span><span class="p">)</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="c1"># interact with the tab/window</span>
 </span></code></pre></div>
 
 
@@ -3432,7 +3348,7 @@ returns more available pages than actual contexts.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 6, 2026 21:29:11 UTC"><span class="timeago" datetime="2026-12-06T21:29:11+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 6, 2026 21:29:11 UTC">2026-12-06</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 20, 2026 18:33:12 UTC"><span class="timeago" datetime="2026-12-20T18:33:12+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 20, 2026 18:33:12 UTC">2026-12-20</span>
   </span>
 
     

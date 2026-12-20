@@ -9970,7 +9970,6 @@ completed.</p>
 </table>
 <p>Whether to skip installation of the Appium Settings helper application (<code>io.appium.settings</code>) upon
 session start. Can be useful for environments where this application is provisioned separately.</p>
-<p>Available since driver version 8.1.1.</p>
 <h3 id="skiplogcatcapture">skipLogcatCapture<a class="headerlink" href="#skiplogcatcapture" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -10112,7 +10111,6 @@ setting) may return stale web content.</p>
 <p>The service is disabled again when the session ends, unless it had already been enabled before the
 session started. Such a pre-existing state is left as is. If the capability is not specified, the
 service is not enabled.</p>
-<p>Available since driver version 9.1.0.</p>
 <h3 id="disablewindowanimation">disableWindowAnimation<a class="headerlink" href="#disablewindowanimation" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -10214,7 +10212,6 @@ If specified, <a href="#language"><code>appium:language</code></a> and <a href="
 </table>
 <p>Value used to override the current timezone of the device. Persists until the next override. Must
 be <a href="https://en.wikipedia.org/wiki/List_of_tz_database_time_zones">a valid TZ identifier</a>.</p>
-<p>Available since driver version 3.1.0.</p>
 <h3 id="hidekeyboard">hideKeyboard<a class="headerlink" href="#hidekeyboard" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -10238,7 +10235,6 @@ user normally interacts with the application under test.</p>
 <p>If explicitly set to <code>false</code>, <code>adb shell ime reset</code> is run on session startup, which resets the
 currently selected/enabled IMEs to the default ones, as if the device was initially booted with the
 current locale.</p>
-<p>Available since driver version 2.33.0.</p>
 <h3 id="orientation">orientation<a class="headerlink" href="#orientation" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -10603,7 +10599,6 @@ optional, with the given defaults used for absent keys.</p>
 </tr>
 </tbody>
 </table>
-<p>Available since driver version 3.6.0.</p>
 <h2 id="adb">ADB<a class="headerlink" href="#adb" title="Permanent link">&para;</a></h2>
 <h3 id="adbport">adbPort<a class="headerlink" href="#adbport" title="Permanent link">&para;</a></h3>
 <table>
@@ -10736,7 +10731,6 @@ wirelessly.</p>
 <p>Whether to listen on all network interfaces, not only <code>localhost</code>. Maps to the <code>-a</code> flag of <code>adb</code>.
 The <a href="../insecure-features/#adb_listen_all_network"><code>adb_listen_all_network</code> insecure feature</a> must
 be enabled.</p>
-<p>Available since driver version 6.7.0.</p>
 <h2 id="uiautomator2-server">UiAutomator2 Server<a class="headerlink" href="#uiautomator2-server" title="Permanent link">&para;</a></h2>
 <h3 id="systemport">systemPort<a class="headerlink" href="#systemport" title="Permanent link">&para;</a></h3>
 <table>
@@ -10758,9 +10752,9 @@ be enabled.</p>
 <p>The port on the ADB server host that forwards to the UiAutomator2 server on the device. Must be unique for
 each session - see the <a href="../../guides/parallel-tests/">Testing in Parallel guide</a> for details. If not
 provided, Appium will try the first available port in the range <code>[8200, 8299]</code>.</p>
-<p>An explicit <code>systemPort</code> must differ from <code>appium:mjpegServerPort</code>. Session creation fails if the
-requested port is already forwarded on the ADB server. See
-<a href="../../guides/mjpeg/#recovering-a-stale-forward">Recovering a stale forward</a> for migration steps.</p>
+<p>If provided, the value must differ from the <a href="#mjpegserverport"><code>appium:mjpegServerPort</code></a> capability.
+Session creation fails if the requested port is already forwarded on the ADB server. See
+<a href="../../guides/mjpeg/#recovering-a-stale-forward">Recovering a Stale Forward</a> for migration steps.</p>
 <p>On the device under test, the UiAutomator2 server port can be configured using the
 <a href="../settings/#serverport"><code>serverPort</code></a> setting.</p>
 <h3 id="uiautomator2serverinstalltimeout">uiautomator2ServerInstallTimeout<a class="headerlink" href="#uiautomator2serverinstalltimeout" title="Permanent link">&para;</a></h3>
@@ -10860,9 +10854,8 @@ app is not compatible with the driver or the app under test.</p>
 </table>
 <p>The port on the ADB server host used to connect to the MJPEG stream outside of the session. Choose a
 free port unique to this session. If omitted, the MJPEG stream is not forwarded from the device.
-An explicit <code>mjpegServerPort</code> must differ from <code>appium:systemPort</code>.</p>
-<p>Session creation fails if the port is already forwarded. The driver previously replaced the
-existing MJPEG forward. See <a href="../../guides/mjpeg/#recovering-a-stale-forward">Recovering a stale forward</a>
+If provided, the value must differ from the <a href="#systemport"><code>appium:systemPort</code></a> capability.</p>
+<p>Session creation fails if the port is already forwarded. See <a href="../../guides/mjpeg/#recovering-a-stale-forward">Recovering a Stale Forward</a>
 if a session ended without releasing the port.</p>
 <p>On the device under test, the MJPEG server port can be configured using the
 <a href="../settings/#mjpegserverport"><code>mjpegServerPort</code></a> setting.</p>
@@ -10910,7 +10903,6 @@ under test. The app file must have either the <code>.apk</code> or <code>.apks</
 <p>If the <a href="../insecure-features/#app_path_wildcards"><code>app_path_wildcards</code> insecure feature</a> is
 enabled, local paths may also use glob wildcard patterns in the filename segment.</p>
 <p>Do not set this capability in combination with <a href="#browsername"><code>browserName</code></a>.</p>
-<p>This capability is always required for driver versions 2.31.2 or earlier.</p>
 <h3 id="apppackage">appPackage<a class="headerlink" href="#apppackage" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -11251,7 +11243,6 @@ start, in case the app is already running.</p>
 </tbody>
 </table>
 <p>Whether to relaunch the app upon session startup even if <a href="#noreset"><code>appium:noReset</code></a> is set.</p>
-<p>Available since driver version 2.12.0.</p>
 <h3 id="shouldterminateapp">shouldTerminateApp<a class="headerlink" href="#shouldterminateapp" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -11270,7 +11261,6 @@ start, in case the app is already running.</p>
 </tbody>
 </table>
 <p>Whether to stop the app upon session deletion even if <a href="#noreset"><code>appium:noReset</code></a> is set.</p>
-<p>Available since driver version 2.14.0.</p>
 <h3 id="autograntpermissions">autoGrantPermissions<a class="headerlink" href="#autograntpermissions" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -11559,7 +11549,6 @@ the <a href="#autowebviewname"><code>appium:autoWebviewName</code></a> capabilit
 </table>
 <p>Custom name of a webview context, used to replace the application package part of the initial
 webview name used by <a href="#autowebview"><code>appium:autoWebview</code></a>.</p>
-<p>Available since driver version 2.10.0.</p>
 <h3 id="autowebviewtimeout">autoWebviewTimeout<a class="headerlink" href="#autowebviewtimeout" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -11725,7 +11714,7 @@ port is used. </p>
 </thead>
 <tbody>
 <tr>
-<td><code>appium:chromedriverPort</code></td>
+<td><code>appium:chromedriverPorts</code></td>
 <td><code>Array&lt;number | Array&lt;number&gt;&gt;</code></td>
 <td>Not specified</td>
 </tr>
@@ -11815,7 +11804,7 @@ details.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>appium:chromedriverExecutableDir</code></td>
+<td><code>appium:chromedriverChromeMappingFile</code></td>
 <td><code>string</code></td>
 <td>See below</td>
 </tr>
@@ -11893,7 +11882,6 @@ socket. This allows sending browser-specific BiDi commands in a webview context.
 session context terminates this connection. Requires the BiDi protocol to be enabled
 (<code>webSocketUrl</code> capability must be <code>true</code>).</p>
 <p>Note that older ChromeDriver versions may only have partial to no support for the BiDi protocol.</p>
-<p>Available since driver version 6.1.0.</p>
 <h3 id="chromedrivergrantpermissions">chromedriverGrantPermissions<a class="headerlink" href="#chromedrivergrantpermissions" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -11913,7 +11901,6 @@ session context terminates this connection. Requires the BiDi protocol to be ena
 </table>
 <p>Whether to automatically grant all requested runtime permissions for the Chrome/webview package,
 so that the session is not interrupted by any native runtime permission dialogs.</p>
-<p>Available since driver version 8.1.0.</p>
 <h3 id="recreatechromedriversessions">recreateChromeDriverSessions<a class="headerlink" href="#recreatechromedriversessions" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -12009,7 +11996,7 @@ rather than the package of the application under test.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 8, 2026 13:42:23 UTC"><span class="timeago" datetime="2026-12-08T13:42:23+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 8, 2026 13:42:23 UTC">2026-12-08</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 20, 2026 18:33:12 UTC"><span class="timeago" datetime="2026-12-20T18:33:12+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 20, 2026 18:33:12 UTC">2026-12-20</span>
   </span>
 
     

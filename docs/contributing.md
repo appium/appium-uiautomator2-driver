@@ -27,8 +27,9 @@ npm run dev
 To run tests for the driver part of the project:
 
 ```bash
-npm run test     # unit 
-npm run e2e-test # functional
+npm run test          # unit
+npm run test:coverage # unit with a coverage report
+npm run e2e-test      # functional
 ```
 
 There are also a number of environment variables that can be used when running the tests locally.

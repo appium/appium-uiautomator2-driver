@@ -63,7 +63,8 @@
     "publish:docs": "appium-docs build --deploy --push -b docs-site -m 'docs: build docs for appium-uiautomator2-driver@%s' --alias latest --use-prefixed-major-deploy-version",
     "install-docs-deps": "appium-docs init --no-mkdocs",
     "reset": "node ./scripts/reset.mjs",
-    "test": "node --test --test-timeout=60000 \"build/test/unit/**/*-specs.js\""
+    "test": "node --enable-source-maps --test --test-timeout=60000 \"build/test/unit/**/*-specs.js\"",
+    "test:coverage": "node --enable-source-maps --test --test-timeout=60000 --experimental-test-coverage \"--test-coverage-include=lib/**\" \"--test-coverage-include=build/lib/**\" \"build/test/unit/**/*-specs.js\""
   },
   "dependencies": {
     "@appium/css-locator-to-native": "^2.0.1",

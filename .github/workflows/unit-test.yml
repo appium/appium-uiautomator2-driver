@@ -43,5 +43,5 @@ jobs:
       name: Check the architecture
     - run: npm run format:check
       name: Run format check
-    - run: npm run test
-      name: Run unit tests
+    - run: npm run test:coverage
+      name: Run unit tests with coverage

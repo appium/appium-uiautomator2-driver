@@ -36,6 +36,7 @@ jobs:
       name: Install dependencies
     - run: npm run test
       name: Run NPM Test
+      timeout-minutes: 10
     - run: echo "PREV_VERSION=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
       name: Record current version
     - run: |

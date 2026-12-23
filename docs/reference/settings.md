@@ -108,12 +108,12 @@ Has no effect if the [`shouldUseCompactResponses`](#shouldusecompactresponses) s
 | -- | -- |
 | `string` | `truncate` |
 
-Defines what the server does if an element search finds more elements than its element cache can
-hold (`1024`). The following values are supported (case-insensitive):
+The behavior of an element find request if it returns more matches than the size of the elements cache (`1024`).
+Supported values are:
 
-- `truncate`: log a warning and return only the first `1024` found elements. Elements beyond
-  the limit are dropped, since they could not be used afterwards anyway.
-- `throw`: fail the search with an `invalid argument` error. Use a narrower selector to avoid it.
+- `truncate`: log a warning to the device log and return only the first matches that fit the cache,
+  so every returned element can be used.
+- `throw`: fail the find with `invalid argument`, naming the match count, the cache limit and this setting.
 
 Any other value is rejected with an `invalid argument` error.
 

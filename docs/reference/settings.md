@@ -117,6 +117,44 @@ Supported values are:
 
 Any other value is rejected with an `invalid argument` error.
 
+## `emulateLegacyWebNames`
+
+| Type | Default |
+| -- | -- |
+| `boolean` | `true` |
+
+Whether to put the names of web elements in Chrome and WebView where version 149 and older had them.
+Starting from version 150, these browsers report many names (e.g. a `placeholder`, `aria-label` or
+`<label for>`) only as the [`supplemental-description`](./element-attributes.md#supplemental-description),
+so they are in none of [`text`](./element-attributes.md#text), [`hint`](./element-attributes.md#hint)
+or [`content-desc`](./element-attributes.md#content-desc), and locators matching on these stop working.
+
+If enabled, the name is moved depending on the element:
+
+| Element | The name goes to |
+| -- | -- |
+| Value controls (text field, select, combobox, date, time, file input, number field with a value) | the start of [`hint`](./element-attributes.md#hint). [`text`](./element-attributes.md#text) is not changed |
+| Links | [`content-desc`](./element-attributes.md#content-desc) |
+| Number field without a value | [`text`](./element-attributes.md#text) |
+| Lists | [`text`](./element-attributes.md#text), copied from [`container-title`](./element-attributes.md#container-title) |
+| Other elements | [`text`](./element-attributes.md#text) |
+
+Color inputs and native (non-web) elements are never changed.
+
+Set it to `false` if your tests are already adapted to Chrome and WebView 150+ (e.g. match a named
+menu button by its visible text) and need the values these browsers report.
+
+Limitations:
+
+- The `accessibility id` locator strategy matches the real content description, so a link named by
+  `aria-labelledby` is not found by its name. Use XPath or a predicate instead, e.g.
+  `contentDescription == 'Open settings'`.
+- A file input has the same node as a button, and is only told apart by the `<label>: <value>` form of
+  its name. A button labelled by another element with a name ending in `: <its text>` is treated as
+  a file input, so it keeps its text and gets the name in `hint`.
+- Chrome shows no web content unless an accessibility service is on, see the
+  [`appium:enableAccessibilityEventsService`](./capabilities.md#enableaccessibilityeventsservice) capability.
+
 ## `enableMultiWindows`
 
 | Type | Default |

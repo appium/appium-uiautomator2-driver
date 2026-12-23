@@ -100,6 +100,17 @@ Could be `null` if the element is not a collection item.
 
 This attribute can also be retrieved using the `collectionItemInfo` alias.
 
+## `container-title`
+
+> Example: `Todo`
+
+Title of the container which this element represents, e.g. the name of a list in Chrome and WebView.
+Retrieved from [`AccessibilityNodeInfo.getContainerTitle()`](https://developer.android.com/reference/android/view/accessibility/AccessibilityNodeInfo#getContainerTitle())
+since Android 14 (API level 34), or from [`AccessibilityNodeInfo.getExtras()`](https://developer.android.com/reference/android/view/accessibility/AccessibilityNodeInfo#getExtras())
+for older Android versions.
+
+This attribute can also be retrieved using the `containerTitle` alias.
+
 ## `content-desc`
 
 > Example: `foo`
@@ -108,6 +119,9 @@ Content description of the element. Retrieved from [`AccessibilityNodeInfo.getCo
 Could be `null` and therefore omitted.
 
 This attribute can also be retrieved using the `contentDescription` alias.
+
+For links in Chrome and WebView, the value may be the name of the link - see the
+[`emulateLegacyWebNames`](./settings.md#emulatelegacywebnames) setting.
 
 In applications written using [React Native](https://reactnative.dev/), this attribute reflects the
 value of the `accessibilityLabel` property.
@@ -217,6 +231,9 @@ Supported since Android 9 (Pie / API level 28).
 
 Hint text of the element. Retrieved from [`AccessibilityNodeInfo.getHintText()`](https://developer.android.com/reference/android/view/accessibility/AccessibilityNodeInfo#getHintText()).
 Supported since Android 8 (Oreo / API level 26).
+
+For web elements in Chrome and WebView, the value may include the name of the element - see the
+[`emulateLegacyWebNames`](./settings.md#emulatelegacywebnames) setting.
 
 ## `index`
 
@@ -385,6 +402,21 @@ Supported since Android 8 (Oreo / API level 26).
 
 This attribute can also be retrieved using the `showingHintText` alias.
 
+## `supplemental-description`
+
+> Example: `Search the docs`
+
+Supplemental description of the element. Retrieved from
+[`AccessibilityNodeInfo.getSupplementalDescription()`](https://developer.android.com/reference/android/view/accessibility/AccessibilityNodeInfo#getSupplementalDescription())
+since Android 16 (API level 36), or from [`AccessibilityNodeInfo.getExtras()`](https://developer.android.com/reference/android/view/accessibility/AccessibilityNodeInfo#getExtras())
+for older Android versions.
+
+Chrome and WebView 150+ report the names of many web elements
+(`placeholder`, `aria-label`, `<label for>`) using this attribute. See also the
+[`emulateLegacyWebNames`](./settings.md#emulatelegacywebnames) setting.
+
+This attribute can also be retrieved using the `supplementalDescription` alias.
+
 ## `text`
 
 > Example: `some text`
@@ -397,6 +429,9 @@ Text or value of the element, depending on the element type:
 The value of this attribute is never `null` - empty values are instead set to an empty string.
 
 This attribute can also be retrieved using the `name` alias.
+
+For web elements in Chrome and WebView, the value may include the name of the element - see the
+[`emulateLegacyWebNames`](./settings.md#emulatelegacywebnames) setting.
 
 ## `text-entry-key`
 

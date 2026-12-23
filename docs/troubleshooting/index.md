@@ -15,6 +15,22 @@ test, which would prevent a new/upgraded driver version from starting a session.
 Run the built-in [`reset`](../reference/scripts.md#reset) script in order to cleanup the cached
 binaries from all connected devices on the current machine.
 
+### Instrumentation Startup Failures
+
+Android starts the UiAutomator2 test runner against the UiAutomator2 server package.
+Check the device selected for the session. If several devices are connected, use `adb -s <udid>`.
+
+- **Missing instrumentation info**. Run `adb shell pm list instrumentation` and look for
+  `io.appium.uiautomator2.server.test/androidx.test.runner.AndroidJUnitRunner`.
+- **Missing target package**. Run `adb shell pm list packages --user current io.appium.uiautomator2.server`
+  and check for the exact entry `package:io.appium.uiautomator2.server`. The test package alone is insufficient.
+- **Signature mismatch**. The server and test APKs must be signed with the same certificate.
+  If you provision the device yourself, install a matching pair from the same driver distribution.
+
+For a missing runner or target, retry with
+[`appium:skipServerInstallation`](../reference/capabilities.md#skipserverinstallation) set to `false`
+so the driver can install both APKs.
+
 ### Permission Denial When Starting Intent
 
 The full error description usually looks like `'java.lang.SecurityException: Permission Denial: starting Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.mypackage/.myactivity.MainActivity launchParam=MultiScreenLaunchParams { mDisplayId=0 mBaseDisplayId=0 mFlags=0 } } from null (pid=11366, uid=2000) not exported from uid 10191`.

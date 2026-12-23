@@ -252,6 +252,69 @@ describe('UiAutomator2Server', function () {
       sinon.assert.neverCalledWith(command, '/session', 'POST');
     });
 
+    for (const [diagnostic, advice] of [
+      [
+        'Unable to find instrumentation info for: ComponentInfo{io.appium.uiautomator2.server.test/runner}',
+        'pm list instrumentation',
+      ],
+      ['Unable to find instrumentation target package: io.appium.uiautomator2.server', 'current Android user'],
+      [
+        "Package io.appium.uiautomator2.server.test doesn't have a signature matching the target io.appium.uiautomator2.server",
+        'same certificate',
+      ],
+      [
+        'Package io.appium.uiautomator2.server.test does not have a signature matching the target io.appium.uiautomator2.server',
+        'same certificate',
+      ],
+    ] as const) {
+      it(`adds a single hint for ${diagnostic}`, async function () {
+        command.withArgs('/status').callsFake(async () => {
+          const proc = processes.at(-1)!;
+          proc.emit('line-stderr', diagnostic);
+          proc.emit('line-stdout', diagnostic);
+          proc.emit('exit', 1, null);
+          throw new Error('down');
+        });
+        await assert.rejects(settle(server.startSession({})), (err: Error) => {
+          assert.equal(err.message.match(/Hint:/g)?.length, 1);
+          assert.ok(err.message.includes(advice));
+          assert.match(err.message, /troubleshooting\/#instrumentation-startup-failures/);
+          return true;
+        });
+      });
+    }
+
+    it('adds a hint on timeout even when the process has not exited', async function () {
+      command.withArgs('/status').callsFake(async () => {
+        processes[0].emit(
+          'line-stderr',
+          'Unable to find instrumentation target package: io.appium.uiautomator2.server',
+        );
+        throw new Error('down');
+      });
+      await assert.rejects(
+        settle(server.startSession({uiautomator2ServerLaunchTimeout: 3000})),
+        /timeout.*\nHint: .*current Android user/s,
+      );
+    });
+
+    it('does not carry a hint over to an unrelated failure on retry', async function () {
+      command.withArgs('/status').callsFake(async () => {
+        const proc = processes.at(-1)!;
+        proc.emit(
+          'line-stdout',
+          processes.length === 1 ? 'Unable to find instrumentation info for: runner' : 'Process crashed',
+        );
+        proc.emit('exit', 1, null);
+        throw new Error('down');
+      });
+      await assert.rejects(settle(server.startSession({})), (err: Error) => {
+        assert.match(err.message, /cannot be initialized/);
+        assert.doesNotMatch(err.message, /Hint:/);
+        return true;
+      });
+    });
+
     it('gives up if the instrumentation keeps dying', async function () {
       exitOnStart = () => true;
       await assert.rejects(settle(server.startSession({})), /The instrumentation process cannot be initialized\./);

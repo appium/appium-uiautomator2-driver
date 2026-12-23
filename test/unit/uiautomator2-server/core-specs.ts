@@ -259,6 +259,37 @@ describe('UiAutomator2Server', function () {
       sinon.assert.notCalled(command);
     });
 
+    it('does not restart the instrumentation that died because the startup was aborted', async function () {
+      const startup = new AbortController();
+      command.withArgs('/status').callsFake(async () => {
+        startup.abort(new Error('deleted'));
+        processes.at(-1)!.emit('exit', null, 'SIGTERM');
+        throw new Error('down');
+      });
+      await assert.rejects(settle(server.startSession({}, startup.signal)), /deleted/);
+      assert.equal(processes.length, 1);
+      sinon.assert.notCalled(adb.killProcessesByName);
+    });
+
+    it('stops polling the status if the startup is aborted', async function () {
+      const startup = new AbortController();
+      command.withArgs('/status').callsFake(async () => {
+        startup.abort(new Error('deleted'));
+        throw new Error('down');
+      });
+      await assert.rejects(settle(server.startSession({}, startup.signal)), /deleted/);
+      assert.equal(command.withArgs('/status').callCount, 1);
+      sinon.assert.neverCalledWith(command, '/session', 'POST');
+    });
+
+    it('does not restart the instrumentation if the startup is aborted before the retry', async function () {
+      const startup = new AbortController();
+      exitOnStart = () => true;
+      adb.killProcessesByName.callsFake(async () => startup.abort(new Error('deleted')));
+      await assert.rejects(settle(server.startSession({}, startup.signal)), /deleted/);
+      assert.equal(processes.length, 1);
+    });
+
     it('detaches the listeners of an instrumentation process that has died', async function () {
       exitOnStart = (index) => index === 0;
       await settle(server.startSession({}));

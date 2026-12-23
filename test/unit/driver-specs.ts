@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {createServer, type AddressInfo} from 'node:net';
 import * as path from 'node:path';
-import {describe, it, before, beforeEach, afterEach} from 'node:test';
+import {describe, it, before, beforeEach, afterEach, mock} from 'node:test';
 
 import {ADB} from 'appium-adb';
 import sinon from 'sinon';
 
 import {AndroidUiautomator2Driver} from '../../lib/driver.js';
 import {UiAutomator2Server} from '../../lib/uiautomator2-server/core.js';
+import {MJpegStream} from '../../lib/utils/index.js';
 
 const sandbox = sinon.createSandbox();
 
@@ -111,6 +112,108 @@ describe('driver.js', function () {
         },
       } as any);
       assert.strictEqual(driver.curContext, 'NATIVE_APP');
+    });
+
+    describe('when the session is deleted before it has started', function () {
+      const CAPS = {firstMatch: [{}], alwaysMatch: {}} as any;
+      let driver: AndroidUiautomator2Driver;
+      let adb: ADB;
+      let restoreAppState: sinon.SinonSpy;
+
+      beforeEach(function () {
+        driver = new AndroidUiautomator2Driver({} as any, false);
+        adb = defaultStub(driver);
+        sandbox.stub(adb, 'getApiLevel').resolves(24);
+        sandbox.stub(adb, 'stopLogcat').resolves();
+        sandbox.stub(driver, 'mobileIsMediaProjectionRecordingRunning').resolves(false);
+        restoreAppState = sandbox.spy(driver as any, 'restoreAppState');
+      });
+
+      it('does not start the server', async function () {
+        // the session claim handler does this when a newer session claims the same device
+        sandbox.stub(driver, 'prepareSessionApp').callsFake(async () => await driver.startUnexpectedShutdown());
+        const startServer = sandbox.stub(driver, 'startUiAutomator2Session').resolves({} as any);
+
+        await assert.rejects(driver.createSession(CAPS), /session could not be created/);
+
+        sinon.assert.notCalled(startServer);
+        sinon.assert.calledOnce(restoreAppState);
+      });
+
+      it('is cleaned up after the running startup step is over', async function () {
+        sandbox.stub(driver, 'prepareSessionApp').resolves();
+        const removePortForward = sandbox.stub(adb, 'removePortForward').resolves();
+        let deletion: Promise<void> | undefined;
+        sandbox.stub(driver, 'startUiAutomator2Session').callsFake(async () => {
+          await new Promise((resolve) => setImmediate(resolve));
+          deletion = driver.startUnexpectedShutdown();
+          await new Promise((resolve) => setTimeout(resolve, 50));
+          sinon.assert.notCalled(restoreAppState);
+          driver.systemPort = 8201;
+          return {} as any;
+        });
+
+        await assert.rejects(driver.createSession(CAPS), /session could not be created/);
+        await deletion;
+
+        sinon.assert.calledOnce(restoreAppState);
+        sinon.assert.calledOnceWithExactly(removePortForward, 8201);
+      });
+
+      it('does not start the server if its installation outlives the teardown', async function () {
+        adb.curDeviceId = 'emulator-5554';
+        sandbox.stub(driver, 'prepareSessionApp').resolves();
+        sandbox.stub(driver, 'performSessionPreExecSetup').resolves(undefined);
+        sandbox.stub(driver, 'allocateSystemPort').resolves();
+        sandbox.stub(driver, 'allocateMjpegServerPort').resolves();
+        sandbox.stub(driver, 'initAUT').resolves();
+        const server = sandbox.createStubInstance(UiAutomator2Server);
+        let finishInstall!: (server: UiAutomator2Server) => void;
+        const install = sandbox
+          .stub(driver, 'initUiAutomator2Server')
+          .returns(new Promise<UiAutomator2Server>((resolve) => (finishInstall = resolve)));
+        const creation = assert.rejects(driver.createSession(CAPS), /session could not be created/);
+        while (!install.called) {
+          await new Promise((resolve) => setImmediate(resolve));
+        }
+
+        mock.timers.enable({apis: ['setTimeout']});
+        try {
+          const deletion = driver.startUnexpectedShutdown();
+          await new Promise((resolve) => setImmediate(resolve));
+          mock.timers.tick(60000);
+          await deletion;
+        } finally {
+          mock.timers.reset();
+        }
+
+        sinon.assert.calledOnce(restoreAppState);
+
+        finishInstall(server);
+        await creation;
+        sinon.assert.notCalled(server.startSession);
+        sinon.assert.calledOnce(restoreAppState);
+      });
+
+      it('stops the MJPEG stream that was still connecting', async function () {
+        sandbox.stub(driver, 'prepareSessionApp').resolves();
+        sandbox.stub(driver, 'startUiAutomator2Session').resolves({} as any);
+        const stop = sandbox.stub(MJpegStream.prototype, 'stop');
+        sandbox.stub(MJpegStream.prototype, 'start').callsFake(async () => {
+          await driver.startUnexpectedShutdown();
+          stop.resetHistory();
+        });
+
+        await assert.rejects(
+          driver.createSession({
+            firstMatch: [{}],
+            alwaysMatch: {'appium:mjpegScreenshotUrl': 'http://127.0.0.1:7810'},
+          } as any),
+          /session could not be created/,
+        );
+
+        sinon.assert.calledOnce(stop);
+      });
     });
   });
 

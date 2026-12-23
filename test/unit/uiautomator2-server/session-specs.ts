@@ -289,6 +289,25 @@ describe('uiautomator2-server/session', function () {
       sinon.assert.calledOnceWithExactly(execution, {...SESSION_CAPS, appPackage: 'io.appium.android.apis'});
     });
 
+    it('does not run the session execution if the session was deleted during the pre-exec setup', async function () {
+      driver.sessionStartup = new AbortController();
+      preExec.callsFake(async () => {
+        driver.sessionStartup?.abort(new Error('deleted'));
+        return LAUNCH_INFO;
+      });
+      await assert.rejects(driver.startUiAutomator2Session(CAPS), /deleted/);
+      sinon.assert.notCalled(execution);
+    });
+
+    it('does not run the post-exec setup if the session was deleted during the session execution', async function () {
+      driver.sessionStartup = new AbortController();
+      execution.callsFake(async () => {
+        driver.sessionStartup?.abort(new Error('deleted'));
+      });
+      await assert.rejects(driver.startUiAutomator2Session(CAPS), /deleted/);
+      sinon.assert.notCalled(postExec);
+    });
+
     it('runs the post-exec setup after the session execution', async function () {
       await driver.startUiAutomator2Session(CAPS);
       sinon.assert.calledOnceWithExactly(postExec);

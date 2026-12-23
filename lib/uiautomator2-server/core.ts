@@ -171,7 +171,7 @@ export class UiAutomator2Server {
     await this.verifyServicesAvailability();
   }
 
-  async startSession(caps: StringRecord): Promise<void> {
+  async startSession(caps: StringRecord, signal?: AbortSignal): Promise<void> {
     await this.cleanupAutomationLeftovers();
     if (caps.skipServerInstallation) {
       this.log.info(`'skipServerInstallation' is set. Attempting to use UIAutomator2 server from the device`);
@@ -191,6 +191,7 @@ export class UiAutomator2Server {
       try {
         await this.stopInstrumentationProcess();
       } catch {}
+      signal?.throwIfAborted();
       await this.startInstrumentationProcess();
       if (!this.jwproxy.didInstrumentationExit) {
         try {
@@ -201,7 +202,7 @@ export class UiAutomator2Server {
                 return true;
               } catch {
                 // short circuit to retry or fail fast
-                return this.jwproxy.didInstrumentationExit;
+                return this.jwproxy.didInstrumentationExit || !!signal?.aborted;
               }
             },
             {
@@ -217,6 +218,7 @@ export class UiAutomator2Server {
           );
         }
       }
+      signal?.throwIfAborted();
       if (!this.jwproxy.didInstrumentationExit) {
         break;
       }

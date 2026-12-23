@@ -263,8 +263,10 @@ export async function performExecution(
     this.initAUT(),
   ]);
 
+  // starting the server stops any other server on the device, which may belong to a newer session
+  this.sessionStartup?.signal.throwIfAborted();
   // launch UiAutomator2 and wait till its online and we have a session
-  await uiautomator2.startSession(capsWithSessionInfo);
+  await uiautomator2.startSession(capsWithSessionInfo, this.sessionStartup?.signal);
   // now that everything has started successfully, turn on proxying so all
   // subsequent session requests go straight to/from uiautomator2
   this.jwpProxyActive = true;
@@ -315,6 +317,7 @@ export async function startSession(
   caps: Uiautomator2StartSessionOpts,
 ): Promise<Uiautomator2SessionCaps> {
   const appInfo = await this.performSessionPreExecSetup();
+  this.sessionStartup?.signal.throwIfAborted();
   // set actual device name, udid, platform version, screen size, screen density, model and manufacturer details
   const deviceName = this.adb?.curDeviceId;
   const deviceUDID = this.opts.udid;
@@ -342,6 +345,7 @@ export async function startSession(
   }
 
   await this.performSessionExecution(capsWithSessionInfo);
+  this.sessionStartup?.signal.throwIfAborted();
 
   const deviceInfoPromise: Promise<Uiautomator2DeviceDetails | EmptyObject> = (async () => {
     try {

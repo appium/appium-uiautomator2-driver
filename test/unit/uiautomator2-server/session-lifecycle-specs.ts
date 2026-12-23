@@ -98,6 +98,23 @@ describe('uiautomator2-server/session lifecycle', function () {
       sinon.assert.notCalled(setAnimationState);
     });
 
+    it('does not start the server if the session was deleted while it was being installed', async function () {
+      driver.sessionStartup = new AbortController();
+      (driver.initUiAutomator2Server as sinon.SinonStub).callsFake(async () => {
+        driver.sessionStartup?.abort(new Error('deleted'));
+        return server;
+      });
+      await assert.rejects(driver.performSessionExecution({}), /deleted/);
+      sinon.assert.notCalled(server.startSession);
+      assert.notEqual(driver.jwpProxyActive, true);
+    });
+
+    it('lets the server startup know when the session is deleted', async function () {
+      driver.sessionStartup = new AbortController();
+      await driver.performSessionExecution({});
+      sinon.assert.calledOnceWithExactly(server.startSession, {}, driver.sessionStartup.signal);
+    });
+
     it('does not activate the proxy if the server fails to start', async function () {
       server.startSession.rejects(new Error('no server'));
       await assert.rejects(driver.performSessionExecution({}), /no server/);

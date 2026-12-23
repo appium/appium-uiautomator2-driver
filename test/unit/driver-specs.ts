@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {once} from 'node:events';
 import {createServer, type AddressInfo} from 'node:net';
 import * as path from 'node:path';
-import {describe, it, before, beforeEach, afterEach, mock} from 'node:test';
+import {describe, it, before, beforeEach, afterEach} from 'node:test';
 
 import {ADB} from 'appium-adb';
 import sinon from 'sinon';
@@ -140,24 +140,27 @@ describe('driver.js', function () {
         sinon.assert.calledOnce(restoreAppState);
       });
 
-      it('is cleaned up after the running startup step is over', async function () {
+      it('releases what the running startup step creates after the teardown', async function () {
         sandbox.stub(driver, 'prepareSessionApp').resolves();
         const removePortForward = sandbox.stub(adb, 'removePortForward').resolves();
-        let deletion: Promise<void> | undefined;
+        const stopLogcat = adb.stopLogcat as sinon.SinonStub;
+        const stopChromedrivers = sandbox.stub(driver, 'stopChromedriverProxies').resolves();
         sandbox.stub(driver, 'startUiAutomator2Session').callsFake(async () => {
-          await new Promise((resolve) => setImmediate(resolve));
-          deletion = driver.startUnexpectedShutdown();
-          await new Promise((resolve) => setTimeout(resolve, 50));
-          sinon.assert.notCalled(restoreAppState);
+          await driver.startUnexpectedShutdown();
+          sinon.assert.notCalled(removePortForward);
+          stopLogcat.resetHistory();
+          stopChromedrivers.resetHistory();
           driver.systemPort = 8201;
-          return {} as any;
+          throw new Error('the device is busy');
         });
 
         await assert.rejects(driver.createSession(CAPS), /session could not be created/);
-        await deletion;
 
-        sinon.assert.calledOnce(restoreAppState);
         sinon.assert.calledOnceWithExactly(removePortForward, 8201);
+        sinon.assert.calledOnce(stopLogcat);
+        sinon.assert.calledOnce(stopChromedrivers);
+        // the device may already belong to a newer session
+        sinon.assert.calledOnce(restoreAppState);
       });
 
       it('does not start the server if its installation outlives the teardown', async function () {
@@ -177,20 +180,10 @@ describe('driver.js', function () {
           await new Promise((resolve) => setImmediate(resolve));
         }
 
-        mock.timers.enable({apis: ['setTimeout']});
-        try {
-          const deletion = driver.startUnexpectedShutdown();
-          await new Promise((resolve) => setImmediate(resolve));
-          mock.timers.tick(60000);
-          await deletion;
-        } finally {
-          mock.timers.reset();
-        }
-
-        sinon.assert.calledOnce(restoreAppState);
-
+        await driver.startUnexpectedShutdown();
         finishInstall(server);
         await creation;
+
         sinon.assert.notCalled(server.startSession);
         sinon.assert.calledOnce(restoreAppState);
       });

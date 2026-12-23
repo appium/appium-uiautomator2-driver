@@ -274,6 +274,8 @@ export async function performExecution(
 
 /** Runs post-start steps after the UiAutomator2 server session is online. */
 export async function performPostExecSetup(this: AndroidUiautomator2Driver): Promise<void> {
+  // the steps below must not touch a device that a newer session may already use
+  const signal = this.sessionStartup?.signal;
   // Unlock the device after the session is started.
   if (!this.opts.skipUnlock) {
     // unlock the device to prepare it for testing
@@ -281,6 +283,7 @@ export async function performPostExecSetup(this: AndroidUiautomator2Driver): Pro
   } else {
     this.log.debug(`'skipUnlock' capability set, so skipping device unlock`);
   }
+  signal?.throwIfAborted();
 
   if (this.isChromeSession) {
     // start a chromedriver session
@@ -288,12 +291,14 @@ export async function performPostExecSetup(this: AndroidUiautomator2Driver): Pro
   } else if (this.opts.autoLaunch && this.opts.appPackage) {
     await this.ensureAppStarts();
   }
+  signal?.throwIfAborted();
 
   // if the initial orientation is requested, set it
   if (util.hasValue(this.opts.orientation)) {
     const orientation = this.opts.orientation as Orientation;
     this.log.debug(`Setting initial orientation to '${orientation}'`);
     await this.setOrientation(orientation);
+    signal?.throwIfAborted();
   }
 
   // if we want to immediately get into a webview, set our context
@@ -302,7 +307,12 @@ export async function performPostExecSetup(this: AndroidUiautomator2Driver): Pro
     const viewName = this.defaultWebviewName();
     const timeout = this.opts.autoWebviewTimeout || 2000;
     this.log.info(`Setting auto webview to context '${viewName}' with timeout ${timeout}ms`);
-    await retryInterval(timeout / 500, 500, this.setContext.bind(this), viewName);
+    await retryInterval(timeout / 500, 500, async () => {
+      if (!signal?.aborted) {
+        await this.setContext(viewName);
+      }
+    });
+    signal?.throwIfAborted();
   }
 
   // We would like to notify about the initial context setting

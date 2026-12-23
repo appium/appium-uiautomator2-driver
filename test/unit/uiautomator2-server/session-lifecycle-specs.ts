@@ -184,6 +184,47 @@ describe('uiautomator2-server/session lifecycle', function () {
       sinon.assert.calledOnceWithExactly(setContext, 'WEBVIEW_com.example');
     });
 
+    it('does not go on if the session is deleted while the device is being unlocked', async function () {
+      driver.sessionStartup = new AbortController();
+      driver.opts.autoLaunch = true;
+      driver.opts.appPackage = 'com.example';
+      driver.opts.orientation = 'LANDSCAPE';
+      unlock.callsFake(async () => driver.sessionStartup?.abort(new Error('deleted')));
+
+      await assert.rejects(driver.performSessionPostExecSetup(), /deleted/);
+
+      sinon.assert.notCalled(ensureAppStarts);
+      sinon.assert.notCalled(setOrientation);
+    });
+
+    it('does not set the orientation if the session is deleted while the app is starting', async function () {
+      driver.sessionStartup = new AbortController();
+      driver.opts.autoLaunch = true;
+      driver.opts.appPackage = 'com.example';
+      driver.opts.orientation = 'LANDSCAPE';
+      ensureAppStarts.callsFake(async () => driver.sessionStartup?.abort(new Error('deleted')));
+
+      await assert.rejects(driver.performSessionPostExecSetup(), /deleted/);
+
+      sinon.assert.notCalled(setOrientation);
+    });
+
+    it('does not retry to enter the webview after the session is deleted', async function () {
+      driver.sessionStartup = new AbortController();
+      sinon.stub(driver, 'defaultWebviewName').returns('WEBVIEW_com.example');
+      driver.opts.autoWebview = true;
+      driver.opts.autoWebviewTimeout = 1000;
+      setContext.callsFake(async () => {
+        driver.sessionStartup?.abort(new Error('deleted'));
+        throw new Error('no such context');
+      });
+
+      await assert.rejects(driver.performSessionPostExecSetup(), /deleted/);
+
+      sinon.assert.calledOnce(setContext);
+      sinon.assert.notCalled(notify);
+    });
+
     it('announces the initial context only if it is the native one', async function () {
       await driver.performSessionPostExecSetup();
       sinon.assert.notCalled(notify);

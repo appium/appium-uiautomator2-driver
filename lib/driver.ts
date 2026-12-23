@@ -238,9 +238,6 @@ const CHROME_NO_PROXY: RouteMatcher[] = [
   ['POST', new RegExp('^/session/[^/]+/se/log$')],
 ];
 
-// A new session waits 15s for the previous one, which also needs up to 5s of them to stop its server
-const STARTUP_STOP_TIMEOUT_MS = 8000;
-
 class AndroidUiautomator2Driver
   extends AndroidDriver<Uiautomator2Constraints>
   implements ExternalDriver<Uiautomator2Constraints, string, StringRecord>
@@ -263,16 +260,19 @@ class AndroidUiautomator2Driver
 
   mjpegStream?: MJpegStream;
 
-  /** Aborted when the session is deleted before `createSession` has finished */
+  /**
+   * Aborted when the session is deleted before `createSession` has finished
+   * @internal
+   */
   sessionStartup?: AbortController;
-
-  private deviceSetup?: Promise<unknown>;
 
   override caps: Uiautomator2DriverCaps;
 
   override opts: Uiautomator2DriverOpts;
 
   override desiredCapConstraints: Uiautomator2Constraints;
+
+  private sessionTeardown?: Promise<void>;
 
   constructor(opts: InitialOpts = {} as InitialOpts, shouldValidateCaps = true) {
     // `shell` overwrites adb.shell, so remove
@@ -389,9 +389,7 @@ class AndroidUiautomator2Driver
       await this.prepareSessionApp();
       startup.signal.throwIfAborted();
 
-      const deviceSetup = this.startUiAutomator2Session(startSessionOpts);
-      this.deviceSetup = deviceSetup;
-      const result = await deviceSetup;
+      const result = await this.startUiAutomator2Session(startSessionOpts);
 
       if (this.opts.mjpegScreenshotUrl) {
         this.log.info(`Starting MJPEG stream reading URL: '${this.opts.mjpegScreenshotUrl}'`);
@@ -402,8 +400,10 @@ class AndroidUiautomator2Driver
       return [sessionId, result];
     } catch (e) {
       if (startup.signal.aborted) {
-        // The teardown does not wait for a stream that is still connecting
-        this.mjpegStream?.stop();
+        if (e !== startup.signal.reason) {
+          this.log.warn(`The startup of the deleted session has failed: ${(e as Error).message}`);
+        }
+        await this.releaseStartupLeftovers();
         throw startup.signal.reason;
       }
       await this.deleteSession();
@@ -448,10 +448,8 @@ class AndroidUiautomator2Driver
     );
     sessionClaimHandler.unregisterActiveSession(this);
     // A new session on the same device waits for the teardown to complete before it starts
-    await sessionClaimHandler.trackTeardown(this, async () => {
-      await this.waitForDeviceSetup();
-      await this.teardownSession();
-    });
+    this.sessionTeardown = sessionClaimHandler.trackTeardown(this, async () => await this.teardownSession());
+    await this.sessionTeardown;
   }
 
   async onSettingsUpdate() {
@@ -510,23 +508,24 @@ class AndroidUiautomator2Driver
     return adb;
   }
 
-  /** Lets the running step of an aborted startup finish, so it does not race with the teardown. */
-  private async waitForDeviceSetup(): Promise<void> {
-    if (!this.deviceSetup) {
-      return;
-    }
-
-    let timer: NodeJS.Timeout | undefined;
-    const timeout = new Promise<void>((resolve) => {
-      timer = setTimeout(resolve, STARTUP_STOP_TIMEOUT_MS);
-    });
+  /**
+   * Releases what an aborted startup has created on the host after the teardown.
+   * The device is left alone, because a newer session may already use it.
+   */
+  private async releaseStartupLeftovers(): Promise<void> {
     try {
-      await Promise.race([this.deviceSetup, timeout]);
+      await this.sessionTeardown;
     } catch {
-      // the failure is reported to the caller of createSession()
-    } finally {
-      clearTimeout(timer);
+      // the failure is reported to the caller of deleteSession()
     }
+    this.mjpegStream?.stop();
+    try {
+      await this.stopChromedriverProxies();
+      await this.adb?.stopLogcat();
+    } catch (err) {
+      this.log.warn(`Unable to stop the processes of the deleted session: ${(err as Error).message}`);
+    }
+    await this.releasePortForwards();
   }
 
   private async teardownSession(): Promise<void> {

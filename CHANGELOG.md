@@ -1,3 +1,9 @@
+## [10.9.0](https://github.com/appium/appium-uiautomator2-driver/compare/v10.8.8...v10.9.0) (2026-12-23)
+
+### Features
+
+* bump appium-uiautomator2-server to ^11.8.0 and document elementsCacheOverflowPolicy ([#1137](https://github.com/appium/appium-uiautomator2-driver/issues/1137)) ([3f2b9c7](https://github.com/appium/appium-uiautomator2-driver/commit/3f2b9c7c2f597bb01e7ffb592c9c988ea8fb30e2))
+
 ## [10.8.8](https://github.com/appium/appium-uiautomator2-driver/compare/v10.8.7...v10.8.8) (2026-12-18)
 
 ### Miscellaneous Chores

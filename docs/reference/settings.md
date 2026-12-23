@@ -123,11 +123,13 @@ Any other value is rejected with an `invalid argument` error.
 | -- | -- |
 | `boolean` | `true` |
 
-Whether to put the names of web elements in Chrome and WebView where version 149 and older had them.
-Starting from version 150, these browsers report many names (e.g. a `placeholder`, `aria-label` or
-`<label for>`) only as the [`supplemental-description`](./element-attributes.md#supplemental-description),
-so they are in none of [`text`](./element-attributes.md#text), [`hint`](./element-attributes.md#hint)
-or [`content-desc`](./element-attributes.md#content-desc), and locators matching on these stop working.
+Whether to report web element names in Chrome and WebView 150 the same way as they were reported
+on version 149.
+
+Starting from version 150, these browsers report many name attributes (e.g. `placeholder`,
+`aria-label` or `<label for>`) only in [`supplemental-description`](./element-attributes.md#supplemental-description).
+They are no longer included in the [`text`](./element-attributes.md#text), [`hint`](./element-attributes.md#hint)
+or [`content-desc`](./element-attributes.md#content-desc) attributes.
 
 If enabled, the name is moved depending on the element:
 
@@ -152,8 +154,6 @@ Limitations:
 - A file input has the same node as a button, and is only told apart by the `<label>: <value>` form of
   its name. A button labelled by another element with a name ending in `: <its text>` is treated as
   a file input, so it keeps its text and gets the name in `hint`.
-- Chrome shows no web content unless an accessibility service is on, see the
-  [`appium:enableAccessibilityEventsService`](./capabilities.md#enableaccessibilityeventsservice) capability.
 
 ## `enableMultiWindows`
 

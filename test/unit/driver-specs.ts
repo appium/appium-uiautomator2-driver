@@ -172,6 +172,37 @@ describe('driver.js', function () {
       });
     });
 
+    describe('#proxyRouteIsAvoided in a web context', function () {
+      const commands = [
+        ['GET', 'orientation'],
+        ['POST', 'orientation'],
+        ['GET', 'rotation'],
+        ['POST', 'rotation'],
+        ['GET', 'ime/available_engines'],
+        ['GET', 'ime/active_engine'],
+        ['GET', 'ime/activated'],
+        ['POST', 'ime/activate'],
+        ['POST', 'ime/deactivate'],
+      ] as const;
+
+      beforeEach(function () {
+        driver.chromedriver = {} as any;
+      });
+      afterEach(function () {
+        driver.chromedriver = undefined;
+      });
+
+      for (const [method, command] of commands) {
+        it(`should not proxy ${method} /${command}`, function () {
+          assert.strictEqual(driver.proxyRouteIsAvoided('abc', method, `/session/abc/${command}`), true);
+        });
+      }
+
+      it('should still proxy the commands that Chromedriver implements', function () {
+        assert.strictEqual(driver.proxyRouteIsAvoided('abc', 'GET', '/session/abc/title'), false);
+      });
+    });
+
     describe('#getProxyAvoidList', function () {
       it('should exist', function () {
         assert.ok(driver.getProxyAvoidList instanceof Function);

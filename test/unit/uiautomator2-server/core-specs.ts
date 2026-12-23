@@ -3,6 +3,7 @@ import {EventEmitter} from 'node:events';
 import {describe, it, beforeEach, afterEach, mock} from 'node:test';
 
 import {ADB} from 'appium-adb';
+import {version as serverVersion} from 'appium-uiautomator2-server';
 import {logger} from 'appium/support.js';
 import axios, {type InternalAxiosRequestConfig} from 'axios';
 import sinon from 'sinon';
@@ -211,6 +212,36 @@ describe('UiAutomator2Server', function () {
       adb.forceStop.rejects(new Error('denied'));
       await server.startSession({});
       sinon.assert.calledOnce(adb.createSubProcess);
+    });
+
+    it('reports the running version once the server is ready', async function () {
+      const status = command.withArgs('/status');
+      status.onFirstCall().resolves({ready: false, build: {version: 'pending'}});
+      status.onSecondCall().resolves({ready: true, build: {version: serverVersion}});
+      await settle(server.startSession({}));
+      sinon.assert.calledTwice(status);
+      sinon.assert.calledWith(
+        log.info as unknown as sinon.SinonStub,
+        `Connected to UiAutomator2 server ${serverVersion}`,
+      );
+      sinon.assert.notCalled(warn);
+    });
+
+    it('warns about a different running version without blocking session creation', async function () {
+      command.withArgs('/status').resolves({ready: true, build: {version: '1.2.3-custom'}});
+      await server.startSession({skipServerInstallation: true});
+      sinon.assert.calledWith(
+        warn,
+        `Connected to UiAutomator2 server 1.2.3-custom, which differs from the bundled version ${serverVersion}`,
+      );
+      sinon.assert.calledWith(command, '/session', 'POST');
+    });
+
+    it('accepts a legacy status without build details', async function () {
+      command.withArgs('/status').resolves({ready: true});
+      await server.startSession({});
+      sinon.assert.notCalled(warn);
+      sinon.assert.calledWith(command, '/session', 'POST');
     });
 
     it('keeps polling the status until the server answers', async function () {

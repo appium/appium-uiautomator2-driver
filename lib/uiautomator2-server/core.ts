@@ -41,6 +41,11 @@ type RequiredKeysOf<T> = {
   [K in keyof T]-?: {} extends Pick<T, K> ? never : K;
 }[keyof T];
 
+interface ServerStatus {
+  ready?: boolean;
+  build?: {version?: string};
+}
+
 interface SessionInfo {
   id: string;
 }
@@ -171,6 +176,24 @@ export class UiAutomator2Server {
     await this.verifyServicesAvailability();
   }
 
+  private async isServerReady(): Promise<boolean> {
+    const status = (await this.jwproxy.command('/status', 'GET')) as ServerStatus | null;
+    if (status?.ready === false) {
+      return false;
+    }
+    const version = status?.build?.version;
+    if (typeof version === 'string' && version) {
+      if (version === serverVersion) {
+        this.log.info(`Connected to UiAutomator2 server ${version}`);
+      } else {
+        this.log.warn(
+          `Connected to UiAutomator2 server ${version}, which differs from the bundled version ${serverVersion}`,
+        );
+      }
+    }
+    return true;
+  }
+
   async startSession(caps: StringRecord): Promise<void> {
     await this.cleanupAutomationLeftovers();
     if (caps.skipServerInstallation) {
@@ -197,8 +220,7 @@ export class UiAutomator2Server {
           await waitForCondition(
             async () => {
               try {
-                await this.jwproxy.command('/status', 'GET');
-                return true;
+                return (await this.isServerReady()) || this.jwproxy.didInstrumentationExit;
               } catch {
                 // short circuit to retry or fail fast
                 return this.jwproxy.didInstrumentationExit;

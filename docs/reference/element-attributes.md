@@ -108,7 +108,6 @@ Title of the container which this element represents, e.g. the name of a list in
 Retrieved from [`AccessibilityNodeInfo.getContainerTitle()`](https://developer.android.com/reference/android/view/accessibility/AccessibilityNodeInfo#getContainerTitle())
 since Android 14 (API level 34), or from [`AccessibilityNodeInfo.getExtras()`](https://developer.android.com/reference/android/view/accessibility/AccessibilityNodeInfo#getExtras())
 for older Android versions.
-Could be `null` and therefore omitted.
 
 This attribute can also be retrieved using the `containerTitle` alias.
 
@@ -415,7 +414,6 @@ for older Android versions.
 Chrome and WebView 150+ report the names of many web elements
 (`placeholder`, `aria-label`, `<label for>`) using this attribute. See also the
 [`emulateLegacyWebNames`](./settings.md#emulatelegacywebnames) setting.
-Could be `null` and therefore omitted.
 
 This attribute can also be retrieved using the `supplementalDescription` alias.
 

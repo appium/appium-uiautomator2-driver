@@ -231,6 +231,33 @@ describe('UiAutomator2Server', function () {
       sinon.assert.neverCalledWith(command, '/session', 'POST');
     });
 
+    it('includes the tail of both instrumentation streams on timeout', async function () {
+      command.withArgs('/status').callsFake(async () => {
+        processes[0].emit('line-stdout', 'old output' + 'x'.repeat(5000));
+        processes[0].emit('line-stdout', 'INSTRUMENTATION_RESULT: shortMsg=Process crashed.');
+        processes[0].emit('line-stderr', 'runner failed');
+        throw new Error('down');
+      });
+      await assert.rejects(settle(server.startSession({uiautomator2ServerLaunchTimeout: 3000})), (err: Error) => {
+        assert.doesNotMatch(err.message, /old output/);
+        assert.match(
+          err.message,
+          /Instrumentation output:\nx+\nINSTRUMENTATION_RESULT: shortMsg=Process crashed\.\nrunner failed$/,
+        );
+        return true;
+      });
+    });
+
+    it('only includes output from the final attempt when instrumentation exits', async function () {
+      command.withArgs('/status').callsFake(async () => {
+        const proc = processes.at(-1)!;
+        proc.emit('line-stderr', `failed attempt ${processes.length}`);
+        proc.emit('exit', 1, null);
+        throw new Error('down');
+      });
+      await assert.rejects(settle(server.startSession({})), /Instrumentation output:\nfailed attempt 2$/);
+    });
+
     it('restarts the instrumentation once if it dies on startup', async function () {
       exitOnStart = (index) => index === 0;
       await settle(server.startSession({}));

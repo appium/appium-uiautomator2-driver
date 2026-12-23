@@ -14,6 +14,7 @@ import type {SubProcess} from 'teen_process';
 import {SERVER_PACKAGE_ID, SERVER_TEST_PACKAGE_ID} from './packages.js';
 
 const SERVER_LAUNCH_TIMEOUT_MS = 30000;
+const MAX_STARTUP_OUTPUT_LENGTH = 4096;
 const SERVER_INSTALL_RETRIES = 20;
 const SERVICES_LAUNCH_TIMEOUT_MS = 30000;
 const SERVER_SHUTDOWN_TIMEOUT_MS = 5000;
@@ -86,6 +87,7 @@ export class UiAutomator2Server {
   private readonly disableWindowAnimation!: boolean;
   private readonly disableSuppressAccessibilityService?: boolean;
   private readonly log: AppiumLogger;
+  private startupOutput: string | null = null;
   private instrumentationProcess: SubProcess | null = null;
 
   constructor(log: AppiumLogger, opts: UiAutomator2ServerOptions) {
@@ -191,6 +193,7 @@ export class UiAutomator2Server {
       try {
         await this.stopInstrumentationProcess();
       } catch {}
+      this.startupOutput = '';
       await this.startInstrumentationProcess();
       if (!this.jwproxy.didInstrumentationExit) {
         try {
@@ -213,11 +216,13 @@ export class UiAutomator2Server {
           throw this.log.errorWithException(
             `The instrumentation process cannot be initialized within ${timeout}ms timeout. ` +
               'Make sure the application under test does not crash and investigate the logcat output. ' +
-              `You could also try to increase the value of 'uiautomator2ServerLaunchTimeout' capability`,
+              `You could also try to increase the value of 'uiautomator2ServerLaunchTimeout' capability` +
+              this.formatStartupOutput(),
           );
         }
       }
       if (!this.jwproxy.didInstrumentationExit) {
+        this.startupOutput = null;
         break;
       }
 
@@ -225,7 +230,8 @@ export class UiAutomator2Server {
       if (retries >= maxRetries) {
         throw this.log.errorWithException(
           'The instrumentation process cannot be initialized. ' +
-            'Make sure the application under test does not crash and investigate the logcat output.',
+            'Make sure the application under test does not crash and investigate the logcat output.' +
+            this.formatStartupOutput(),
         );
       }
       this.log.warn(
@@ -379,6 +385,10 @@ export class UiAutomator2Server {
     }
   }
 
+  private formatStartupOutput(): string {
+    return this.startupOutput ? `\nInstrumentation output:\n${this.startupOutput.trimEnd()}` : '';
+  }
+
   private async startInstrumentationProcess(): Promise<void> {
     const cmd = ['am', 'instrument', '-w'];
     if (this.disableWindowAnimation) {
@@ -392,9 +402,12 @@ export class UiAutomator2Server {
     cmd.push(INSTRUMENTATION_TARGET);
     this.instrumentationProcess = this.adb.createSubProcess(['shell', ...cmd]);
     for (const streamName of ['stderr', 'stdout'] as const) {
-      this.instrumentationProcess.on(`line-${streamName}`, (line: string) =>
-        this.log.debug(`[Instrumentation] ${line}`),
-      );
+      this.instrumentationProcess.on(`line-${streamName}`, (line: string) => {
+        this.log.debug(`[Instrumentation] ${line}`);
+        if (this.startupOutput !== null && line.trim()) {
+          this.startupOutput = `${this.startupOutput}${line}\n`.slice(-MAX_STARTUP_OUTPUT_LENGTH);
+        }
+      });
     }
     this.instrumentationProcess.once('exit', (code: number | null, signal: string | null) => {
       this.log.debug(`[Instrumentation] The process has exited with code ${code}, signal ${signal}`);

@@ -70,7 +70,7 @@
     "@appium/css-locator-to-native": "^2.0.1",
     "appium-adb": "^18.0.0",
     "appium-android-driver": "^17.0.0",
-    "appium-uiautomator2-server": "^11.7.14",
+    "appium-uiautomator2-server": "^11.8.0",
     "asyncbox": "^7.0.0",
     "axios": "^1.18.0",
     "io.appium.settings": "^9.2.0",

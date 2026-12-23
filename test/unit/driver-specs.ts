@@ -186,6 +186,31 @@ describe('driver.js', function () {
           driver.getProxyAvoidList();
         });
       });
+      describe('commands that Chromedriver does not implement', function () {
+        const commands = [
+          ['GET', 'orientation'],
+          ['POST', 'orientation'],
+          ['GET', 'rotation'],
+          ['POST', 'rotation'],
+          ['GET', 'ime/available_engines'],
+          ['GET', 'ime/active_engine'],
+          ['GET', 'ime/activated'],
+          ['POST', 'ime/activate'],
+          ['POST', 'ime/deactivate'],
+        ] as const;
+
+        for (const [method, command] of commands) {
+          it(`should not proxy ${method} /${command} in a web context`, function () {
+            driver.chromedriver = {} as any;
+            assert.strictEqual(driver.proxyRouteIsAvoided('abc', method, `/session/abc/${command}`), true);
+          });
+        }
+
+        it('should still proxy the commands that Chromedriver implements', function () {
+          driver.chromedriver = {} as any;
+          assert.strictEqual(driver.proxyRouteIsAvoided('abc', 'GET', '/session/abc/title'), false);
+        });
+      });
       describe('nativeWebScreenshot', function () {
         let proxyAvoidList: Array<[string, RegExp]>;
         const nativeWebScreenshotFilter = (item: [string, RegExp]) =>

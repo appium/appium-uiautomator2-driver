@@ -1,3 +1,9 @@
+## [10.10.0](https://github.com/appium/appium-uiautomator2-driver/compare/v10.9.1...v10.10.0) (2026-12-23)
+
+### Features
+
+* bump appium-uiautomator2-server to ^11.9.0 and document emulateLegacyWebNames ([#1138](https://github.com/appium/appium-uiautomator2-driver/issues/1138)) ([e34f69b](https://github.com/appium/appium-uiautomator2-driver/commit/e34f69b3bdd51a9e611807d4246f1955fb52995b))
+
 ## [10.9.1](https://github.com/appium/appium-uiautomator2-driver/compare/v10.9.0...v10.9.1) (2026-12-23)
 
 ### Bug Fixes

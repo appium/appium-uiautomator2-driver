@@ -102,6 +102,21 @@ following values are supported: `name`, `text`, `rect`, `enabled`, `displayed`, 
 
 Has no effect if the [`shouldUseCompactResponses`](#shouldusecompactresponses) setting is set to `true`.
 
+## `elementsCacheOverflowPolicy`
+
+| Type | Default |
+| -- | -- |
+| `string` | `truncate` |
+
+Defines what the server does if an element search finds more elements than its element cache can
+hold (`1024`). The following values are supported (case-insensitive):
+
+- `truncate`: log a warning and return only the first `1024` found elements. Elements beyond
+  the limit are dropped, since they could not be used afterwards anyway.
+- `throw`: fail the search with an `invalid argument` error. Use a narrower selector to avoid it.
+
+Any other value is rejected with an `invalid argument` error.
+
 ## `enableMultiWindows`
 
 | Type | Default |

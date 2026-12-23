@@ -1,3 +1,9 @@
+## [10.9.1](https://github.com/appium/appium-uiautomator2-driver/compare/v10.9.0...v10.9.1) (2026-12-23)
+
+### Bug Fixes
+
+* handle rotation and IME commands in a web context ([#1136](https://github.com/appium/appium-uiautomator2-driver/issues/1136)) ([e8c51fb](https://github.com/appium/appium-uiautomator2-driver/commit/e8c51fbd9da85e9f54d216a84f1c2494e25b18cd))
+
 ## [10.9.0](https://github.com/appium/appium-uiautomator2-driver/compare/v10.8.8...v10.9.0) (2026-12-23)
 
 ### Features

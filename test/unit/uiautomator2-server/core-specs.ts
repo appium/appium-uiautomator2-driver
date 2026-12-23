@@ -227,14 +227,47 @@ describe('UiAutomator2Server', function () {
       sinon.assert.notCalled(warn);
     });
 
-    it('warns about a different running version without blocking session creation', async function () {
-      command.withArgs('/status').resolves({ready: true, build: {version: '1.2.3-custom'}});
-      await server.startSession({skipServerInstallation: true});
-      sinon.assert.calledWith(
-        warn,
-        `Connected to UiAutomator2 server 1.2.3-custom, which differs from the bundled version ${serverVersion}`,
-      );
-      sinon.assert.calledWith(command, '/session', 'POST');
+    const [major, minor, patch] = serverVersion.split('.').map(Number);
+    for (const version of [`${major - 1}.0.0`, `${major}.${minor}.${patch + 1}`]) {
+      it(`warns about server ${version} without blocking session creation`, async function () {
+        command.withArgs('/status').resolves({ready: true, build: {version}});
+        await server.startSession({skipServerInstallation: true});
+        sinon.assert.calledWith(
+          warn,
+          `Connected to UiAutomator2 server ${version}, which differs from the bundled version ${serverVersion}`,
+        );
+        sinon.assert.calledWith(command, '/session', 'POST');
+      });
+    }
+
+    for (const version of [`${major}.0.0`, `${serverVersion}-alpha.1`, 'unknown']) {
+      it(`reports server ${version} without a warning`, async function () {
+        command.withArgs('/status').resolves({ready: true, build: {version}});
+        await server.startSession({});
+        sinon.assert.notCalled(warn);
+        sinon.assert.calledWith(log.info as unknown as sinon.SinonStub, `Connected to UiAutomator2 server ${version}`);
+      });
+    }
+
+    it('skips the next readiness request if instrumentation exits between polls', async function () {
+      const status = command.withArgs('/status');
+      status.onFirstCall().callsFake(async () => {
+        setTimeout(() => processes[0].emit('exit', 1, null), 10);
+        return {ready: false};
+      });
+      status.resolves({ready: true});
+      await settle(server.startSession({}));
+      assert.equal(processes.length, 2);
+      sinon.assert.calledTwice(status);
+    });
+
+    it('stops polling when instrumentation exits during a not-ready response', async function () {
+      const status = command.withArgs('/status').callsFake(async () => {
+        processes.at(-1)!.emit('exit', 1, null);
+        return {ready: false};
+      });
+      await assert.rejects(settle(server.startSession({})), /cannot be initialized\./);
+      sinon.assert.calledTwice(status);
     });
 
     it('accepts a legacy status without build details', async function () {

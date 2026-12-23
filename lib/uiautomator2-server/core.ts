@@ -183,7 +183,13 @@ export class UiAutomator2Server {
     }
     const version = status?.build?.version;
     if (typeof version === 'string' && version) {
-      if (version === serverVersion) {
+      const running = util.coerceVersion(version, false);
+      const bundled = util.coerceVersion(serverVersion, false);
+      const shouldWarn =
+        running &&
+        bundled &&
+        (running.split('.')[0] !== bundled.split('.')[0] || util.compareVersions(running, '>', bundled));
+      if (!shouldWarn) {
         this.log.info(`Connected to UiAutomator2 server ${version}`);
       } else {
         this.log.warn(
@@ -220,6 +226,9 @@ export class UiAutomator2Server {
           await waitForCondition(
             async () => {
               try {
+                if (this.jwproxy.didInstrumentationExit) {
+                  return true;
+                }
                 return (await this.isServerReady()) || this.jwproxy.didInstrumentationExit;
               } catch {
                 // short circuit to retry or fail fast

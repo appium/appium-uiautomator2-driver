@@ -14,12 +14,27 @@ import type {SubProcess} from 'teen_process';
 import {SERVER_PACKAGE_ID, SERVER_TEST_PACKAGE_ID} from './packages.js';
 
 const SERVER_LAUNCH_TIMEOUT_MS = 30000;
-const MAX_STARTUP_OUTPUT_LENGTH = 4096;
+const MAX_STARTUP_OUTPUT_LENGTH = 1024;
+const OUTPUT_DRAIN_TIMEOUT_MS = 250;
 const SERVER_INSTALL_RETRIES = 20;
 const SERVICES_LAUNCH_TIMEOUT_MS = 30000;
 const SERVER_SHUTDOWN_TIMEOUT_MS = 5000;
 const SERVER_REQUEST_TIMEOUT_MS = 500;
 export const INSTRUMENTATION_TARGET = `${SERVER_TEST_PACKAGE_ID}/androidx.test.runner.AndroidJUnitRunner`;
+
+// Keep complete recent lines. If the last line alone exceeds the limit, preserve its diagnostic prefix.
+function startupOutputTail(output: string): string {
+  if (output.length <= MAX_STARTUP_OUTPUT_LENGTH) {
+    return output;
+  }
+  const boundary = output.indexOf('\n', output.length - MAX_STARTUP_OUTPUT_LENGTH - 1);
+  if (boundary !== -1) {
+    return output.slice(boundary + 1);
+  }
+  const start = output.lastIndexOf('\n') + 1;
+  const prefix = output.slice(start, start + MAX_STARTUP_OUTPUT_LENGTH - 1);
+  return prefix.replace(/[\uD800-\uDBFF]$/u, '') + '…';
+}
 
 export interface PackageInfo {
   installState: InstallState;
@@ -87,6 +102,7 @@ export class UiAutomator2Server {
   private readonly disableWindowAnimation!: boolean;
   private readonly disableSuppressAccessibilityService?: boolean;
   private readonly log: AppiumLogger;
+  private instrumentationClosed?: Promise<void>;
   private startupOutput: string | null = null;
   private instrumentationProcess: SubProcess | null = null;
 
@@ -217,7 +233,7 @@ export class UiAutomator2Server {
             `The instrumentation process cannot be initialized within ${timeout}ms timeout. ` +
               'Make sure the application under test does not crash and investigate the logcat output. ' +
               `You could also try to increase the value of 'uiautomator2ServerLaunchTimeout' capability` +
-              this.formatStartupOutput(),
+              (await this.formatStartupOutput()),
           );
         }
       }
@@ -231,7 +247,7 @@ export class UiAutomator2Server {
         throw this.log.errorWithException(
           'The instrumentation process cannot be initialized. ' +
             'Make sure the application under test does not crash and investigate the logcat output.' +
-            this.formatStartupOutput(),
+            (await this.formatStartupOutput()),
         );
       }
       this.log.warn(
@@ -385,7 +401,11 @@ export class UiAutomator2Server {
     }
   }
 
-  private formatStartupOutput(): string {
+  private async formatStartupOutput(): Promise<string> {
+    // A final unterminated line may arrive after exit. A descendant can keep a pipe open.
+    if (this.jwproxy.didInstrumentationExit && this.instrumentationClosed) {
+      await Promise.race([this.instrumentationClosed, sleep(OUTPUT_DRAIN_TIMEOUT_MS)]);
+    }
     return this.startupOutput ? `\nInstrumentation output:\n${this.startupOutput.trimEnd()}` : '';
   }
 
@@ -405,7 +425,7 @@ export class UiAutomator2Server {
       this.instrumentationProcess.on(`line-${streamName}`, (line: string) => {
         this.log.debug(`[Instrumentation] ${line}`);
         if (this.startupOutput !== null && line.trim()) {
-          this.startupOutput = `${this.startupOutput}${line}\n`.slice(-MAX_STARTUP_OUTPUT_LENGTH);
+          this.startupOutput = startupOutputTail(this.startupOutput ? `${this.startupOutput}\n${line}` : line);
         }
       });
     }
@@ -413,7 +433,13 @@ export class UiAutomator2Server {
       this.log.debug(`[Instrumentation] The process has exited with code ${code}, signal ${signal}`);
       this.jwproxy.didInstrumentationExit = true;
     });
-    await this.instrumentationProcess.start(0);
+    // teen_process clears proc on exit and does not forward the child close event.
+    const started = this.instrumentationProcess.start(0);
+    const child = this.instrumentationProcess.proc;
+    this.instrumentationClosed = child
+      ? new Promise<void>((resolve) => child.once('close', () => resolve()))
+      : undefined;
+    await started;
   }
 
   private async stopInstrumentationProcess(): Promise<void> {

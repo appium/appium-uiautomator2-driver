@@ -1243,6 +1243,41 @@
 
 <!-- Table of contents item -->
 <li class="md-nav__item">
+  <a href="#emulatelegacywebnames" class="md-nav__link">
+    <span class="md-ellipsis"> emulateLegacyWebNames </span>
+  </a>
+
+  <!-- Table of contents list -->
+  
+</li>
+      
+        <!--
+  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to
+  deal in the Software without restriction, including without limitation the
+  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+  sell copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+  IN THE SOFTWARE.
+-->
+
+<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
+     for the purpose of not showing all heading objects in the TOC -->
+
+<!-- Table of contents item -->
+<li class="md-nav__item">
   <a href="#enablemultiwindows" class="md-nav__link">
     <span class="md-ellipsis"> enableMultiWindows </span>
   </a>
@@ -3453,6 +3488,41 @@
 
 <!-- Table of contents item -->
 <li class="md-nav__item">
+  <a href="#emulatelegacywebnames" class="md-nav__link">
+    <span class="md-ellipsis"> emulateLegacyWebNames </span>
+  </a>
+
+  <!-- Table of contents list -->
+  
+</li>
+      
+        <!--
+  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to
+  deal in the Software without restriction, including without limitation the
+  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+  sell copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+  IN THE SOFTWARE.
+-->
+
+<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
+     for the purpose of not showing all heading objects in the TOC -->
+
+<!-- Table of contents item -->
+<li class="md-nav__item">
   <a href="#enablemultiwindows" class="md-nav__link">
     <span class="md-ellipsis"> enableMultiWindows </span>
   </a>
@@ -4677,6 +4747,70 @@ Supported values are:</p>
 <li><code>throw</code>: fail the find with <code>invalid argument</code>, naming the match count, the cache limit and this setting.</li>
 </ul>
 <p>Any other value is rejected with an <code>invalid argument</code> error.</p>
+<h2 id="emulatelegacywebnames"><code>emulateLegacyWebNames</code><a class="headerlink" href="#emulatelegacywebnames" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>boolean</code></td>
+<td><code>true</code></td>
+</tr>
+</tbody>
+</table>
+<p>Whether to report web element names in Chrome and WebView 150 the same way as they were reported
+on version 149.</p>
+<p>Starting from version 150, these browsers report many name attributes (e.g. <code>placeholder</code>,
+<code>aria-label</code> or <code>&lt;label for&gt;</code>) only in <a href="../element-attributes/#supplemental-description"><code>supplemental-description</code></a>.
+They are no longer included in the <a href="../element-attributes/#text"><code>text</code></a>, <a href="../element-attributes/#hint"><code>hint</code></a>
+or <a href="../element-attributes/#content-desc"><code>content-desc</code></a> attributes.</p>
+<p>If enabled, the name is moved depending on the element:</p>
+<table>
+<thead>
+<tr>
+<th>Element</th>
+<th>The name goes to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Value controls (text field, select, combobox, date, time, file input, number field with a value)</td>
+<td>the start of <a href="../element-attributes/#hint"><code>hint</code></a>. <a href="../element-attributes/#text"><code>text</code></a> is not changed</td>
+</tr>
+<tr>
+<td>Links</td>
+<td><a href="../element-attributes/#content-desc"><code>content-desc</code></a></td>
+</tr>
+<tr>
+<td>Number field without a value</td>
+<td><a href="../element-attributes/#text"><code>text</code></a></td>
+</tr>
+<tr>
+<td>Lists</td>
+<td><a href="../element-attributes/#text"><code>text</code></a>, copied from <a href="../element-attributes/#container-title"><code>container-title</code></a></td>
+</tr>
+<tr>
+<td>Other elements</td>
+<td><a href="../element-attributes/#text"><code>text</code></a></td>
+</tr>
+</tbody>
+</table>
+<p>Color inputs and native (non-web) elements are never changed.</p>
+<p>Set it to <code>false</code> if your tests are already adapted to Chrome and WebView 150+ (e.g. match a named
+menu button by its visible text) and need the values these browsers report.</p>
+<p>Limitations:</p>
+<ul>
+<li>The <code>accessibility id</code> locator strategy matches the real content description, so a link named by
+  <code>aria-labelledby</code> is not found by its name. Use XPath or a predicate instead, e.g.
+  <code>contentDescription == 'Open settings'</code>.</li>
+<li>A file input has the same node as a button, and is only told apart by the <code>&lt;label&gt;: &lt;value&gt;</code> form of
+  its name. A button labelled by another element with a name ending in <code>: &lt;its text&gt;</code> is treated as
+  a file input, so it keeps its text and gets the name in <code>hint</code>.</li>
+</ul>
 <h2 id="enablemultiwindows"><code>enableMultiWindows</code><a class="headerlink" href="#enablemultiwindows" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -5233,7 +5367,7 @@ under test from going to sleep during an automated test.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 23, 2026 11:17:30 UTC"><span class="timeago" datetime="2026-12-23T11:17:30+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 23, 2026 11:17:30 UTC">2026-12-23</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 23, 2026 16:05:20 UTC"><span class="timeago" datetime="2026-12-23T16:05:20+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 23, 2026 16:05:20 UTC">2026-12-23</span>
   </span>
 
     

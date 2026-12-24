@@ -1,3 +1,9 @@
+## [10.10.1](https://github.com/appium/appium-uiautomator2-driver/compare/v10.10.0...v10.10.1) (2026-12-24)
+
+### Bug Fixes
+
+* include instrumentation output in server startup errors ([#1133](https://github.com/appium/appium-uiautomator2-driver/issues/1133)) ([280ee9c](https://github.com/appium/appium-uiautomator2-driver/commit/280ee9c6d584f54727831b40cc016da6c518c2c0))
+
 ## [10.10.0](https://github.com/appium/appium-uiautomator2-driver/compare/v10.9.1...v10.10.0) (2026-12-23)
 
 ### Features

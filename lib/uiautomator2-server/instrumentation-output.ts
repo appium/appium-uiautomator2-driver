@@ -1,32 +1,50 @@
 const LIMIT = 1024;
-const EXCEPTION = /(?:^|[\s=:])(?:[\w$]+\.)*[\w$]*(?:Error|Exception|Throwable)(?=[:\s]|$)/;
+const HEADER_LIMIT = LIMIT / 4 - 1;
+// AndroidJUnitRunner prints "Error in testName(...):" before the qualified exception.
+const EXCEPTION = /(?:^|[\s=:])(?:[\w$]+\.)+[\w$]*(?:Error|Exception|Throwable)(?=[:\s]|$)/;
 const CAUSE = /^\s*Caused by:/;
 
-/** Keep the first exception and distinct causes even when a repeated JUnit trace displaces them. */
+interface Header {
+  index: number;
+  text: string;
+}
+
+/** Keep a bounded tail plus the first exception and the most recent cause. */
 export class StartupOutput {
-  private readonly headers = new Set<string>();
   private readonly lines: string[] = [];
   private length = 0;
-  private omitted = false;
-  private foundException = false;
+  private firstIndex = 0;
+  private exception?: Header;
+  private cause?: Header;
 
+  /** Ignore blank lines and bound retained text as each instrumentation line arrives. */
   add(line: string): void {
     if (!line.trim()) {
       return;
     }
-    const cause = CAUSE.test(line);
-    const isHeader = cause || (!this.foundException && EXCEPTION.test(line));
-    if (isHeader) {
-      this.foundException ||= !cause;
-      // Reserve at least half of the excerpt for the final lines.
-      const header = shorten(line, LIMIT / 4 - 1);
-      if ([...this.headers, header].join('\n').length <= LIMIT / 2) {
-        this.headers.add(header);
+
+    const index = this.firstIndex + this.lines.length;
+    const isCause = CAUSE.test(line);
+    const isException = !this.exception && !isCause && EXCEPTION.test(line);
+    if (isCause || isException) {
+      const header = {index, text: shorten(line, HEADER_LIMIT)};
+      if (isCause) {
+        this.cause = header;
+      } else {
+        this.exception = header;
       }
     }
 
-    if (line.length > LIMIT && this.lines.length) {
-      line = isHeader ? shorten(line, LIMIT / 4 - 1) : '…';
+    if (line.length > LIMIT && this.lines.length && !isCause && !isException) {
+      // A separate omission marker must never evict the only useful diagnostic.
+      const last = this.lines.length - 1;
+      const previous = this.lines[last];
+      if (previous.length >= LIMIT - 1) {
+        this.lines[last] = shorten(previous + '…', LIMIT);
+        this.length += this.lines[last].length - previous.length;
+        return;
+      }
+      line = '…';
     }
     line = shorten(line, LIMIT);
     this.lines.push(line);
@@ -34,29 +52,29 @@ export class StartupOutput {
     while (this.length > LIMIT + 1) {
       this.length -= this.lines[0].length + 1;
       this.lines.shift();
-      this.omitted = true;
+      this.firstIndex++;
     }
   }
 
-  /** Return at most 1024 characters, marking gaps between the exception chain and the tail. */
+  /** Keep headers in place unless they have fallen outside the final 1024-character excerpt. */
   toString(): string {
-    if (!this.omitted) {
+    if (!this.firstIndex) {
       return this.lines.join('\n');
     }
-    const prefix = [...this.headers, '…'].join('\n');
-    let tail = '';
-    for (let i = this.lines.length - 1; i >= 0; i--) {
-      const line = this.lines[i];
-      if (this.headers.has(line)) {
-        continue;
+
+    const headers = [this.exception, this.cause].filter((h): h is Header => !!h).sort((a, b) => a.index - b.index);
+    let remaining = this.length;
+    for (let i = 0; i < this.lines.length; i++) {
+      const prefix = [...headers.filter((h) => h.index < this.firstIndex + i).map((h) => h.text), '…'].join('\n');
+      if (prefix.length + remaining <= LIMIT) {
+        return [prefix, ...this.lines.slice(i)].join('\n');
       }
-      const available = LIMIT - prefix.length - tail.length - 1;
-      if (line.length > available && tail) {
-        break;
+      if (i === this.lines.length - 1) {
+        return prefix + '\n' + shorten(this.lines[i], LIMIT - prefix.length - 1);
       }
-      tail = '\n' + shorten(line, available) + tail;
+      remaining -= this.lines[i].length + 1;
     }
-    return prefix + tail;
+    return '';
   }
 }
 

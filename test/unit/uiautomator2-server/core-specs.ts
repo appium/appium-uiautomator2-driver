@@ -246,6 +246,18 @@ describe('UiAutomator2Server', function () {
       );
     });
 
+    it('keeps a complete diagnostic before an oversized dump', async function () {
+      command.withArgs('/status').callsFake(async () => {
+        const proc = processes.at(-1)!;
+        proc.emit('line-stderr', 'Process crashed');
+        proc.emit('line-stdout', 'x'.repeat(5000));
+        proc.emit('exit', 1, null);
+        proc.proc.emit('close');
+        throw new Error('down');
+      });
+      await assert.rejects(settle(server.startSession({})), /Instrumentation output:\nProcess crashed$/);
+    });
+
     it('truncates an oversized final line without splitting a surrogate pair', async function () {
       command.withArgs('/status').callsFake(async () => {
         const proc = processes.at(-1)!;

@@ -22,20 +22,6 @@ const SERVER_SHUTDOWN_TIMEOUT_MS = 5000;
 const SERVER_REQUEST_TIMEOUT_MS = 500;
 export const INSTRUMENTATION_TARGET = `${SERVER_TEST_PACKAGE_ID}/androidx.test.runner.AndroidJUnitRunner`;
 
-// Keep complete recent lines. If the last line alone exceeds the limit, preserve its diagnostic prefix.
-function startupOutputTail(output: string): string {
-  if (output.length <= MAX_STARTUP_OUTPUT_LENGTH) {
-    return output;
-  }
-  const boundary = output.indexOf('\n', output.length - MAX_STARTUP_OUTPUT_LENGTH - 1);
-  if (boundary !== -1) {
-    return output.slice(boundary + 1);
-  }
-  const start = output.lastIndexOf('\n') + 1;
-  const prefix = output.slice(start, start + MAX_STARTUP_OUTPUT_LENGTH - 1);
-  return prefix.replace(/[\uD800-\uDBFF]$/u, '') + '…';
-}
-
 export interface PackageInfo {
   installState: InstallState;
   appPath: string;
@@ -425,7 +411,7 @@ export class UiAutomator2Server {
       this.instrumentationProcess.on(`line-${streamName}`, (line: string) => {
         this.log.debug(`[Instrumentation] ${line}`);
         if (this.startupOutput !== null && line.trim()) {
-          this.startupOutput = startupOutputTail(this.startupOutput ? `${this.startupOutput}\n${line}` : line);
+          this.startupOutput = getStartupOutputTail(this.startupOutput ? `${this.startupOutput}\n${line}` : line);
         }
       });
     }
@@ -523,4 +509,28 @@ export class UiAutomator2Server {
       );
     }
   }
+}
+
+/** Keep up to 1024 characters of whole lines. Shorten an oversized line only if no complete line fits. */
+function getStartupOutputTail(output: string): string {
+  if (output.length <= MAX_STARTUP_OUTPUT_LENGTH) {
+    return output;
+  }
+  const lines = output.split('\n');
+  let tail = '';
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const line = lines[i];
+    if (line.length > MAX_STARTUP_OUTPUT_LENGTH) {
+      continue;
+    }
+    if (tail.length + line.length + 1 > MAX_STARTUP_OUTPUT_LENGTH && tail) {
+      break;
+    }
+    tail = tail ? `${line}\n${tail}` : line;
+  }
+  if (tail) {
+    return tail;
+  }
+  const prefix = lines[lines.length - 1].slice(0, MAX_STARTUP_OUTPUT_LENGTH - 1);
+  return prefix.replace(/[\uD800-\uDBFF]$/u, '') + '…';
 }

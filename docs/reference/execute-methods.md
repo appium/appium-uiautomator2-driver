@@ -523,6 +523,8 @@ and cropping it to the visible viewport (returned by [`mobile: viewportRect`](#m
 If the screenshot comes from an MJPEG stream (see [`appium:mjpegScreenshotUrl`](./capabilities.md#mjpegscreenshoturl)),
 the result has the size of the stream frames. For the device MJPEG server it is controlled by
 [`mjpegScalingFactor`](./settings.md#mjpegscalingfactor) and may change during the session.
+If the last frame does not have the proportions of the screen, for example right after a rotation,
+a regular full-size screenshot is used instead.
 
 #### Response
 

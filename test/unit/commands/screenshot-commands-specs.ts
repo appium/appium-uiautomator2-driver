@@ -73,10 +73,10 @@ describe('Screenshot commands', function () {
       const STATUS_BAR = [255, 0, 0];
       const CONTENT = [0, 0, 255];
 
-      // A screenshot of a 1080x2400 screen with a 100px high status bar, scaled the way the server does it
-      async function makeScreenshot(scale: number): Promise<string> {
-        const width = Math.round(1080 * scale);
-        const height = Math.round(2400 * scale);
+      // A screenshot of a screen with a 100px high status bar, scaled the way the server does it
+      async function makeScreenshot(scale: number, screenWidth = 1080, screenHeight = 2400): Promise<string> {
+        const width = Math.round(screenWidth * scale);
+        const height = Math.round(screenHeight * scale);
         const statusBarHeight = Math.round(100 * scale);
         const raw = Buffer.alloc(width * height * 3);
         for (let i = 0; i < width * height; i++) {
@@ -117,6 +117,23 @@ describe('Screenshot commands', function () {
 
         await assertStatusBarIsCutOff(await driver.getViewportScreenshot(), [1080, 2300]);
       });
+
+      for (const [description, frameWidth, frameHeight] of [
+        ['taken before the screen has been rotated', 1080, 2400],
+        ['padded to a square', 2400, 2400],
+      ] as [string, number, number][]) {
+        it(`should use the server screenshot instead of a frame ${description}`, async function () {
+          const frame = await makeScreenshot(0.5, frameWidth, frameHeight);
+          driver.mjpegStream = {lastChunkPNGBase64: sinon.stub().resolves(frame)} as any;
+          proxyCommand.withArgs('/window/current/size').resolves({width: 2400, height: 1080});
+          proxyCommand.withArgs('/screenshot', 'GET').resolves(await makeScreenshot(1, 2400, 1080));
+          const warn = sinon.stub(driver.log, 'warn');
+
+          await assertStatusBarIsCutOff(await driver.getViewportScreenshot(), [2400, 980]);
+
+          sinon.assert.calledOnce(warn);
+        });
+      }
     });
 
     it('should be what mobile: viewportScreenshot returns', async function () {

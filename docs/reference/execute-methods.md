@@ -521,7 +521,8 @@ Retrieves a screenshot of the current viewport. This is equivalent to calling
 [the standard Get Screenshot endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#getscreenshot)
 and cropping it to the visible viewport (returned by [`mobile: viewportRect`](#mobile-viewportrect)).
 If the screenshot comes from an MJPEG stream (see [`appium:mjpegScreenshotUrl`](./capabilities.md#mjpegscreenshoturl)),
-the result has the scale of its frames, which is set by [`mjpegScalingFactor`](./settings.md#mjpegscalingfactor).
+the result has the size of the stream frames. For the device MJPEG server it is controlled by
+[`mjpegScalingFactor`](./settings.md#mjpegscalingfactor) and may change during the session.
 
 #### Response
 

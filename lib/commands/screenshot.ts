@@ -2,7 +2,7 @@ import type {StringRecord} from '@appium/types';
 import {util} from 'appium/support.js';
 
 import type {AndroidUiautomator2Driver} from '../driver.js';
-import {cropBase64Image, requireSharp} from '../utils/index.js';
+import {cropBase64Image, getPngSize} from '../utils/index.js';
 import type {RelativeRect, Screenshot} from './types.js';
 
 declare module '../driver.js' {
@@ -73,7 +73,7 @@ export async function getViewportScreenshot(this: AndroidUiautomator2Driver): Pr
   const screenshot = await this.getScreenshot();
   const rect = await this.getViewPortRect();
   // Frames of an MJPEG stream are usually scaled down (see the mjpegScalingFactor setting)
-  return await cropBase64Image(screenshot, this.mjpegStream ? await scaleRectToImage(rect, screenshot) : rect);
+  return await cropBase64Image(screenshot, this.mjpegStream ? scaleRectToImage(rect, screenshot) : rect);
 }
 
 /**
@@ -148,9 +148,8 @@ export async function mobileScreenshots(
  * Converts the viewport rectangle from screen pixels to pixels of the given screenshot.
  * The viewport always reaches the right and the bottom edges of the screen, so these edges give the screen size.
  */
-async function scaleRectToImage(rect: RelativeRect, base64Image: string): Promise<RelativeRect> {
-  const sharp = await requireSharp();
-  const {width, height} = await sharp(Buffer.from(base64Image, 'base64')).metadata();
+function scaleRectToImage(rect: RelativeRect, base64Png: string): RelativeRect {
+  const {width, height} = getPngSize(base64Png);
   const left = Math.round((rect.left * width) / (rect.left + rect.width));
   const top = Math.round((rect.top * height) / (rect.top + rect.height));
   return {left, top, width: width - left, height: height - top};

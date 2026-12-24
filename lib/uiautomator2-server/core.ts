@@ -43,6 +43,11 @@ type RequiredKeysOf<T> = {
   [K in keyof T]-?: {} extends Pick<T, K> ? never : K;
 }[keyof T];
 
+interface ServerStatus {
+  ready?: boolean;
+  build?: {version?: string};
+}
+
 interface SessionInfo {
   id: string;
 }
@@ -175,6 +180,54 @@ export class UiAutomator2Server {
     await this.verifyServicesAvailability();
   }
 
+  private async waitForServerStatus(timeout: number): Promise<ServerStatus | null> {
+    const proc = this.instrumentationProcess;
+    const exit = Promise.withResolvers<null>();
+    const onExit = () => exit.resolve(null);
+    proc?.once('exit', onExit);
+    let stopped = false;
+    try {
+      const ready = waitForCondition(
+        async () => {
+          // A pending poll may wake after the race ends, even during the next attempt.
+          if (stopped || this.jwproxy.didInstrumentationExit) {
+            return {};
+          }
+          try {
+            const status = (await this.jwproxy.command('/status', 'GET')) as ServerStatus | null;
+            return status?.ready === false && !stopped ? false : (status ?? {});
+          } catch {
+            return stopped ? {} : false;
+          }
+        },
+        {waitMs: timeout, intervalMs: 1000},
+      );
+      return (await Promise.race([ready, exit.promise])) || null;
+    } finally {
+      stopped = true;
+      proc?.off('exit', onExit);
+    }
+  }
+
+  private logServerVersion(status: ServerStatus): void {
+    const version = status?.build?.version;
+    if (typeof version === 'string' && version) {
+      const running = util.coerceVersion(version, false);
+      const bundled = util.coerceVersion(serverVersion, false);
+      const shouldWarn =
+        running &&
+        bundled &&
+        (running.split('.')[0] !== bundled.split('.')[0] || util.compareVersions(running, '>', bundled));
+      if (!shouldWarn) {
+        this.log.info(`Connected to UiAutomator2 server ${version}`);
+      } else {
+        this.log.warn(
+          `Connected to UiAutomator2 server ${version}, which differs from the bundled version ${serverVersion}`,
+        );
+      }
+    }
+  }
+
   async startSession(caps: StringRecord): Promise<void> {
     await this.cleanupAutomationLeftovers();
     if (caps.skipServerInstallation) {
@@ -198,22 +251,9 @@ export class UiAutomator2Server {
       this.startupOutput = '';
       await this.startInstrumentationProcess();
       if (!this.jwproxy.didInstrumentationExit) {
+        let status: ServerStatus | null;
         try {
-          await waitForCondition(
-            async () => {
-              try {
-                await this.jwproxy.command('/status', 'GET');
-                return true;
-              } catch {
-                // short circuit to retry or fail fast
-                return this.jwproxy.didInstrumentationExit;
-              }
-            },
-            {
-              waitMs: timeout,
-              intervalMs: 1000,
-            },
-          );
+          status = await this.waitForServerStatus(timeout);
         } catch {
           throw this.log.errorWithException(
             `The instrumentation process cannot be initialized within ${timeout}ms timeout. ` +
@@ -221,6 +261,9 @@ export class UiAutomator2Server {
               `You could also try to increase the value of 'uiautomator2ServerLaunchTimeout' capability` +
               (await this.formatStartupOutput()),
           );
+        }
+        if (status && !this.jwproxy.didInstrumentationExit) {
+          this.logServerVersion(status);
         }
       }
       if (!this.jwproxy.didInstrumentationExit) {

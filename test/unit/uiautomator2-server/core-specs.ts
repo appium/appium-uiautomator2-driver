@@ -3,6 +3,7 @@ import {EventEmitter} from 'node:events';
 import {describe, it, beforeEach, afterEach, mock} from 'node:test';
 
 import {ADB} from 'appium-adb';
+import {version as serverVersion} from 'appium-uiautomator2-server';
 import {logger} from 'appium/support.js';
 import axios, {type InternalAxiosRequestConfig} from 'axios';
 import sinon from 'sinon';
@@ -212,6 +213,86 @@ describe('UiAutomator2Server', function () {
       adb.forceStop.rejects(new Error('denied'));
       await server.startSession({});
       sinon.assert.calledOnce(adb.createSubProcess);
+    });
+
+    it('reports the running version once the server is ready', async function () {
+      const status = command.withArgs('/status');
+      status.onFirstCall().resolves({ready: false, build: {version: 'pending'}});
+      status.onSecondCall().resolves({ready: true, build: {version: serverVersion}});
+      await settle(server.startSession({}));
+      sinon.assert.calledTwice(status);
+      sinon.assert.calledWith(
+        log.info as unknown as sinon.SinonStub,
+        `Connected to UiAutomator2 server ${serverVersion}`,
+      );
+      sinon.assert.notCalled(warn);
+    });
+
+    const [major, minor, patch] = serverVersion.split('.').map(Number);
+    for (const version of [`${major - 1}.0.0`, `${major}.${minor}.${patch + 1}`]) {
+      it(`warns about server ${version} without blocking session creation`, async function () {
+        command.withArgs('/status').resolves({ready: true, build: {version}});
+        await server.startSession({skipServerInstallation: true});
+        sinon.assert.calledWith(
+          warn,
+          `Connected to UiAutomator2 server ${version}, which differs from the bundled version ${serverVersion}`,
+        );
+        sinon.assert.calledWith(command, '/session', 'POST');
+      });
+    }
+
+    for (const version of [`${major}.0.0`, `${serverVersion}-alpha.1`, 'unknown']) {
+      it(`reports server ${version} without a warning`, async function () {
+        command.withArgs('/status').resolves({ready: true, build: {version}});
+        await server.startSession({});
+        sinon.assert.notCalled(warn);
+        sinon.assert.calledWith(log.info as unknown as sinon.SinonStub, `Connected to UiAutomator2 server ${version}`);
+      });
+    }
+
+    it('skips the next readiness request if instrumentation exits between polls', async function () {
+      const status = command.withArgs('/status');
+      status.onFirstCall().callsFake(async () => {
+        setTimeout(() => processes[0].emit('exit', 1, null), 10);
+        return {ready: false};
+      });
+      status.resolves({ready: true});
+      await settle(server.startSession({}));
+      assert.equal(processes.length, 2);
+      sinon.assert.calledTwice(status);
+    });
+
+    it('retries on exit without waiting for a pending status request', async function () {
+      const status = command.withArgs('/status');
+      const pending = Promise.withResolvers<{ready: boolean}>();
+      status.onFirstCall().callsFake(() => {
+        setTimeout(() => processes[0].emit('exit', 1, null), 10);
+        return pending.promise;
+      });
+      status.resolves({ready: true});
+      await settle(server.startSession({}));
+      pending.resolve({ready: false});
+      await new Promise((resolve) => setImmediate(resolve));
+      mock.timers.tick(1000);
+      assert.equal(processes.length, 2);
+      sinon.assert.calledTwice(status);
+      assert.equal(processes[1].listenerCount('exit'), 1);
+    });
+
+    it('stops polling when instrumentation exits during a not-ready response', async function () {
+      const status = command.withArgs('/status').callsFake(async () => {
+        processes.at(-1)!.emit('exit', 1, null);
+        return {ready: false};
+      });
+      await assert.rejects(settle(server.startSession({})), /cannot be initialized\./);
+      sinon.assert.calledTwice(status);
+    });
+
+    it('accepts a legacy status without build details', async function () {
+      command.withArgs('/status').resolves({ready: true});
+      await server.startSession({});
+      sinon.assert.notCalled(warn);
+      sinon.assert.calledWith(command, '/session', 'POST');
     });
 
     it('keeps polling the status until the server answers', async function () {

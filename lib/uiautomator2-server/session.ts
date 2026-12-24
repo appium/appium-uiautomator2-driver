@@ -237,7 +237,9 @@ export async function performExecution(
 ): Promise<void> {
   // Finish each reservation before a startup failure can trigger port cleanup.
   await this.allocateSystemPort();
+  this.sessionStartup?.signal.throwIfAborted();
   await this.allocateMjpegServerPort();
+  this.sessionStartup?.signal.throwIfAborted();
 
   const [uiautomator2] = await Promise.all([
     // set up the modified UiAutomator2 server etc

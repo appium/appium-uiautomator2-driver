@@ -497,6 +497,49 @@ describe('UiAutomator2Server', function () {
       sinon.assert.neverCalledWith(command, '/session', 'POST');
     });
 
+    it('does not delete the sessions found on the device after the startup is aborted', async function () {
+      const startup = new AbortController();
+      sessionsOnServer = [{id: 'a'}];
+      const adapter = axios.defaults.adapter as (config: InternalAxiosRequestConfig) => Promise<any>;
+      axios.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+        startup.abort(new Error('deleted'));
+        return await adapter(config);
+      };
+      await assert.rejects(settle(server.startSession({}, startup.signal)), /deleted/);
+      assert.deepEqual(
+        httpRequests.map(({method}) => method),
+        ['get'],
+      );
+      sinon.assert.notCalled(adb.forceStop);
+    });
+
+    it('does not stop the server packages if the startup is aborted while the old server terminates', async function () {
+      const startup = new AbortController();
+      sessionsOnServer = [{id: 'a'}];
+      adb.processExists.callsFake(async () => {
+        startup.abort(new Error('deleted'));
+        return false;
+      });
+      await assert.rejects(settle(server.startSession({}, startup.signal)), /deleted/);
+      sinon.assert.calledOnce(adb.processExists);
+      sinon.assert.notCalled(adb.forceStop);
+      assert.equal(processes.length, 0);
+    });
+
+    it('does not kill the uiautomator processes if the startup is aborted during the strict cleanup', async function () {
+      const startup = new AbortController();
+      exitOnStart = () => true;
+      adb.forceStop.callsFake(async () => {
+        // the first cleanup runs before the instrumentation is started
+        if (processes.length) {
+          startup.abort(new Error('deleted'));
+        }
+      });
+      await assert.rejects(settle(server.startSession({}, startup.signal)), /deleted/);
+      sinon.assert.notCalled(adb.killProcessesByName);
+      assert.equal(processes.length, 1);
+    });
+
     it('does not restart the instrumentation if the startup is aborted before the retry', async function () {
       const startup = new AbortController();
       exitOnStart = () => true;

@@ -231,7 +231,7 @@ export class UiAutomator2Server {
   }
 
   async startSession(caps: StringRecord, signal?: AbortSignal): Promise<void> {
-    await this.cleanupAutomationLeftovers();
+    await this.cleanupAutomationLeftovers(false, signal);
     if (caps.skipServerInstallation) {
       this.log.info(`'skipServerInstallation' is set. Attempting to use UIAutomator2 server from the device`);
     } else {
@@ -287,7 +287,7 @@ export class UiAutomator2Server {
         `The instrumentation process has been unexpectedly terminated. ` +
           `Retrying UiAutomator2 startup (#${retries} of ${maxRetries - 1})`,
       );
-      await this.cleanupAutomationLeftovers(true);
+      await this.cleanupAutomationLeftovers(true, signal);
       await sleep(delayBetweenRetries);
     }
 
@@ -499,7 +499,7 @@ export class UiAutomator2Server {
     }
   }
 
-  private async cleanupAutomationLeftovers(strictCleanup: boolean = false): Promise<void> {
+  private async cleanupAutomationLeftovers(strictCleanup: boolean = false, signal?: AbortSignal): Promise<void> {
     this.log.debug(`Performing ${strictCleanup ? 'strict' : 'shallow'} cleanup of automation leftovers`);
 
     const serverBase = `http://${this.host}:${this.systemPort}`;
@@ -510,6 +510,7 @@ export class UiAutomator2Server {
           timeout: SERVER_REQUEST_TIMEOUT_MS,
         })
       ).data as SessionsResponse;
+      signal?.throwIfAborted();
       const activeSessionIds = value.map(({id}) => id).filter(Boolean);
       if (activeSessionIds.length) {
         this.log.debug(`The following obsolete sessions are still running: ${activeSessionIds.join(', ')}`);
@@ -530,10 +531,13 @@ export class UiAutomator2Server {
       this.log.debug(`No obsolete sessions have been detected (${e.message})`);
     }
 
+    // the server on the device may already belong to a newer session
+    signal?.throwIfAborted();
     try {
       await Promise.all([this.adb.forceStop(SERVER_PACKAGE_ID), this.adb.forceStop(SERVER_TEST_PACKAGE_ID)]);
     } catch {}
     if (strictCleanup) {
+      signal?.throwIfAborted();
       // https://github.com/appium/appium/issues/10749
       try {
         await this.adb.killProcessesByName('uiautomator');

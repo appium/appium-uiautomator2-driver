@@ -109,6 +109,29 @@ describe('uiautomator2-server/session lifecycle', function () {
       assert.notEqual(driver.jwpProxyActive, true);
     });
 
+    it('does not reserve the MJPEG port if the session was deleted during the system port reservation', async function () {
+      driver.sessionStartup = new AbortController();
+      sinon
+        .stub(driver, 'allocateSystemPort')
+        .callsFake(async () => driver.sessionStartup?.abort(new Error('deleted')));
+      const allocateMjpegServerPort = sinon.stub(driver, 'allocateMjpegServerPort').resolves();
+      await assert.rejects(driver.performSessionExecution({}), /deleted/);
+      sinon.assert.notCalled(allocateMjpegServerPort);
+      sinon.assert.notCalled(driver.initUiAutomator2Server as sinon.SinonStub);
+      sinon.assert.notCalled(driver.initAUT as sinon.SinonStub);
+    });
+
+    it('does not touch the app if the session was deleted during the MJPEG port reservation', async function () {
+      driver.sessionStartup = new AbortController();
+      sinon.stub(driver, 'allocateSystemPort').resolves();
+      sinon
+        .stub(driver, 'allocateMjpegServerPort')
+        .callsFake(async () => driver.sessionStartup?.abort(new Error('deleted')));
+      await assert.rejects(driver.performSessionExecution({}), /deleted/);
+      sinon.assert.notCalled(driver.initUiAutomator2Server as sinon.SinonStub);
+      sinon.assert.notCalled(driver.initAUT as sinon.SinonStub);
+    });
+
     it('lets the server startup know when the session is deleted', async function () {
       driver.sessionStartup = new AbortController();
       await driver.performSessionExecution({});

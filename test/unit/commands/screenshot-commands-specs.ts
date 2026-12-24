@@ -69,6 +69,47 @@ describe('Screenshot commands', function () {
       assert.deepEqual([...data.subarray(-3)], [14 * 10, 24 * 8, 0]);
     });
 
+    describe('with an MJPEG stream', function () {
+      const STATUS_BAR = [255, 0, 0];
+      const CONTENT = [0, 0, 255];
+
+      // A frame of a 1080x2400 screen with a 100px high status bar, scaled the way the server does it
+      async function useFrame(scale: number): Promise<void> {
+        const width = Math.round(1080 * scale);
+        const height = Math.round(2400 * scale);
+        const statusBarHeight = Math.round(100 * scale);
+        const raw = Buffer.alloc(width * height * 3);
+        for (let i = 0; i < width * height; i++) {
+          raw.set(i < width * statusBarHeight ? STATUS_BAR : CONTENT, i * 3);
+        }
+        const png = await sharp(raw, {raw: {width, height, channels: 3}})
+          .png()
+          .toBuffer();
+        driver.mjpegStream = {lastChunkPNGBase64: sinon.stub().resolves(png.toString('base64'))} as any;
+      }
+
+      beforeEach(function () {
+        proxyCommand.withArgs('/window/current/size').resolves({width: 1080, height: 2400});
+        proxyCommand.withArgs('/appium/device/system_bars').resolves({statusBar: 100});
+      });
+
+      for (const [scale, expectedSize] of [
+        [1, [1080, 2300]],
+        [0.5, [540, 1150]],
+        [0.33, [356, 759]],
+      ] as [number, number[]][]) {
+        it(`should cut off the status bar of a frame scaled to ${scale * 100}%`, async function () {
+          await useFrame(scale);
+
+          const cropped = await driver.getViewportScreenshot();
+
+          const {data, info} = await sharp(Buffer.from(cropped, 'base64')).raw().toBuffer({resolveWithObject: true});
+          assert.deepEqual([info.width, info.height], expectedSize);
+          assert.deepEqual([...data.subarray(0, 3)], CONTENT);
+        });
+      }
+    });
+
     it('should be what mobile: viewportScreenshot returns', async function () {
       sinon.stub(driver, 'getViewportScreenshot').resolves('cropped');
       assert.equal(await driver.mobileViewportScreenshot(), 'cropped');

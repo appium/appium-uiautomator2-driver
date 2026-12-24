@@ -392,7 +392,7 @@ describe('uiautomator2-server/session', function () {
     it('installs the server with the configured timeout and adds all helper packages to the Doze whitelist', async function () {
       driver.opts.uiautomator2ServerInstallTimeout = 45000;
       await driver.initUiAutomator2Server();
-      sinon.assert.calledOnceWithExactly(installServerApk, 45000);
+      sinon.assert.calledOnceWithExactly(installServerApk, 45000, undefined);
       sinon.assert.calledOnceWithExactly(
         addToDeviceIdleWhitelist,
         'io.appium.settings',
@@ -400,6 +400,12 @@ describe('uiautomator2-server/session', function () {
         'io.appium.uiautomator2.server.test',
       );
       sinon.assert.callOrder(installServerApk, addToDeviceIdleWhitelist);
+    });
+
+    it('lets the server installation know when the session is deleted', async function () {
+      driver.sessionStartup = new AbortController();
+      await driver.initUiAutomator2Server();
+      sinon.assert.calledOnceWithExactly(installServerApk, sinon.match.any, driver.sessionStartup.signal);
     });
 
     it('skips the installation and the Doze whitelist when skipServerInstallation is set', async function () {

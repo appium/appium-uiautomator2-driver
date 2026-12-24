@@ -400,11 +400,7 @@ class AndroidUiautomator2Driver
       return [sessionId, result];
     } catch (e) {
       if (startup.signal.aborted) {
-        if (e !== startup.signal.reason) {
-          this.log.warn(`The startup of the deleted session has failed: ${(e as Error).message}`);
-        }
-        await this.releaseStartupLeftovers();
-        throw startup.signal.reason;
+        return await this.finishAbortedStartup(startup.signal, e);
       }
       await this.deleteSession();
       throw e;
@@ -508,6 +504,14 @@ class AndroidUiautomator2Driver
     return adb;
   }
 
+  private async finishAbortedStartup(signal: AbortSignal, err: unknown): Promise<never> {
+    if (err !== signal.reason) {
+      this.log.warn(`The startup of the deleted session has failed: ${(err as Error).message}`);
+    }
+    await this.releaseStartupLeftovers();
+    throw signal.reason;
+  }
+
   /**
    * Releases what an aborted startup has created on the host after the teardown.
    * The device is left alone, because a newer session may already use it.
@@ -519,13 +523,41 @@ class AndroidUiautomator2Driver
       // the failure is reported to the caller of deleteSession()
     }
     this.mjpegStream?.stop();
-    try {
-      await this.stopChromedriverProxies();
-      await this.adb?.stopLogcat();
-    } catch (err) {
-      this.log.warn(`Unable to stop the processes of the deleted session: ${(err as Error).message}`);
+    if (this._bidiServerLogListener) {
+      this.log.unwrap().off('log', this._bidiServerLogListener);
+    }
+    for (const stopProcess of [
+      async () => await this.killChromedrivers(),
+      async () => await this.adb?.stopLogcat(),
+      async () => await this.uiautomator2?.stopInstrumentationProcess(),
+    ]) {
+      try {
+        await stopProcess();
+      } catch (err) {
+        this.log.warn(`Unable to stop a process of the deleted session: ${(err as Error).message}`);
+      }
     }
     await this.releasePortForwards();
+  }
+
+  /** Unlike `stopChromedriverProxies`, does not quit the Chromedriver session, because that stops the browser. */
+  private async killChromedrivers(): Promise<void> {
+    this.suspendChromedriverProxy();
+    for (const [context, chromedriver] of Object.entries(this.sessionChromedrivers)) {
+      delete this.sessionChromedrivers[context];
+      chromedriver.removeAllListeners();
+      try {
+        await chromedriver.proc?.stop('SIGTERM');
+        // Chromedriver only removes its port forward when the session is quit
+        const address = this._chromedriverCapsCache.get(context)?.['goog:chromeOptions']?.debuggerAddress;
+        const port = /:(\d+)$/.exec(address ?? '')?.[1];
+        if (port) {
+          await this.adb.removePortForward(port);
+        }
+      } catch (err) {
+        this.log.warn(`Unable to clean up the Chromedriver for context ${context}: ${(err as Error).message}`);
+      }
+    }
   }
 
   private async teardownSession(): Promise<void> {

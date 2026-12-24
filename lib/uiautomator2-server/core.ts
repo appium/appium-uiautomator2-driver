@@ -133,8 +133,9 @@ export class UiAutomator2Server {
    * Installs the apks on to the device or emulator.
    *
    * @param installTimeout - Installation timeout
+   * @param signal - when aborted, the packages are not uninstalled or installed any more
    */
-  async installServerApk(installTimeout: number = SERVER_INSTALL_RETRIES * 1000): Promise<void> {
+  async installServerApk(installTimeout: number = SERVER_INSTALL_RETRIES * 1000, signal?: AbortSignal): Promise<void> {
     const packagesInfo = await Promise.all(
       [
         {
@@ -157,6 +158,7 @@ export class UiAutomator2Server {
     if (shouldInstallServerPackages && shouldUninstallServerPackages) {
       this.log.info('Full packages reinstall is going to be performed');
     }
+    signal?.throwIfAborted();
     if (shouldUninstallServerPackages) {
       const silentUninstallPkg = async (pkgId: string): Promise<void> => {
         try {
@@ -166,6 +168,7 @@ export class UiAutomator2Server {
         }
       };
       await Promise.all(packagesInfo.map(({appId}) => silentUninstallPkg(appId)));
+      signal?.throwIfAborted();
     }
     if (shouldInstallServerPackages) {
       const installPkg = async (pkgPath: string): Promise<void> => {
@@ -230,6 +233,13 @@ export class UiAutomator2Server {
     }
   }
 
+  /**
+   * Starts the server on the device and creates a session there.
+   *
+   * @param caps - session capabilities
+   * @param signal - stops the startup when aborted. The method then rejects with `signal.reason`
+   * and does not clean up the device or the instrumentation process.
+   */
   async startSession(caps: StringRecord, signal?: AbortSignal): Promise<void> {
     await this.cleanupAutomationLeftovers(false, signal);
     if (caps.skipServerInstallation) {
@@ -488,7 +498,7 @@ export class UiAutomator2Server {
     await started;
   }
 
-  private async stopInstrumentationProcess(): Promise<void> {
+  async stopInstrumentationProcess(): Promise<void> {
     try {
       if (this.instrumentationProcess?.isRunning) {
         await this.instrumentationProcess.stop();
@@ -528,6 +538,7 @@ export class UiAutomator2Server {
         this.log.debug('No obsolete sessions have been detected');
       }
     } catch (e: any) {
+      signal?.throwIfAborted();
       this.log.debug(`No obsolete sessions have been detected (${e.message})`);
     }
 

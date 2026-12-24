@@ -13,6 +13,15 @@ two ways:
   control over running sessions)
 
 Note that a single device under test should only be used in one session at a time.
+If a new session is started for a device that is already used by another session of the same Appium
+server, the older session is deleted, even if it has not finished starting yet.
+
+!!! warning
+
+    The new session waits at most 15 seconds for the older one to stop. An app installation that the
+    older session has already started cannot be cancelled. If it takes longer than that, it may
+    replace or close the app used by the new session. Make sure that the older session has finished
+    or failed before starting a new one for the same device.
 
 !!! tip
 

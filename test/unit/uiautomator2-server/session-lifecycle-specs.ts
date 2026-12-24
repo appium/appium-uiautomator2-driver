@@ -55,6 +55,16 @@ describe('uiautomator2-server/session lifecycle', function () {
         assert.equal(driver._wasAccessibilityEventsServiceEnabled, true);
       });
 
+      it('is left alone if the session was deleted during the device initialization', async function () {
+        driver.sessionStartup = new AbortController();
+        driver.opts.enableAccessibilityEventsService = true;
+        (driver.initDevice as sinon.SinonStub).callsFake(async () =>
+          driver.sessionStartup?.abort(new Error('deleted')),
+        );
+        await assert.rejects(driver.performSessionPreExecSetup(), /deleted/);
+        sinon.assert.notCalled(setState);
+      });
+
       it('fails the setup if it cannot be enabled', async function () {
         driver.opts.enableAccessibilityEventsService = true;
         setState.rejects(new Error('boom'));
@@ -230,6 +240,18 @@ describe('uiautomator2-server/session lifecycle', function () {
       await assert.rejects(driver.performSessionPostExecSetup(), /deleted/);
 
       sinon.assert.notCalled(setOrientation);
+    });
+
+    it('does not look for the webview if the session is deleted while the orientation is being set', async function () {
+      driver.sessionStartup = new AbortController();
+      driver.opts.orientation = 'LANDSCAPE';
+      driver.opts.autoWebview = true;
+      const defaultWebviewName = sinon.stub(driver, 'defaultWebviewName').returns('WEBVIEW_com.example');
+      setOrientation.callsFake(async () => driver.sessionStartup?.abort(new Error('deleted')));
+
+      await assert.rejects(driver.performSessionPostExecSetup(), /deleted/);
+
+      sinon.assert.notCalled(defaultWebviewName);
     });
 
     it('does not retry to enter the webview after the session is deleted', async function () {

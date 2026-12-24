@@ -125,9 +125,11 @@ export async function allocateSystemPort(this: AndroidUiautomator2Driver) {
 
 /** Removes the UiAutomator2 server port forward. */
 export async function releaseSystemPort(this: AndroidUiautomator2Driver) {
-  if (this.systemPort && this.adb) {
-    await this.adb.removePortForward(this.systemPort);
+  const port = this.systemPort;
+  if (port && this.adb) {
+    // a failed removal is not repeated, because another session may already use the port
     this.systemPort = undefined;
+    await this.adb.removePortForward(port);
   }
 }
 
@@ -153,9 +155,10 @@ export async function allocateMjpegServerPort(this: AndroidUiautomator2Driver) {
 
 /** Removes the MJPEG port forward created by this session. */
 export async function releaseMjpegServerPort(this: AndroidUiautomator2Driver) {
-  if (this.mjpegServerPort && this.adb) {
-    await this.adb.removePortForward(this.mjpegServerPort);
+  const port = this.mjpegServerPort;
+  if (port && this.adb) {
     this.mjpegServerPort = undefined;
+    await this.adb.removePortForward(port);
   }
 }
 
@@ -213,6 +216,7 @@ export async function performPreExecSetup(this: AndroidUiautomator2Driver): Prom
   preflightPromises.push(
     (async () => {
       await this.initDevice();
+      this.sessionStartup?.signal.throwIfAborted();
       // Requires io.appium.settings, which is installed by initDevice()
       await enableAccessibilityEventsService.call(this);
     })(),
@@ -395,7 +399,7 @@ export async function initServer(this: AndroidUiautomator2Driver) {
   if (this.opts.skipServerInstallation) {
     this.log.info(`'skipServerInstallation' is set. Skipping UIAutomator2 server installation.`);
   } else {
-    await this.uiautomator2.installServerApk(this.opts.uiautomator2ServerInstallTimeout);
+    await this.uiautomator2.installServerApk(this.opts.uiautomator2ServerInstallTimeout, this.sessionStartup?.signal);
     try {
       await this.requireAdb().addToDeviceIdleWhitelist(SETTINGS_HELPER_ID, SERVER_PACKAGE_ID, SERVER_TEST_PACKAGE_ID);
     } catch (e) {

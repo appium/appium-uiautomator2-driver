@@ -144,12 +144,15 @@ describe('driver.js', function () {
         sandbox.stub(driver, 'prepareSessionApp').resolves();
         const removePortForward = sandbox.stub(adb, 'removePortForward').resolves();
         const stopLogcat = adb.stopLogcat as sinon.SinonStub;
-        const stopChromedrivers = sandbox.stub(driver, 'stopChromedriverProxies').resolves();
+        const server = sandbox.createStubInstance(UiAutomator2Server);
+        const serverLogListener = sandbox.stub();
+        const removeLogListener = sandbox.spy(driver.log.unwrap(), 'off');
         sandbox.stub(driver, 'startUiAutomator2Session').callsFake(async () => {
           await driver.startUnexpectedShutdown();
           sinon.assert.notCalled(removePortForward);
           stopLogcat.resetHistory();
-          stopChromedrivers.resetHistory();
+          driver.uiautomator2 = server;
+          driver._bidiServerLogListener = serverLogListener;
           driver.systemPort = 8201;
           throw new Error('the device is busy');
         });
@@ -158,9 +161,72 @@ describe('driver.js', function () {
 
         sinon.assert.calledOnceWithExactly(removePortForward, 8201);
         sinon.assert.calledOnce(stopLogcat);
-        sinon.assert.calledOnce(stopChromedrivers);
+        sinon.assert.calledOnce(server.stopInstrumentationProcess);
+        sinon.assert.calledWithExactly(removeLogListener, 'log', serverLogListener);
         // the device may already belong to a newer session
         sinon.assert.calledOnce(restoreAppState);
+        sinon.assert.notCalled(server.deleteSession);
+      });
+
+      it('does not remove a port forward again if the teardown failed to do it', async function () {
+        sandbox.stub(driver, 'prepareSessionApp').resolves();
+        const removePortForward = sandbox.stub(adb, 'removePortForward').rejects(new Error('the response is lost'));
+        sandbox.stub(driver, 'startUiAutomator2Session').callsFake(async () => {
+          driver.systemPort = 8201;
+          driver.mjpegServerPort = 9100;
+          await driver.startUnexpectedShutdown();
+          return {} as any;
+        });
+
+        await assert.rejects(driver.createSession(CAPS), /session could not be created/);
+
+        assert.deepEqual(removePortForward.args, [[8201], [9100]]);
+      });
+
+      it('kills a late Chromedriver without quitting its session', async function () {
+        sandbox.stub(driver, 'prepareSessionApp').resolves();
+        const removePortForward = sandbox.stub(adb, 'removePortForward').resolves();
+        const chromedriver = {
+          removeAllListeners: sandbox.stub(),
+          stop: sandbox.stub().resolves(),
+          proc: {stop: sandbox.stub().resolves()},
+        };
+        sandbox.stub(driver, 'startUiAutomator2Session').callsFake(async () => {
+          await driver.startUnexpectedShutdown();
+          (adb.stopLogcat as sinon.SinonStub).resetHistory();
+          driver.sessionChromedrivers.CHROMIUM = chromedriver as any;
+          driver._chromedriverCapsCache.set('CHROMIUM', {
+            'goog:chromeOptions': {debuggerAddress: 'localhost:53590'},
+          });
+          return {} as any;
+        });
+
+        await assert.rejects(driver.createSession(CAPS), /session could not be created/);
+
+        // quitting the session would stop the browser of a newer session
+        sinon.assert.notCalled(chromedriver.stop);
+        sinon.assert.calledOnceWithExactly(chromedriver.proc.stop, 'SIGTERM');
+        sinon.assert.calledOnce(chromedriver.removeAllListeners);
+        sinon.assert.calledOnceWithExactly(removePortForward, '53590');
+        assert.deepEqual(driver.sessionChromedrivers, {});
+      });
+
+      it('stops the other processes if one of them cannot be stopped', async function () {
+        sandbox.stub(driver, 'prepareSessionApp').resolves();
+        const server = sandbox.createStubInstance(UiAutomator2Server);
+        sandbox.stub(driver, 'startUiAutomator2Session').callsFake(async () => {
+          await driver.startUnexpectedShutdown();
+          sandbox.stub(driver, 'suspendChromedriverProxy').throws(new Error('no chromedriver'));
+          (adb.stopLogcat as sinon.SinonStub).resetHistory();
+          (adb.stopLogcat as sinon.SinonStub).rejects(new Error('no logcat'));
+          driver.uiautomator2 = server;
+          return {} as any;
+        });
+
+        await assert.rejects(driver.createSession(CAPS), /session could not be created/);
+
+        sinon.assert.calledOnce(adb.stopLogcat as sinon.SinonStub);
+        sinon.assert.calledOnce(server.stopInstrumentationProcess);
       });
 
       it('does not start the server if its installation outlives the teardown', async function () {

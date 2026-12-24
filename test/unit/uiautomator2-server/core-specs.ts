@@ -511,6 +511,7 @@ describe('UiAutomator2Server', function () {
         ['get'],
       );
       sinon.assert.notCalled(adb.forceStop);
+      sinon.assert.neverCalledWithMatch(debug, 'No obsolete sessions');
     });
 
     it('does not stop the server packages if the startup is aborted while the old server terminates', async function () {
@@ -634,6 +635,24 @@ describe('UiAutomator2Server', function () {
         timeout: 777,
         timeoutCapName: 'uiautomator2ServerInstallTimeout',
       });
+    });
+
+    it('does not replace the servers if the startup is aborted while they are being inspected', async function () {
+      const startup = new AbortController();
+      adb.getApplicationInstallState.callsFake(async () => {
+        startup.abort(new Error('deleted'));
+        return adb.APP_INSTALL_STATE.NEWER_VERSION_INSTALLED;
+      });
+      await assert.rejects(settle(server.installServerApk(777, startup.signal)), /deleted/);
+      sinon.assert.notCalled(adb.uninstallApk);
+      sinon.assert.notCalled(adb.install);
+    });
+
+    it('does not install the servers if the startup is aborted while the old ones are uninstalled', async function () {
+      const startup = new AbortController();
+      adb.uninstallApk.callsFake(async () => startup.abort(new Error('deleted')));
+      await assert.rejects(settle(server.installServerApk(777, startup.signal)), /deleted/);
+      sinon.assert.notCalled(adb.install);
     });
 
     it('installs even if an old server cannot be uninstalled', async function () {

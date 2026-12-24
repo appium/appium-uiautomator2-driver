@@ -212,7 +212,7 @@ export class UiAutomator2Server {
             },
           );
         } catch {
-          throw this.startupError(
+          throw this.createStartupError(
             `The instrumentation process cannot be initialized within ${timeout}ms timeout. ` +
               'Make sure the application under test does not crash and investigate the logcat output. ' +
               `You could also try to increase the value of 'uiautomator2ServerLaunchTimeout' capability`,
@@ -225,7 +225,7 @@ export class UiAutomator2Server {
 
       retries++;
       if (retries >= maxRetries) {
-        throw this.startupError(
+        throw this.createStartupError(
           'The instrumentation process cannot be initialized. ' +
             'Make sure the application under test does not crash and investigate the logcat output.',
         );
@@ -255,7 +255,7 @@ export class UiAutomator2Server {
     this.startupHint ??= getStartupHint(line);
   };
 
-  private startupError(message: string): Error {
+  private createStartupError(message: string): Error {
     return this.log.errorWithException(this.startupHint ? `${message}\nHint: ${this.startupHint}` : message);
   }
 

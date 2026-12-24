@@ -3,6 +3,7 @@ import {EventEmitter} from 'node:events';
 import {describe, it, beforeEach, afterEach, mock} from 'node:test';
 
 import {ADB} from 'appium-adb';
+import {version as serverVersion} from 'appium-uiautomator2-server';
 import {logger} from 'appium/support.js';
 import axios, {type InternalAxiosRequestConfig} from 'axios';
 import sinon from 'sinon';
@@ -13,6 +14,7 @@ const log = logger.getLogger('UiAutomator2');
 const defaultAdapter = axios.defaults.adapter;
 
 class FakeProcess extends EventEmitter {
+  proc = new EventEmitter();
   isRunning = false;
   stop = sinon.stub().callsFake(async () => {
     this.isRunning = false;
@@ -213,6 +215,86 @@ describe('UiAutomator2Server', function () {
       sinon.assert.calledOnce(adb.createSubProcess);
     });
 
+    it('reports the running version once the server is ready', async function () {
+      const status = command.withArgs('/status');
+      status.onFirstCall().resolves({ready: false, build: {version: 'pending'}});
+      status.onSecondCall().resolves({ready: true, build: {version: serverVersion}});
+      await settle(server.startSession({}));
+      sinon.assert.calledTwice(status);
+      sinon.assert.calledWith(
+        log.info as unknown as sinon.SinonStub,
+        `Connected to UiAutomator2 server ${serverVersion}`,
+      );
+      sinon.assert.notCalled(warn);
+    });
+
+    const [major, minor, patch] = serverVersion.split('.').map(Number);
+    for (const version of [`${major - 1}.0.0`, `${major}.${minor}.${patch + 1}`]) {
+      it(`warns about server ${version} without blocking session creation`, async function () {
+        command.withArgs('/status').resolves({ready: true, build: {version}});
+        await server.startSession({skipServerInstallation: true});
+        sinon.assert.calledWith(
+          warn,
+          `Connected to UiAutomator2 server ${version}, which differs from the bundled version ${serverVersion}`,
+        );
+        sinon.assert.calledWith(command, '/session', 'POST');
+      });
+    }
+
+    for (const version of [`${major}.0.0`, `${serverVersion}-alpha.1`, 'unknown']) {
+      it(`reports server ${version} without a warning`, async function () {
+        command.withArgs('/status').resolves({ready: true, build: {version}});
+        await server.startSession({});
+        sinon.assert.notCalled(warn);
+        sinon.assert.calledWith(log.info as unknown as sinon.SinonStub, `Connected to UiAutomator2 server ${version}`);
+      });
+    }
+
+    it('skips the next readiness request if instrumentation exits between polls', async function () {
+      const status = command.withArgs('/status');
+      status.onFirstCall().callsFake(async () => {
+        setTimeout(() => processes[0].emit('exit', 1, null), 10);
+        return {ready: false};
+      });
+      status.resolves({ready: true});
+      await settle(server.startSession({}));
+      assert.equal(processes.length, 2);
+      sinon.assert.calledTwice(status);
+    });
+
+    it('retries on exit without waiting for a pending status request', async function () {
+      const status = command.withArgs('/status');
+      const pending = Promise.withResolvers<{ready: boolean}>();
+      status.onFirstCall().callsFake(() => {
+        setTimeout(() => processes[0].emit('exit', 1, null), 10);
+        return pending.promise;
+      });
+      status.resolves({ready: true});
+      await settle(server.startSession({}));
+      pending.resolve({ready: false});
+      await new Promise((resolve) => setImmediate(resolve));
+      mock.timers.tick(1000);
+      assert.equal(processes.length, 2);
+      sinon.assert.calledTwice(status);
+      assert.equal(processes[1].listenerCount('exit'), 1);
+    });
+
+    it('stops polling when instrumentation exits during a not-ready response', async function () {
+      const status = command.withArgs('/status').callsFake(async () => {
+        processes.at(-1)!.emit('exit', 1, null);
+        return {ready: false};
+      });
+      await assert.rejects(settle(server.startSession({})), /cannot be initialized\./);
+      sinon.assert.calledTwice(status);
+    });
+
+    it('accepts a legacy status without build details', async function () {
+      command.withArgs('/status').resolves({ready: true});
+      await server.startSession({});
+      sinon.assert.notCalled(warn);
+      sinon.assert.calledWith(command, '/session', 'POST');
+    });
+
     it('keeps polling the status until the server answers', async function () {
       command.withArgs('/status').onFirstCall().rejects(new Error('down'));
       command.withArgs('/status').onSecondCall().rejects(new Error('down'));
@@ -229,6 +311,73 @@ describe('UiAutomator2Server', function () {
         /cannot be initialized within 3000ms timeout.*uiautomator2ServerLaunchTimeout/,
       );
       sinon.assert.neverCalledWith(command, '/session', 'POST');
+    });
+
+    it('keeps complete lines from both streams on timeout', async function () {
+      const status = command.withArgs('/status').rejects(new Error('down'));
+      status.onFirstCall().callsFake(async () => {
+        processes[0].emit('line-stdout', 'x'.repeat(1000));
+        processes[0].emit('line-stdout', 'INSTRUMENTATION_RESULT: shortMsg=Process crashed.');
+        processes[0].emit('line-stderr', 'runner failed');
+        throw new Error('down');
+      });
+      await assert.rejects(
+        settle(server.startSession({uiautomator2ServerLaunchTimeout: 3000})),
+        /Instrumentation output:\nINSTRUMENTATION_RESULT: shortMsg=Process crashed\.\nrunner failed$/,
+      );
+    });
+
+    it('keeps a complete diagnostic before an oversized dump', async function () {
+      command.withArgs('/status').callsFake(async () => {
+        const proc = processes.at(-1)!;
+        proc.emit('line-stderr', 'Process crashed');
+        proc.emit('line-stdout', 'x'.repeat(5000));
+        proc.emit('exit', 1, null);
+        proc.proc.emit('close');
+        throw new Error('down');
+      });
+      await assert.rejects(settle(server.startSession({})), /Instrumentation output:\nProcess crashed$/);
+    });
+
+    it('truncates an oversized final line without splitting a surrogate pair', async function () {
+      command.withArgs('/status').callsFake(async () => {
+        const proc = processes.at(-1)!;
+        proc.emit('line-stdout', 'x'.repeat(1022) + '😀end');
+        proc.emit('exit', 1, null);
+        proc.proc.emit('close');
+        throw new Error('down');
+      });
+      await assert.rejects(settle(server.startSession({})), /Instrumentation output:\nx{1022}…$/);
+    });
+
+    it('waits for the child pipes to close before reporting the last exit', async function () {
+      exitOnStart = (index) => index === 0;
+      command.withArgs('/status').callsFake(async () => {
+        const proc = processes.at(-1)!;
+        proc.emit('exit', 1, null);
+        setTimeout(() => {
+          proc.emit('line-stderr', 'late diagnostic');
+          proc.proc.emit('close');
+        }, 10);
+        throw new Error('down');
+      });
+      await assert.rejects(settle(server.startSession({})), /Instrumentation output:\nlate diagnostic$/);
+    });
+
+    it('stops capturing output once startup succeeds', async function () {
+      await server.startSession({});
+      processes[0].emit('line-stdout', 'after startup');
+      assert.equal((server as unknown as {startupOutput: string | null}).startupOutput, null);
+    });
+
+    it('only includes output from the final attempt when instrumentation exits', async function () {
+      command.withArgs('/status').callsFake(async () => {
+        const proc = processes.at(-1)!;
+        proc.emit('line-stderr', `failed attempt ${processes.length}`);
+        proc.emit('exit', 1, null);
+        throw new Error('down');
+      });
+      await assert.rejects(settle(server.startSession({})), /Instrumentation output:\nfailed attempt 2$/);
     });
 
     it('restarts the instrumentation once if it dies on startup', async function () {
@@ -252,9 +401,75 @@ describe('UiAutomator2Server', function () {
       sinon.assert.neverCalledWith(command, '/session', 'POST');
     });
 
+    for (const [diagnostic, advice] of [
+      [
+        'Unable to find instrumentation info for: ComponentInfo{io.appium.uiautomator2.server.test/runner}',
+        'pm list instrumentation',
+      ],
+      ['Unable to find instrumentation target package: io.appium.uiautomator2.server', 'current Android user'],
+      [
+        'Package io.appium.uiautomator2.server.test does not have a signature matching the target io.appium.uiautomator2.server',
+        'same certificate',
+      ],
+    ] as const) {
+      it(`adds a single hint for ${diagnostic}`, async function () {
+        command.withArgs('/status').callsFake(async () => {
+          const proc = processes.at(-1)!;
+          proc.emit('line-stderr', diagnostic);
+          proc.emit('line-stdout', diagnostic);
+          proc.emit('exit', 1, null);
+          throw new Error('down');
+        });
+        await assert.rejects(settle(server.startSession({})), (err: Error) => {
+          assert.equal(err.message.match(/Hint:/g)?.length, 1);
+          assert.ok(err.message.includes(advice));
+          assert.ok(
+            err.message.includes('Uninstall io.appium.uiautomator2.server.test and io.appium.uiautomator2.server'),
+          );
+          assert.ok(err.message.includes("'appium:skipServerInstallation' set to false"));
+          assert.match(err.message, /troubleshooting\/#instrumentation-startup-failures/);
+          return true;
+        });
+      });
+    }
+
+    it('adds a hint on timeout even when the process has not exited', async function () {
+      command.withArgs('/status').callsFake(async () => {
+        processes[0].emit(
+          'line-stderr',
+          'Unable to find instrumentation target package: io.appium.uiautomator2.server',
+        );
+        throw new Error('down');
+      });
+      await assert.rejects(
+        settle(server.startSession({uiautomator2ServerLaunchTimeout: 3000})),
+        /timeout.*\nHint: .*current Android user/s,
+      );
+    });
+
+    it('does not carry a hint over to an unrelated failure on retry', async function () {
+      command.withArgs('/status').callsFake(async () => {
+        const proc = processes.at(-1)!;
+        proc.emit(
+          'line-stdout',
+          processes.length === 1 ? 'Unable to find instrumentation info for: runner' : 'Process crashed',
+        );
+        proc.emit('exit', 1, null);
+        throw new Error('down');
+      });
+      await assert.rejects(settle(server.startSession({})), (err: Error) => {
+        assert.match(err.message, /cannot be initialized/);
+        assert.doesNotMatch(err.message, /Hint:/);
+        return true;
+      });
+    });
+
     it('gives up if the instrumentation keeps dying', async function () {
       exitOnStart = () => true;
-      await assert.rejects(settle(server.startSession({})), /The instrumentation process cannot be initialized\./);
+      await assert.rejects(settle(server.startSession({})), {
+        message:
+          'The instrumentation process cannot be initialized. Make sure the application under test does not crash and investigate the logcat output.',
+      });
       assert.equal(processes.length, 2);
       sinon.assert.notCalled(command);
     });

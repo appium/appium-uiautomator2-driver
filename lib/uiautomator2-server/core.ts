@@ -14,6 +14,8 @@ import type {SubProcess} from 'teen_process';
 import {SERVER_PACKAGE_ID, SERVER_TEST_PACKAGE_ID} from './packages.js';
 
 const SERVER_LAUNCH_TIMEOUT_MS = 30000;
+const MAX_STARTUP_OUTPUT_LENGTH = 1024;
+const OUTPUT_DRAIN_TIMEOUT_MS = 250;
 const SERVER_INSTALL_RETRIES = 20;
 const SERVICES_LAUNCH_TIMEOUT_MS = 30000;
 const SERVER_SHUTDOWN_TIMEOUT_MS = 5000;
@@ -86,6 +88,8 @@ export class UiAutomator2Server {
   private readonly disableWindowAnimation!: boolean;
   private readonly disableSuppressAccessibilityService?: boolean;
   private readonly log: AppiumLogger;
+  private instrumentationClosed?: Promise<void>;
+  private startupOutput: string | null = null;
   private instrumentationProcess: SubProcess | null = null;
 
   constructor(log: AppiumLogger, opts: UiAutomator2ServerOptions) {
@@ -191,6 +195,7 @@ export class UiAutomator2Server {
       try {
         await this.stopInstrumentationProcess();
       } catch {}
+      this.startupOutput = '';
       await this.startInstrumentationProcess();
       if (!this.jwproxy.didInstrumentationExit) {
         try {
@@ -213,11 +218,13 @@ export class UiAutomator2Server {
           throw this.log.errorWithException(
             `The instrumentation process cannot be initialized within ${timeout}ms timeout. ` +
               'Make sure the application under test does not crash and investigate the logcat output. ' +
-              `You could also try to increase the value of 'uiautomator2ServerLaunchTimeout' capability`,
+              `You could also try to increase the value of 'uiautomator2ServerLaunchTimeout' capability` +
+              (await this.formatStartupOutput()),
           );
         }
       }
       if (!this.jwproxy.didInstrumentationExit) {
+        this.startupOutput = null;
         break;
       }
 
@@ -225,7 +232,8 @@ export class UiAutomator2Server {
       if (retries >= maxRetries) {
         throw this.log.errorWithException(
           'The instrumentation process cannot be initialized. ' +
-            'Make sure the application under test does not crash and investigate the logcat output.',
+            'Make sure the application under test does not crash and investigate the logcat output.' +
+            (await this.formatStartupOutput()),
         );
       }
       this.log.warn(
@@ -379,6 +387,14 @@ export class UiAutomator2Server {
     }
   }
 
+  private async formatStartupOutput(): Promise<string> {
+    // A final unterminated line may arrive after exit. A descendant can keep a pipe open.
+    if (this.jwproxy.didInstrumentationExit && this.instrumentationClosed) {
+      await Promise.race([this.instrumentationClosed, sleep(OUTPUT_DRAIN_TIMEOUT_MS)]);
+    }
+    return this.startupOutput ? `\nInstrumentation output:\n${this.startupOutput.trimEnd()}` : '';
+  }
+
   private async startInstrumentationProcess(): Promise<void> {
     const cmd = ['am', 'instrument', '-w'];
     if (this.disableWindowAnimation) {
@@ -392,15 +408,24 @@ export class UiAutomator2Server {
     cmd.push(INSTRUMENTATION_TARGET);
     this.instrumentationProcess = this.adb.createSubProcess(['shell', ...cmd]);
     for (const streamName of ['stderr', 'stdout'] as const) {
-      this.instrumentationProcess.on(`line-${streamName}`, (line: string) =>
-        this.log.debug(`[Instrumentation] ${line}`),
-      );
+      this.instrumentationProcess.on(`line-${streamName}`, (line: string) => {
+        this.log.debug(`[Instrumentation] ${line}`);
+        if (this.startupOutput !== null && line.trim()) {
+          this.startupOutput = getStartupOutputTail(this.startupOutput ? `${this.startupOutput}\n${line}` : line);
+        }
+      });
     }
     this.instrumentationProcess.once('exit', (code: number | null, signal: string | null) => {
       this.log.debug(`[Instrumentation] The process has exited with code ${code}, signal ${signal}`);
       this.jwproxy.didInstrumentationExit = true;
     });
-    await this.instrumentationProcess.start(0);
+    // teen_process clears proc on exit and does not forward the child close event.
+    const started = this.instrumentationProcess.start(0);
+    const child = this.instrumentationProcess.proc;
+    this.instrumentationClosed = child
+      ? new Promise<void>((resolve) => child.once('close', () => resolve()))
+      : undefined;
+    await started;
   }
 
   private async stopInstrumentationProcess(): Promise<void> {
@@ -484,4 +509,28 @@ export class UiAutomator2Server {
       );
     }
   }
+}
+
+/** Keep up to 1024 characters of whole lines. Shorten an oversized line only if no complete line fits. */
+function getStartupOutputTail(output: string): string {
+  if (output.length <= MAX_STARTUP_OUTPUT_LENGTH) {
+    return output;
+  }
+  const lines = output.split('\n');
+  let tail = '';
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const line = lines[i];
+    if (line.length > MAX_STARTUP_OUTPUT_LENGTH) {
+      continue;
+    }
+    if (tail.length + line.length + 1 > MAX_STARTUP_OUTPUT_LENGTH && tail) {
+      break;
+    }
+    tail = tail ? `${line}\n${tail}` : line;
+  }
+  if (tail) {
+    return tail;
+  }
+  const prefix = lines[lines.length - 1].slice(0, MAX_STARTUP_OUTPUT_LENGTH - 1);
+  return prefix.replace(/[\uD800-\uDBFF]$/u, '') + '…';
 }

@@ -261,6 +261,23 @@ describe('UiAutomator2Server', function () {
       sinon.assert.calledTwice(status);
     });
 
+    it('retries on exit without waiting for a pending status request', async function () {
+      const status = command.withArgs('/status');
+      const pending = Promise.withResolvers<{ready: boolean}>();
+      status.onFirstCall().callsFake(() => {
+        setTimeout(() => processes[0].emit('exit', 1, null), 10);
+        return pending.promise;
+      });
+      status.resolves({ready: true});
+      await settle(server.startSession({}));
+      pending.resolve({ready: false});
+      await new Promise((resolve) => setImmediate(resolve));
+      mock.timers.tick(1000);
+      assert.equal(processes.length, 2);
+      sinon.assert.calledTwice(status);
+      assert.equal(processes[1].listenerCount('exit'), 1);
+    });
+
     it('stops polling when instrumentation exits during a not-ready response', async function () {
       const status = command.withArgs('/status').callsFake(async () => {
         processes.at(-1)!.emit('exit', 1, null);

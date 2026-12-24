@@ -176,11 +176,36 @@ export class UiAutomator2Server {
     await this.verifyServicesAvailability();
   }
 
-  private async isServerReady(): Promise<boolean> {
-    const status = (await this.jwproxy.command('/status', 'GET')) as ServerStatus | null;
-    if (status?.ready === false) {
-      return false;
+  private async waitForServerStatus(timeout: number): Promise<ServerStatus | null> {
+    const proc = this.instrumentationProcess;
+    const exit = Promise.withResolvers<null>();
+    const onExit = () => exit.resolve(null);
+    proc?.once('exit', onExit);
+    let stopped = false;
+    try {
+      const ready = waitForCondition(
+        async () => {
+          // A pending poll may wake after the race ends, even during the next attempt.
+          if (stopped || this.jwproxy.didInstrumentationExit) {
+            return {};
+          }
+          try {
+            const status = (await this.jwproxy.command('/status', 'GET')) as ServerStatus | null;
+            return status?.ready === false && !stopped ? false : (status ?? {});
+          } catch {
+            return stopped ? {} : false;
+          }
+        },
+        {waitMs: timeout, intervalMs: 1000},
+      );
+      return (await Promise.race([ready, exit.promise])) || null;
+    } finally {
+      stopped = true;
+      proc?.off('exit', onExit);
     }
+  }
+
+  private logServerVersion(status: ServerStatus): void {
     const version = status?.build?.version;
     if (typeof version === 'string' && version) {
       const running = util.coerceVersion(version, false);
@@ -197,7 +222,6 @@ export class UiAutomator2Server {
         );
       }
     }
-    return true;
   }
 
   async startSession(caps: StringRecord): Promise<void> {
@@ -222,30 +246,18 @@ export class UiAutomator2Server {
       } catch {}
       await this.startInstrumentationProcess();
       if (!this.jwproxy.didInstrumentationExit) {
+        let status: ServerStatus | null;
         try {
-          await waitForCondition(
-            async () => {
-              try {
-                if (this.jwproxy.didInstrumentationExit) {
-                  return true;
-                }
-                return (await this.isServerReady()) || this.jwproxy.didInstrumentationExit;
-              } catch {
-                // short circuit to retry or fail fast
-                return this.jwproxy.didInstrumentationExit;
-              }
-            },
-            {
-              waitMs: timeout,
-              intervalMs: 1000,
-            },
-          );
+          status = await this.waitForServerStatus(timeout);
         } catch {
           throw this.log.errorWithException(
             `The instrumentation process cannot be initialized within ${timeout}ms timeout. ` +
               'Make sure the application under test does not crash and investigate the logcat output. ' +
               `You could also try to increase the value of 'uiautomator2ServerLaunchTimeout' capability`,
           );
+        }
+        if (status && !this.jwproxy.didInstrumentationExit) {
+          this.logServerVersion(status);
         }
       }
       if (!this.jwproxy.didInstrumentationExit) {

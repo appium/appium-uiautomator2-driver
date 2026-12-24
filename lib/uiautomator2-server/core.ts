@@ -12,6 +12,7 @@ import axios from 'axios';
 import type {SubProcess} from 'teen_process';
 
 import {SERVER_PACKAGE_ID, SERVER_TEST_PACKAGE_ID} from './packages.js';
+import {getStartupHint} from './startup-hints.js';
 
 const SERVER_LAUNCH_TIMEOUT_MS = 30000;
 const MAX_STARTUP_OUTPUT_LENGTH = 1024;
@@ -87,6 +88,7 @@ export class UiAutomator2Server {
   public readonly proxyReqRes: typeof UIA2Proxy.prototype.proxyReqRes;
   public readonly proxyCommand: typeof UIA2Proxy.prototype.command;
 
+  private startupHint?: string;
   private readonly host!: string;
   private readonly systemPort!: number;
   private readonly adb!: ADB;
@@ -255,7 +257,7 @@ export class UiAutomator2Server {
         try {
           status = await this.waitForServerStatus(timeout);
         } catch {
-          throw this.log.errorWithException(
+          throw this.createStartupError(
             `The instrumentation process cannot be initialized within ${timeout}ms timeout. ` +
               'Make sure the application under test does not crash and investigate the logcat output. ' +
               `You could also try to increase the value of 'uiautomator2ServerLaunchTimeout' capability` +
@@ -273,7 +275,7 @@ export class UiAutomator2Server {
 
       retries++;
       if (retries >= maxRetries) {
-        throw this.log.errorWithException(
+        throw this.createStartupError(
           'The instrumentation process cannot be initialized. ' +
             'Make sure the application under test does not crash and investigate the logcat output.' +
             (await this.formatStartupOutput()),
@@ -287,6 +289,8 @@ export class UiAutomator2Server {
       await sleep(delayBetweenRetries);
     }
 
+    this.instrumentationProcess?.off('line-stdout', this.captureStartupHint);
+    this.instrumentationProcess?.off('line-stderr', this.captureStartupHint);
     this.log.debug(
       `The initialization of the instrumentation process took ` + `${timer.getDuration().asMilliSeconds.toFixed(0)}ms`,
     );
@@ -323,6 +327,14 @@ export class UiAutomator2Server {
     try {
       await Promise.all([this.adb.forceStop(SERVER_PACKAGE_ID), this.adb.forceStop(SERVER_TEST_PACKAGE_ID)]);
     } catch {}
+  }
+
+  private readonly captureStartupHint = (line: string): void => {
+    this.startupHint ??= getStartupHint(line);
+  };
+
+  private createStartupError(message: string): Error {
+    return this.log.errorWithException(this.startupHint ? `${message}\nHint: ${this.startupHint}` : message);
   }
 
   private async prepareServerPackage(appPath: string, appId: string): Promise<PackageInfo> {
@@ -450,6 +462,9 @@ export class UiAutomator2Server {
     cmd.push('-e', 'disableAnalytics', 'true');
     cmd.push(INSTRUMENTATION_TARGET);
     this.instrumentationProcess = this.adb.createSubProcess(['shell', ...cmd]);
+    this.startupHint = undefined;
+    this.instrumentationProcess.on('line-stdout', this.captureStartupHint);
+    this.instrumentationProcess.on('line-stderr', this.captureStartupHint);
     for (const streamName of ['stderr', 'stdout'] as const) {
       this.instrumentationProcess.on(`line-${streamName}`, (line: string) => {
         this.log.debug(`[Instrumentation] ${line}`);

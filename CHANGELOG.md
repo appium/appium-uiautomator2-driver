@@ -1,3 +1,9 @@
+## [10.11.0](https://github.com/appium/appium-uiautomator2-driver/compare/v10.10.1...v10.11.0) (2026-12-24)
+
+### Features
+
+* report the running UiAutomator2 server version during session startup ([#1134](https://github.com/appium/appium-uiautomator2-driver/issues/1134)) ([3548c8b](https://github.com/appium/appium-uiautomator2-driver/commit/3548c8b004a3a1f7ed9647ad8e41e7cfb3d76ee1))
+
 ## [10.10.1](https://github.com/appium/appium-uiautomator2-driver/compare/v10.10.0...v10.10.1) (2026-12-24)
 
 ### Bug Fixes

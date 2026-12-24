@@ -1,4 +1,6 @@
+const ELLIPSIS = '…';
 const LIMIT = 1024;
+// Reserve at most half the output for the two headers and their newlines.
 const HEADER_LIMIT = LIMIT / 4 - 1;
 // AndroidJUnitRunner prints "Error in testName(...):" before the qualified exception.
 const EXCEPTION = /(?:^|[\s=:])(?:[\w$]+\.)+[\w$]*(?:Error|Exception|Throwable)(?=[:\s]|$)/;
@@ -12,7 +14,8 @@ interface Header {
 /** Keep a bounded tail plus the first exception and the most recent cause. */
 export class StartupOutput {
   private readonly lines: string[] = [];
-  private length = 0;
+  // Count a newline for every line, including the last one, to simplify eviction.
+  private bufferedLength = 0;
   private firstIndex = 0;
   private exception?: Header;
   private cause?: Header;
@@ -23,34 +26,23 @@ export class StartupOutput {
       return;
     }
 
-    const index = this.firstIndex + this.lines.length;
-    const isCause = CAUSE.test(line);
-    const isException = !this.exception && !isCause && EXCEPTION.test(line);
-    if (isCause || isException) {
-      const header = {index, text: shorten(line, HEADER_LIMIT)};
-      if (isCause) {
-        this.cause = header;
-      } else {
-        this.exception = header;
-      }
-    }
-
-    if (line.length > LIMIT && this.lines.length && !isCause && !isException) {
+    const isHeader = this.recordHeader(line);
+    if (!isHeader && line.length > LIMIT && this.lines.length) {
       // A separate omission marker must never evict the only useful diagnostic.
       const last = this.lines.length - 1;
       const previous = this.lines[last];
-      if (previous.length >= LIMIT - 1) {
-        this.lines[last] = shorten(previous + '…', LIMIT);
-        this.length += this.lines[last].length - previous.length;
+      if (previous.length + 1 + ELLIPSIS.length > LIMIT) {
+        this.lines[last] = shorten(previous + ELLIPSIS, LIMIT);
+        this.bufferedLength += this.lines[last].length - previous.length;
         return;
       }
-      line = '…';
+      line = ELLIPSIS;
     }
     line = shorten(line, LIMIT);
     this.lines.push(line);
-    this.length += line.length + 1;
-    while (this.length > LIMIT + 1) {
-      this.length -= this.lines[0].length + 1;
+    this.bufferedLength += line.length + 1;
+    while (this.bufferedLength > LIMIT + 1) {
+      this.bufferedLength -= this.lines[0].length + 1;
       this.lines.shift();
       this.firstIndex++;
     }
@@ -62,22 +54,41 @@ export class StartupOutput {
       return this.lines.join('\n');
     }
 
-    const headers = [this.exception, this.cause].filter((h): h is Header => !!h).sort((a, b) => a.index - b.index);
-    let remaining = this.length;
+    const headers = [this.exception, this.cause].filter((h) => h !== undefined).sort((a, b) => a.index - b.index);
+    let prefix = '';
+    let remaining = this.bufferedLength;
     for (let i = 0; i < this.lines.length; i++) {
-      const prefix = [...headers.filter((h) => h.index < this.firstIndex + i).map((h) => h.text), '…'].join('\n');
-      if (prefix.length + remaining <= LIMIT) {
-        return [prefix, ...this.lines.slice(i)].join('\n');
+      // Restore each header once, only when its original line falls out of the tail.
+      while (headers.length && headers[0].index < this.firstIndex + i) {
+        prefix += headers[0].text + '\n';
+        headers.shift();
       }
-      if (i === this.lines.length - 1) {
-        return prefix + '\n' + shorten(this.lines[i], LIMIT - prefix.length - 1);
+      const available = LIMIT - prefix.length - ELLIPSIS.length;
+      if (remaining <= available || i === this.lines.length - 1) {
+        const tail = this.lines.slice(i).join('\n');
+        return prefix + ELLIPSIS + '\n' + shorten(tail, available - 1);
       }
       remaining -= this.lines[i].length + 1;
     }
     return '';
   }
+
+  /** Remember the first exception and the latest cause, preserving their original positions. */
+  private recordHeader(line: string): boolean {
+    const index = this.firstIndex + this.lines.length;
+    if (CAUSE.test(line)) {
+      this.cause = {index, text: shorten(line, HEADER_LIMIT)};
+    } else if (!this.exception && EXCEPTION.test(line)) {
+      this.exception = {index, text: shorten(line, HEADER_LIMIT)};
+    } else {
+      return false;
+    }
+    return true;
+  }
 }
 
 function shorten(line: string, limit: number): string {
-  return line.length <= limit ? line : line.slice(0, limit - 1).replace(/[\uD800-\uDBFF]$/u, '') + '…';
+  return line.length <= limit
+    ? line
+    : line.slice(0, limit - ELLIPSIS.length).replace(/[\uD800-\uDBFF]$/u, '') + ELLIPSIS;
 }

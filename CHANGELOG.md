@@ -1,3 +1,9 @@
+## [10.12.0](https://github.com/appium/appium-uiautomator2-driver/compare/v10.11.0...v10.12.0) (2026-12-24)
+
+### Features
+
+* provide actionable hints for known instrumentation startup failures ([#1135](https://github.com/appium/appium-uiautomator2-driver/issues/1135)) ([28d5954](https://github.com/appium/appium-uiautomator2-driver/commit/28d59547af28081ee912e53f5f5928ad6320108d))
+
 ## [10.11.0](https://github.com/appium/appium-uiautomator2-driver/compare/v10.10.1...v10.11.0) (2026-12-24)
 
 ### Features

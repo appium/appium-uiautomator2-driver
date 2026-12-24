@@ -251,14 +251,6 @@ export class UiAutomator2Server {
     });
   }
 
-  private readonly captureStartupHint = (line: string): void => {
-    this.startupHint ??= getStartupHint(line);
-  };
-
-  private createStartupError(message: string): Error {
-    return this.log.errorWithException(this.startupHint ? `${message}\nHint: ${this.startupHint}` : message);
-  }
-
   async deleteSession(): Promise<void> {
     this.log.debug('Deleting UiAutomator2 server session');
 
@@ -284,6 +276,14 @@ export class UiAutomator2Server {
     try {
       await Promise.all([this.adb.forceStop(SERVER_PACKAGE_ID), this.adb.forceStop(SERVER_TEST_PACKAGE_ID)]);
     } catch {}
+  }
+
+  private readonly captureStartupHint = (line: string): void => {
+    this.startupHint ??= getStartupHint(line);
+  };
+
+  private createStartupError(message: string): Error {
+    return this.log.errorWithException(this.startupHint ? `${message}\nHint: ${this.startupHint}` : message);
   }
 
   private async prepareServerPackage(appPath: string, appId: string): Promise<PackageInfo> {

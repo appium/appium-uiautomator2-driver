@@ -22,14 +22,24 @@ Check the device selected for the session. If several devices are connected, use
 
 - **Missing instrumentation info**. Run `adb shell pm list instrumentation` and look for
   `io.appium.uiautomator2.server.test/androidx.test.runner.AndroidJUnitRunner`.
-- **Missing target package**. Run `adb shell pm list packages --user current io.appium.uiautomator2.server`
-  and check for the exact entry `package:io.appium.uiautomator2.server`. The test package alone is insufficient.
+- **Missing target package**. Run `adb shell am get-current-user` and use the numeric ID it prints
+  in `adb shell pm list packages --user <id> io.appium.uiautomator2.server`. Check for the exact entry
+  `package:io.appium.uiautomator2.server`. The test package alone is insufficient.
 - **Signature mismatch**. The server and test APKs must be signed with the same certificate.
-  If you provision the device yourself, install a matching pair from the same driver distribution.
 
-For a missing runner or target, retry with
-[`appium:skipServerInstallation`](../reference/capabilities.md#skipserverinstallation) set to `false`
-so the driver can install both APKs.
+For any of these errors, remove both helper packages before retrying. A matching version can cause
+the driver to skip installation, and Android rejects updates signed with a different certificate.
+On a shared device, first check that no other user or session needs these packages.
+The following commands remove the helpers and their data for all users on the selected device.
+
+```sh
+adb uninstall io.appium.uiautomator2.server.test
+adb uninstall io.appium.uiautomator2.server
+```
+
+Start a new session with [`appium:skipServerInstallation`](../reference/capabilities.md#skipserverinstallation)
+set to its default value of `false` so the driver can install both APKs.
+If you provision the device yourself, install a matching pair for the active Android user.
 
 ### Permission Denial When Starting Intent
 

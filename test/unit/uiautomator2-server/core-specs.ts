@@ -259,10 +259,6 @@ describe('UiAutomator2Server', function () {
       ],
       ['Unable to find instrumentation target package: io.appium.uiautomator2.server', 'current Android user'],
       [
-        "Package io.appium.uiautomator2.server.test doesn't have a signature matching the target io.appium.uiautomator2.server",
-        'same certificate',
-      ],
-      [
         'Package io.appium.uiautomator2.server.test does not have a signature matching the target io.appium.uiautomator2.server',
         'same certificate',
       ],
@@ -278,6 +274,10 @@ describe('UiAutomator2Server', function () {
         await assert.rejects(settle(server.startSession({})), (err: Error) => {
           assert.equal(err.message.match(/Hint:/g)?.length, 1);
           assert.ok(err.message.includes(advice));
+          assert.ok(
+            err.message.includes('Uninstall io.appium.uiautomator2.server.test and io.appium.uiautomator2.server'),
+          );
+          assert.ok(err.message.includes("'appium:skipServerInstallation' set to false"));
           assert.match(err.message, /troubleshooting\/#instrumentation-startup-failures/);
           return true;
         });

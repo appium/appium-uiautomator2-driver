@@ -1906,6 +1906,39 @@
 
 <!-- Table of contents item -->
 <li class="md-nav__item">
+  <a href="#instrumentation-startup-failures" class="md-nav__link">
+    <span class="md-ellipsis"> Instrumentation Startup Failures </span>
+  </a>
+
+  <!-- Table of contents list -->
+  
+</li>  <!--
+  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to
+  deal in the Software without restriction, including without limitation the
+  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+  sell copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+  IN THE SOFTWARE.
+-->
+
+<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
+     for the purpose of not showing all heading objects in the TOC -->
+
+<!-- Table of contents item -->
+<li class="md-nav__item">
   <a href="#permission-denial-when-starting-intent" class="md-nav__link">
     <span class="md-ellipsis"> Permission Denial When Starting Intent </span>
   </a>
@@ -2558,6 +2591,39 @@
 
 <!-- Table of contents item -->
 <li class="md-nav__item">
+  <a href="#instrumentation-startup-failures" class="md-nav__link">
+    <span class="md-ellipsis"> Instrumentation Startup Failures </span>
+  </a>
+
+  <!-- Table of contents list -->
+  
+</li>  <!--
+  Copyright (c) 2016-2024 Martin Donath <martin.donath@squidfunk.com>
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to
+  deal in the Software without restriction, including without limitation the
+  rights to use, copy, modify, merge, publish, distribute, sublicense, and/or
+  sell copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in
+  all copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+  FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+  IN THE SOFTWARE.
+-->
+
+<!-- modified from https://raw.githubusercontent.com/squidfunk/mkdocs-material/master/src/templates/partials/toc-item.html
+     for the purpose of not showing all heading objects in the TOC -->
+
+<!-- Table of contents item -->
+<li class="md-nav__item">
   <a href="#permission-denial-when-starting-intent" class="md-nav__link">
     <span class="md-ellipsis"> Permission Denial When Starting Intent </span>
   </a>
@@ -3099,6 +3165,27 @@
 test, which would prevent a new/upgraded driver version from starting a session.</p>
 <p>Run the built-in <a href="../reference/scripts/#reset"><code>reset</code></a> script in order to cleanup the cached
 binaries from all connected devices on the current machine.</p>
+<h3 id="instrumentation-startup-failures">Instrumentation Startup Failures<a class="headerlink" href="#instrumentation-startup-failures" title="Permanent link">&para;</a></h3>
+<p>Android starts the UiAutomator2 test runner against the UiAutomator2 server package.
+Check the device selected for the session. If several devices are connected, use <code>adb -s &lt;udid&gt;</code>.</p>
+<ul>
+<li><strong>Missing instrumentation info</strong>. Run <code>adb shell pm list instrumentation</code> and look for
+  <code>io.appium.uiautomator2.server.test/androidx.test.runner.AndroidJUnitRunner</code>.</li>
+<li><strong>Missing target package</strong>. Run <code>adb shell am get-current-user</code> and use the numeric ID it prints
+  in <code>adb shell pm list packages --user &lt;id&gt; io.appium.uiautomator2.server</code>. Check for the exact entry
+  <code>package:io.appium.uiautomator2.server</code>. The test package alone is insufficient.</li>
+<li><strong>Signature mismatch</strong>. The server and test APKs must be signed with the same certificate.</li>
+</ul>
+<p>For any of these errors, remove both helper packages before retrying. A matching version can cause
+the driver to skip installation, and Android rejects updates signed with a different certificate.
+On a shared device, first check that no other user or session needs these packages.
+The following commands remove the helpers and their data for all users on the selected device.</p>
+<div class="language-sh highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>adb<span class="w"> </span>uninstall<span class="w"> </span>io.appium.uiautomator2.server.test
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>adb<span class="w"> </span>uninstall<span class="w"> </span>io.appium.uiautomator2.server
+</span></code></pre></div>
+<p>Start a new session with <a href="../reference/capabilities/#skipserverinstallation"><code>appium:skipServerInstallation</code></a>
+set to its default value of <code>false</code> so the driver can install both APKs.
+If you provision the device yourself, install a matching pair for the active Android user.</p>
 <h3 id="permission-denial-when-starting-intent">Permission Denial When Starting Intent<a class="headerlink" href="#permission-denial-when-starting-intent" title="Permanent link">&para;</a></h3>
 <p>The full error description usually looks like <code>'java.lang.SecurityException: Permission Denial: starting Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.mypackage/.myactivity.MainActivity launchParam=MultiScreenLaunchParams { mDisplayId=0 mBaseDisplayId=0 mFlags=0 } } from null (pid=11366, uid=2000) not exported from uid 10191</code>.
 An error like this might indicate that the provided application package and activity name (either
@@ -3316,17 +3403,17 @@ implementation, the WEBVIEW context may require switching to a specific the wind
 order to interact with contents.</p>
 <p>This approach may be useful if <code>chrome://inspect</code> or <a href="../reference/execute-methods/#mobile-getcontexts"><code>mobile: getContexts</code></a>
 returns more available pages than actual contexts.</p>
-<div class="language-ruby highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># Ruby</span>
-</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="c1"># Change the context to WebView (Attach to a chromedriver session)</span>
-</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">driver</span><span class="o">.</span><span class="n">set_context</span><span class="p">(</span><span class="s1">'WEBVIEW_XYZ'</span><span class="p">)</span>
-</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
-</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="c1"># Get available tabs/windows in the chrome instance</span>
-</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">driver</span><span class="o">.</span><span class="n">window_handles</span>
-</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
-</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="c1"># Change the tab/window in the "chrome" instance</span>
-</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="n">driver</span><span class="o">.</span><span class="n">switch_to</span><span class="o">.</span><span class="n">window</span><span class="p">(</span><span class="s1">'a window_handle name'</span><span class="p">)</span>
-</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>
-</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="c1"># interact with the tab/window</span>
+<div class="language-ruby highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># Ruby</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="c1"># Change the context to WebView (Attach to a chromedriver session)</span>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">driver</span><span class="o">.</span><span class="n">set_context</span><span class="p">(</span><span class="s1">'WEBVIEW_XYZ'</span><span class="p">)</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="c1"># Get available tabs/windows in the chrome instance</span>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="n">driver</span><span class="o">.</span><span class="n">window_handles</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="c1"># Change the tab/window in the "chrome" instance</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="n">driver</span><span class="o">.</span><span class="n">switch_to</span><span class="o">.</span><span class="n">window</span><span class="p">(</span><span class="s1">'a window_handle name'</span><span class="p">)</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="c1"># interact with the tab/window</span>
 </span></code></pre></div>
 
 
@@ -3348,7 +3435,7 @@ returns more available pages than actual contexts.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 20, 2026 18:33:12 UTC"><span class="timeago" datetime="2026-12-20T18:33:12+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 20, 2026 18:33:12 UTC">2026-12-20</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 24, 2026 10:01:26 UTC"><span class="timeago" datetime="2026-12-24T10:01:26+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 24, 2026 10:01:26 UTC">2026-12-24</span>
   </span>
 
     

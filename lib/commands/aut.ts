@@ -131,6 +131,7 @@ export async function ensureAppStarts(this: AndroidUiautomator2Driver): Promise<
     );
     return;
   }
+  this.sessionStartup?.signal.throwIfAborted();
   await adb.startApp({
     pkg: appPackage,
     activity: appActivity,

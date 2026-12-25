@@ -385,6 +385,17 @@ describe('commands/aut', function () {
       sinon.assert.notCalled(adb.startApp);
     });
 
+    it('does not start the app if the session is deleted while the app process is being checked', async function () {
+      driver.sessionStartup = new AbortController();
+      driver.opts.noReset = true;
+      adb.processExists.callsFake(async () => {
+        driver.sessionStartup?.abort(new Error('deleted'));
+        return false;
+      });
+      await assert.rejects(driver.ensureAppStarts(), /deleted/);
+      sinon.assert.notCalled(adb.startApp);
+    });
+
     it('restarts a running app with noReset if forceAppLaunch is set', async function () {
       adb.processExists.resolves(true);
       Object.assign(driver.opts, {noReset: true, forceAppLaunch: true});

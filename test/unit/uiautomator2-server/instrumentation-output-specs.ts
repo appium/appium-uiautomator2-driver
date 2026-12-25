@@ -16,12 +16,17 @@ function render(...lines: string[]): string {
 describe('StartupOutput', () => {
   const frames = Array(30).fill('    at org.example.Test.invoke(Test.java:33)');
 
-  it('ignores the plain AndroidJUnitRunner banner and keeps the actual exception', () => {
-    const header = 'java.lang.NoSuchMethodError: missing method';
-    const text = render('Error in startServer(io.appium.test.Server):', header, ...frames, 'FAILURES!!!');
-    assert.ok(text.startsWith(header + '\n'));
-    assert.ok(text.endsWith('FAILURES!!!'));
-  });
+  for (const header of [
+    'java.lang.NoSuchMethodError: missing method',
+    'IllegalStateException: boom',
+    'Exception in thread "main" RuntimeException: boom',
+  ]) {
+    it(`ignores the AndroidJUnitRunner banner and keeps ${header}`, () => {
+      const text = render('Error in startServer(io.appium.test.Server):', header, ...frames, 'FAILURES!!!');
+      assert.ok(text.startsWith(header + '\n'));
+      assert.ok(text.endsWith('FAILURES!!!'));
+    });
+  }
 
   it('preserves the deepest cause when earlier messages exhaust the header budget', () => {
     const root = 'Caused by: java.io.IOException: ROOT';

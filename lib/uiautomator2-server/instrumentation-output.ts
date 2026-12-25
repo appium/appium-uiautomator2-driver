@@ -2,8 +2,8 @@ const ELLIPSIS = '…';
 const LIMIT = 1024;
 // Reserve at most half the output for the two headers and their newlines.
 const HEADER_LIMIT = LIMIT / 4 - 1;
-// AndroidJUnitRunner prints "Error in testName(...):" before the qualified exception.
-const EXCEPTION = /(?:^|[\s=:])(?:[\w$]+\.)+[\w$]*(?:Error|Exception|Throwable)(?=[:\s]|$)/;
+// Skip the AndroidJUnitRunner "Error in testName(...):" banner but allow names without a package.
+const EXCEPTION = /(?:^|[\s=:])(?!Error in )(?:[\w$]+\.)*[\w$]*(?:Error|Exception|Throwable)(?=[:\s]|$)/;
 const CAUSE = /^\s*Caused by:/;
 
 interface Header {

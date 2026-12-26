@@ -1,3 +1,9 @@
+## [10.12.1](https://github.com/appium/appium-uiautomator2-driver/compare/v10.12.0...v10.12.1) (2026-12-26)
+
+### Bug Fixes
+
+* preserve exception headers and causes in instrumentation startup errors ([#1142](https://github.com/appium/appium-uiautomator2-driver/issues/1142)) ([ea60686](https://github.com/appium/appium-uiautomator2-driver/commit/ea606869c3d2bf14571fcaa2fe4bde4f4ed15418))
+
 ## [10.12.0](https://github.com/appium/appium-uiautomator2-driver/compare/v10.11.0...v10.12.0) (2026-12-24)
 
 ### Features

@@ -10,7 +10,7 @@ import sinon from 'sinon';
 
 import {AndroidUiautomator2Driver} from '../../lib/driver.js';
 import {UiAutomator2Server} from '../../lib/uiautomator2-server/core.js';
-import {MJpegStream} from '../../lib/utils/mjpeg.js';
+import {MJpegStream} from '../../lib/utils/index.js';
 
 const sandbox = sinon.createSandbox();
 

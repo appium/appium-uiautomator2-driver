@@ -433,14 +433,12 @@ class AndroidUiautomator2Driver
     // settings to the uiauto2 server already
   }
 
-  override proxyActive(sessionId: string): boolean {
-    void sessionId;
+  override proxyActive(_sessionId: string): boolean {
     // we always have an active proxy to the UiAutomator2 server
     return true;
   }
 
-  override canProxy(sessionId: string): boolean {
-    void sessionId;
+  override canProxy(_sessionId: string): boolean {
     // we can always proxy to the uiautomator2 server
     return true;
   }

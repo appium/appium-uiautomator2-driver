@@ -299,8 +299,8 @@ class AndroidUiautomator2Driver
 
     this.caps = {} as Uiautomator2DriverCaps;
     this.opts = opts as Uiautomator2DriverOpts;
-    // memoize functions here, so that they are done on a per-instance basis
-    this.getStatusBarHeight = util.memoize(this.getStatusBarHeight);
+    // memoize functions here, so that they are done on a per-instance basis.
+    // The status bar height must not be memoized, because it may depend on the screen orientation
     this.getDevicePixelRatio = util.memoize(this.getDevicePixelRatio);
   }
 

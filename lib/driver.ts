@@ -367,6 +367,7 @@ class AndroidUiautomator2Driver
 
       await sessionClaimHandler.registerActiveSession(this);
       await sessionClaimHandler.claimSessionUdid(this);
+      startup.signal.throwIfAborted();
 
       // now that we know our java version and device info, we can create our
       // ADB instance

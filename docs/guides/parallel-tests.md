@@ -18,10 +18,10 @@ server, the older session is deleted, even if it has not finished starting yet.
 
 !!! warning
 
-    The new session waits at most 15 seconds for the older one to stop. An app installation that the
-    older session has already started cannot be cancelled. If it takes longer than that, it may
-    replace or close the app used by the new session. Make sure that the older session has finished
-    or failed before starting a new one for the same device.
+    The new session waits a limited time for the cleanup of the older one. It does not wait for its
+    startup. A startup step that is already running, like an app installation or the device setup,
+    cannot be cancelled and may still affect the new session, no matter how long it takes. Make sure
+    that the older session has finished or failed before starting a new one for the same device.
 
 !!! tip
 

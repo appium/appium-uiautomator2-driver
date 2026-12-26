@@ -497,6 +497,10 @@ export class UiAutomator2Server {
     await started;
   }
 
+  /**
+   * Stops the instrumentation process on the host. The driver calls it after an aborted startup.
+   * @internal
+   */
   async stopInstrumentationProcess(): Promise<void> {
     try {
       if (this.instrumentationProcess?.isRunning) {

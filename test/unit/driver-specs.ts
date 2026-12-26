@@ -9,6 +9,7 @@ import {AndroidDriver} from 'appium-android-driver';
 import sinon from 'sinon';
 
 import {AndroidUiautomator2Driver} from '../../lib/driver.js';
+import {sessionClaimHandler} from '../../lib/session-claim-handler.js';
 import {UiAutomator2Server} from '../../lib/uiautomator2-server/core.js';
 import {MJpegStream} from '../../lib/utils/index.js';
 
@@ -115,6 +116,40 @@ describe('driver.js', function () {
       assert.strictEqual(driver.curContext, 'NATIVE_APP');
     });
 
+    it('finishes the app installation before the cleanup if the server cannot be installed', async function () {
+      const driver = new AndroidUiautomator2Driver({} as any, false);
+      const adb = defaultStub(driver);
+      adb.curDeviceId = 'emulator-5554';
+      sandbox.stub(adb, 'getApiLevel').resolves(34);
+      sandbox.stub(driver, 'prepareSessionApp').callsFake(async () => {
+        Object.assign(driver.opts, {app: '/path/to/aut.apk', appPackage: 'com.example', noSign: true});
+      });
+      sandbox.stub(driver, 'performSessionPreExecSetup').resolves(undefined);
+      sandbox.stub(driver, 'allocateSystemPort').resolves();
+      sandbox.stub(driver, 'allocateMjpegServerPort').resolves();
+      sandbox.stub(driver, 'initUiAutomator2Server').rejects(new Error('no space left'));
+      let finishUninstall!: (result: boolean) => void;
+      const uninstallApk = sandbox
+        .stub(adb, 'uninstallApk')
+        .returns(new Promise<boolean>((resolve) => (finishUninstall = resolve)));
+      const installAUT = sandbox.stub(driver, 'installAUT').resolves();
+      const teardown = sandbox.stub(driver as any, 'cleanupDeviceSession').resolves();
+      const creation = assert.rejects(
+        driver.createSession({firstMatch: [{}], alwaysMatch: {'appium:fullReset': true}} as any),
+        /no space left/,
+      );
+      while (!uninstallApk.called) {
+        await new Promise((resolve) => setImmediate(resolve));
+      }
+      await new Promise((resolve) => setImmediate(resolve));
+
+      finishUninstall(true);
+      await creation;
+
+      sinon.assert.calledOnce(installAUT);
+      sinon.assert.callOrder(installAUT, teardown);
+    });
+
     describe('when the session is deleted before it has started', function () {
       const CAPS = {firstMatch: [{}], alwaysMatch: {}} as any;
       let driver: AndroidUiautomator2Driver;
@@ -128,6 +163,19 @@ describe('driver.js', function () {
         sandbox.stub(adb, 'stopLogcat').resolves();
         sandbox.stub(driver, 'mobileIsMediaProjectionRecordingRunning').resolves(false);
         restoreAppState = sandbox.spy(driver as any, 'restoreAppState');
+      });
+
+      it('does not prepare the app if it was deleted while waiting for the device', async function () {
+        sandbox
+          .stub(sessionClaimHandler, 'claimSessionUdid')
+          .callsFake(async () => await driver.startUnexpectedShutdown());
+        const prepareSessionApp = sandbox.stub(driver, 'prepareSessionApp').resolves();
+        sandbox.stub(driver, 'startUiAutomator2Session').resolves({} as any);
+
+        await assert.rejects(driver.createSession(CAPS), /session could not be created/);
+
+        sinon.assert.notCalled(driver.createADB as sinon.SinonStub);
+        sinon.assert.notCalled(prepareSessionApp);
       });
 
       it('does not start the server', async function () {

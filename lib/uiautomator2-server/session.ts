@@ -245,7 +245,7 @@ export async function performExecution(
   await this.allocateMjpegServerPort();
   this.sessionStartup?.signal.throwIfAborted();
 
-  const [uiautomator2] = await Promise.all([
+  const steps = [
     // set up the modified UiAutomator2 server etc
     this.initUiAutomator2Server(),
     (async () => {
@@ -267,7 +267,10 @@ export async function performExecution(
     // set up app under test
     // prepare our actual AUT, get it on the device, etc...
     this.initAUT(),
-  ]);
+  ] as const;
+  // a failed step must not trigger the session cleanup while the app is still being installed
+  await Promise.allSettled(steps);
+  const [uiautomator2] = await Promise.all(steps);
 
   // starting the server stops any other server on the device, which may belong to a newer session
   this.sessionStartup?.signal.throwIfAborted();

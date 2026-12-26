@@ -395,19 +395,14 @@ class AndroidUiautomator2Driver
   async getDeviceDetails(): Promise<Uiautomator2DeviceDetails> {
     const [
       pixelRatio,
-      statBarHeight,
       viewportRect,
       {apiVersion, platformVersion, manufacturer, model, realDisplaySize, displayDensity},
-    ] = await Promise.all([
-      this.getDevicePixelRatio(),
-      this.getStatusBarHeight(),
-      this.getViewPortRect(),
-      this.mobileGetDeviceInfo(),
-    ]);
+    ] = await Promise.all([this.getDevicePixelRatio(), this.getViewPortRect(), this.mobileGetDeviceInfo()]);
 
     return {
       pixelRatio,
-      statBarHeight,
+      // the viewport starts right below the status bar
+      statBarHeight: viewportRect.top,
       viewportRect,
       deviceApiLevel: Number.parseInt(String(apiVersion), 10),
       platformVersion,

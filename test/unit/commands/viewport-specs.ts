@@ -37,6 +37,39 @@ describe('clampRectToBounds', function () {
   });
 });
 
+describe('mobileViewPortRect', function () {
+  let driver: AndroidUiautomator2Driver;
+  let proxyCommand: sinon.SinonStub;
+
+  beforeEach(function () {
+    driver = new AndroidUiautomator2Driver();
+    proxyCommand = sinon.stub();
+    driver.uiautomator2 = {jwproxy: {command: proxyCommand}} as any;
+    proxyCommand.withArgs('/window/current/size').resolves({width: 1080, height: 2400});
+    proxyCommand.withArgs('/appium/device/system_bars').resolves({statusBar: 144});
+  });
+
+  it('should not include the status bar', async function () {
+    assert.deepEqual(await driver.mobileViewPortRect(), {left: 0, top: 144, width: 1080, height: 2256});
+  });
+
+  it('should use the current status bar height after the screen is rotated', async function () {
+    await driver.mobileViewPortRect();
+
+    proxyCommand.withArgs('/window/current/size').resolves({width: 2400, height: 1080});
+    proxyCommand.withArgs('/appium/device/system_bars').resolves({statusBar: 84});
+
+    assert.deepEqual(await driver.mobileViewPortRect(), {left: 0, top: 84, width: 2400, height: 996});
+  });
+
+  it('should work after a failure to get the status bar height', async function () {
+    proxyCommand.withArgs('/appium/device/system_bars').onFirstCall().rejects(new Error('timeout'));
+
+    await assert.rejects(driver.mobileViewPortRect(), /timeout/);
+    assert.equal((await driver.mobileViewPortRect()).top, 144);
+  });
+});
+
 describe('Viewport', function () {
   let driver: AndroidUiautomator2Driver;
   let mockDriver: sinon.SinonMock;

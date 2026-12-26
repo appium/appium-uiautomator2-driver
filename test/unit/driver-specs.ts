@@ -51,6 +51,24 @@ describe('driver.js', function () {
     });
   });
 
+  describe('getDeviceDetails', function () {
+    it('should request the status bar height only once', async function () {
+      const driver = new AndroidUiautomator2Driver({} as any, false);
+      const command = sandbox.stub();
+      command.withArgs('/appium/device/pixel_ratio').resolves(2.75);
+      command.withArgs('/appium/device/system_bars').resolves({statusBar: 63});
+      command.withArgs('/window/current/size').resolves({width: 1080, height: 2280});
+      driver.uiautomator2 = {jwproxy: {command}} as any;
+      sandbox.stub(driver, 'mobileGetDeviceInfo').resolves({apiVersion: '34'} as any);
+
+      const {statBarHeight, viewportRect} = await driver.getDeviceDetails();
+
+      assert.equal(statBarHeight, 63);
+      assert.deepEqual(viewportRect, {left: 0, top: 63, width: 1080, height: 2217});
+      sinon.assert.calledOnce(command.withArgs('/appium/device/system_bars'));
+    });
+  });
+
   describe('createSession', function () {
     it('rejects equal explicit ports before preparing the device', async function () {
       const driver = new AndroidUiautomator2Driver({} as any, false);

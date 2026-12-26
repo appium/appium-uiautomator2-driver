@@ -42,6 +42,21 @@ describe('Screenshot commands', function () {
       assert.equal(await driver.getScreenshot(), 'server-png');
       sinon.assert.calledOnce(warn);
     });
+
+    it('should not use the MJPEG stream if another display is selected', async function () {
+      driver.mjpegStream = {lastChunkPNGBase64: sinon.stub().resolves('mjpeg-png')} as any;
+      await driver.updateSettings({currentDisplayId: 1} as any);
+      assert.equal(await driver.getScreenshot(), 'server-png');
+    });
+
+    for (const displayId of [0, -1]) {
+      it(`should use the MJPEG stream after the display is set back to ${displayId}`, async function () {
+        driver.mjpegStream = {lastChunkPNGBase64: sinon.stub().resolves('mjpeg-png')} as any;
+        await driver.updateSettings({currentDisplayId: 1} as any);
+        await driver.updateSettings({currentDisplayId: displayId} as any);
+        assert.equal(await driver.getScreenshot(), 'mjpeg-png');
+      });
+    }
   });
 
   describe('getViewportScreenshot', function () {
@@ -114,6 +129,14 @@ describe('Screenshot commands', function () {
       it('should cut off the status bar of the server screenshot if there are no frames yet', async function () {
         driver.mjpegStream = {lastChunkPNGBase64: sinon.stub().resolves(null)} as any;
         proxyCommand.withArgs('/screenshot', 'GET').resolves(await makeScreenshot(1));
+
+        await assertStatusBarIsCutOff(await driver.getViewportScreenshot(), [1080, 2300]);
+      });
+
+      it('should cut off the status bar of the server screenshot if another display is selected', async function () {
+        driver.mjpegStream = {lastChunkPNGBase64: sinon.stub().resolves(await makeScreenshot(0.5))} as any;
+        proxyCommand.withArgs('/screenshot', 'GET').resolves(await makeScreenshot(1));
+        await driver.updateSettings({currentDisplayId: 1} as any);
 
         await assertStatusBarIsCutOff(await driver.getViewportScreenshot(), [1080, 2300]);
       });

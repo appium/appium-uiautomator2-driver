@@ -95,6 +95,7 @@ that owns it. Use the same checks before removing that mapping.
 
 - Without `appium:mjpegScreenshotUrl`: The screenshot command is sent to the UiAutomator2 server (`GET /screenshot`), which takes a single screenshot on demand.
 - With `appium:mjpegScreenshotUrl`: The driver keeps an MJPEG client connected to the given URL. The screenshot command returns the latest frame received from that stream (as base64 PNG). If no frame is available yet, the driver falls back to the regular server screenshot and logs a warning.
+- The device MJPEG server only streams the default display. If the [`currentDisplayId`](../reference/settings.md#currentdisplayid) setting selects another display, the stream is not used, and the screenshot command is sent to the UiAutomator2 server.
 
 ## Parallel Testing
 

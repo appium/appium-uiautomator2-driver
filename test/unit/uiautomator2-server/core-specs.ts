@@ -323,7 +323,7 @@ describe('UiAutomator2Server', function () {
       });
       await assert.rejects(
         settle(server.startSession({uiautomator2ServerLaunchTimeout: 3000})),
-        /Instrumentation output:\nINSTRUMENTATION_RESULT: shortMsg=Process crashed\.\nrunner failed$/,
+        /Instrumentation output:\n…\nINSTRUMENTATION_RESULT: shortMsg=Process crashed\.\nrunner failed$/,
       );
     });
 
@@ -336,7 +336,31 @@ describe('UiAutomator2Server', function () {
         proc.proc.emit('close');
         throw new Error('down');
       });
-      await assert.rejects(settle(server.startSession({})), /Instrumentation output:\nProcess crashed$/);
+      await assert.rejects(settle(server.startSession({})), /Instrumentation output:\nProcess crashed\n…$/);
+    });
+
+    it('retains the first exception, nested causes and footer of a repeated trace', async function () {
+      const header = 'INSTRUMENTATION_STATUS: stack=java.lang.NoSuchMethodError: missing method';
+      const cause = 'Caused by: java.lang.IllegalStateException: bad state';
+      const frames = Array.from({length: 30}, (_, i) => '    at org.example.Test.invoke(Test.java:' + i + ')');
+      const trace = [header, ...frames, cause, ...frames];
+      command.withArgs('/status').callsFake(async () => {
+        const proc = processes.at(-1)!;
+        for (const line of [...trace, ...trace, 'FAILURES!!!']) {
+          proc.emit('line-stdout', line);
+        }
+        proc.emit('exit', 1, null);
+        proc.proc.emit('close');
+        throw new Error('down');
+      });
+      await assert.rejects(settle(server.startSession({})), (err: Error) => {
+        const output = err.message.split('Instrumentation output:\n')[1];
+        assert.ok(output.startsWith([header, cause, '…'].join('\n')));
+        assert.ok(output.endsWith('FAILURES!!!'));
+        assert.ok(output.length <= 1024);
+        assert.equal(output.split(cause).length, 2);
+        return true;
+      });
     });
 
     it('truncates an oversized final line without splitting a surrogate pair', async function () {
@@ -367,7 +391,7 @@ describe('UiAutomator2Server', function () {
     it('stops capturing output once startup succeeds', async function () {
       await server.startSession({});
       processes[0].emit('line-stdout', 'after startup');
-      assert.equal((server as unknown as {startupOutput: string | null}).startupOutput, null);
+      assert.equal((server as unknown as {startupOutput: unknown}).startupOutput, null);
     });
 
     it('only includes output from the final attempt when instrumentation exits', async function () {

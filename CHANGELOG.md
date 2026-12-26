@@ -1,3 +1,9 @@
+## [10.12.4](https://github.com/appium/appium-uiautomator2-driver/compare/v10.12.3...v10.12.4) (2026-12-26)
+
+### Bug Fixes
+
+* use the current status bar height for the viewport rect ([#1144](https://github.com/appium/appium-uiautomator2-driver/issues/1144)) ([cc5a24f](https://github.com/appium/appium-uiautomator2-driver/commit/cc5a24f0ea043a6b11963f75dd1b346a4ec40d4a))
+
 ## [10.12.3](https://github.com/appium/appium-uiautomator2-driver/compare/v10.12.2...v10.12.3) (2026-12-26)
 
 ### Bug Fixes

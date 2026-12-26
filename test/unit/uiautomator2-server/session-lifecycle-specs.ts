@@ -55,6 +55,16 @@ describe('uiautomator2-server/session lifecycle', function () {
         assert.equal(driver._wasAccessibilityEventsServiceEnabled, true);
       });
 
+      it('is left alone if the session was deleted during the device initialization', async function () {
+        driver.sessionStartup = new AbortController();
+        driver.opts.enableAccessibilityEventsService = true;
+        (driver.initDevice as sinon.SinonStub).callsFake(async () =>
+          driver.sessionStartup?.abort(new Error('deleted')),
+        );
+        await assert.rejects(driver.performSessionPreExecSetup(), /deleted/);
+        sinon.assert.notCalled(setState);
+      });
+
       it('fails the setup if it cannot be enabled', async function () {
         driver.opts.enableAccessibilityEventsService = true;
         setState.rejects(new Error('boom'));
@@ -96,6 +106,46 @@ describe('uiautomator2-server/session lifecycle', function () {
       adb.isAnimationOn.resolves(true);
       await driver.performSessionExecution({});
       sinon.assert.notCalled(setAnimationState);
+    });
+
+    it('does not start the server if the session was deleted while it was being installed', async function () {
+      driver.sessionStartup = new AbortController();
+      (driver.initUiAutomator2Server as sinon.SinonStub).callsFake(async () => {
+        driver.sessionStartup?.abort(new Error('deleted'));
+        return server;
+      });
+      await assert.rejects(driver.performSessionExecution({}), /deleted/);
+      sinon.assert.notCalled(server.startSession);
+      assert.notEqual(driver.jwpProxyActive, true);
+    });
+
+    it('does not reserve the MJPEG port if the session was deleted during the system port reservation', async function () {
+      driver.sessionStartup = new AbortController();
+      sinon
+        .stub(driver, 'allocateSystemPort')
+        .callsFake(async () => driver.sessionStartup?.abort(new Error('deleted')));
+      const allocateMjpegServerPort = sinon.stub(driver, 'allocateMjpegServerPort').resolves();
+      await assert.rejects(driver.performSessionExecution({}), /deleted/);
+      sinon.assert.notCalled(allocateMjpegServerPort);
+      sinon.assert.notCalled(driver.initUiAutomator2Server as sinon.SinonStub);
+      sinon.assert.notCalled(driver.initAUT as sinon.SinonStub);
+    });
+
+    it('does not touch the app if the session was deleted during the MJPEG port reservation', async function () {
+      driver.sessionStartup = new AbortController();
+      sinon.stub(driver, 'allocateSystemPort').resolves();
+      sinon
+        .stub(driver, 'allocateMjpegServerPort')
+        .callsFake(async () => driver.sessionStartup?.abort(new Error('deleted')));
+      await assert.rejects(driver.performSessionExecution({}), /deleted/);
+      sinon.assert.notCalled(driver.initUiAutomator2Server as sinon.SinonStub);
+      sinon.assert.notCalled(driver.initAUT as sinon.SinonStub);
+    });
+
+    it('lets the server startup know when the session is deleted', async function () {
+      driver.sessionStartup = new AbortController();
+      await driver.performSessionExecution({});
+      sinon.assert.calledOnceWithExactly(server.startSession, {}, driver.sessionStartup.signal);
     });
 
     it('does not activate the proxy if the server fails to start', async function () {
@@ -165,6 +215,59 @@ describe('uiautomator2-server/session lifecycle', function () {
       driver.opts.autoWebview = true;
       await driver.performSessionPostExecSetup();
       sinon.assert.calledOnceWithExactly(setContext, 'WEBVIEW_com.example');
+    });
+
+    it('does not go on if the session is deleted while the device is being unlocked', async function () {
+      driver.sessionStartup = new AbortController();
+      driver.opts.autoLaunch = true;
+      driver.opts.appPackage = 'com.example';
+      driver.opts.orientation = 'LANDSCAPE';
+      unlock.callsFake(async () => driver.sessionStartup?.abort(new Error('deleted')));
+
+      await assert.rejects(driver.performSessionPostExecSetup(), /deleted/);
+
+      sinon.assert.notCalled(ensureAppStarts);
+      sinon.assert.notCalled(setOrientation);
+    });
+
+    it('does not set the orientation if the session is deleted while the app is starting', async function () {
+      driver.sessionStartup = new AbortController();
+      driver.opts.autoLaunch = true;
+      driver.opts.appPackage = 'com.example';
+      driver.opts.orientation = 'LANDSCAPE';
+      ensureAppStarts.callsFake(async () => driver.sessionStartup?.abort(new Error('deleted')));
+
+      await assert.rejects(driver.performSessionPostExecSetup(), /deleted/);
+
+      sinon.assert.notCalled(setOrientation);
+    });
+
+    it('does not look for the webview if the session is deleted while the orientation is being set', async function () {
+      driver.sessionStartup = new AbortController();
+      driver.opts.orientation = 'LANDSCAPE';
+      driver.opts.autoWebview = true;
+      const defaultWebviewName = sinon.stub(driver, 'defaultWebviewName').returns('WEBVIEW_com.example');
+      setOrientation.callsFake(async () => driver.sessionStartup?.abort(new Error('deleted')));
+
+      await assert.rejects(driver.performSessionPostExecSetup(), /deleted/);
+
+      sinon.assert.notCalled(defaultWebviewName);
+    });
+
+    it('does not retry to enter the webview after the session is deleted', async function () {
+      driver.sessionStartup = new AbortController();
+      sinon.stub(driver, 'defaultWebviewName').returns('WEBVIEW_com.example');
+      driver.opts.autoWebview = true;
+      driver.opts.autoWebviewTimeout = 1000;
+      setContext.callsFake(async () => {
+        driver.sessionStartup?.abort(new Error('deleted'));
+        throw new Error('no such context');
+      });
+
+      await assert.rejects(driver.performSessionPostExecSetup(), /deleted/);
+
+      sinon.assert.calledOnce(setContext);
+      sinon.assert.notCalled(notify);
     });
 
     it('announces the initial context only if it is the native one', async function () {

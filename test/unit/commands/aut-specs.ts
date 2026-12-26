@@ -111,6 +111,76 @@ describe('commands/aut', function () {
     });
   });
 
+  describe('initAUT when the session is deleted', function () {
+    const deleted = new Error('deleted');
+    let driver: AndroidUiautomator2Driver;
+    let adb: Record<'checkApkCert' | 'uninstallApk', sinon.SinonStub>;
+    let installAUT: sinon.SinonStub;
+    let resetAUT: sinon.SinonStub;
+    let installOtherApks: sinon.SinonStub;
+    let uninstallOtherPackages: sinon.SinonStub;
+    let abort: () => Promise<void>;
+
+    beforeEach(function () {
+      driver = new AndroidUiautomator2Driver({} as any, false);
+      driver.sessionStartup = new AbortController();
+      abort = async () => driver.sessionStartup?.abort(deleted);
+      adb = {checkApkCert: sandbox.stub().resolves(true), uninstallApk: sandbox.stub().resolves()};
+      driver.adb = adb as any;
+      driver.opts.app = '/path/to/aut.apk';
+      driver.opts.appPackage = 'com.example';
+      driver.helpers = {...driver.helpers};
+      sandbox.stub(driver.helpers, 'configureApp').resolves('/path/to/other.apk');
+      installAUT = sandbox.stub(driver, 'installAUT').resolves();
+      resetAUT = sandbox.stub(driver, 'resetAUT').resolves();
+      installOtherApks = sandbox.stub(driver, 'installOtherApks').resolves();
+      uninstallOtherPackages = sandbox.stub(driver, 'uninstallOtherPackages').resolves();
+    });
+
+    it('does not install the other apps after their packages were uninstalled', async function () {
+      driver.opts.uninstallOtherPackages = 'com.other';
+      driver.opts.otherApps = '/path/to/other.apk';
+      uninstallOtherPackages.callsFake(abort);
+      await assert.rejects(driver.initAUT(), deleted);
+      sinon.assert.notCalled(installOtherApks);
+    });
+
+    it('does not touch the device after the other apps were downloaded', async function () {
+      driver.opts.otherApps = '/path/to/other.apk';
+      (driver.helpers.configureApp as sinon.SinonStub).callsFake(async () => {
+        await abort();
+        return '/path/to/other.apk';
+      });
+      await assert.rejects(driver.initAUT(), deleted);
+      sinon.assert.notCalled(installOtherApks);
+      sinon.assert.notCalled(adb.uninstallApk);
+      sinon.assert.notCalled(installAUT);
+    });
+
+    it('does not uninstall the app after the other apps were installed', async function () {
+      driver.opts.otherApps = '/path/to/other.apk';
+      installOtherApks.callsFake(abort);
+      await assert.rejects(driver.initAUT(), deleted);
+      sinon.assert.notCalled(adb.uninstallApk);
+      sinon.assert.notCalled(installAUT);
+    });
+
+    it('does not install the app after it was uninstalled', async function () {
+      adb.uninstallApk.callsFake(abort);
+      await assert.rejects(driver.initAUT(), deleted);
+      sinon.assert.notCalled(installAUT);
+    });
+
+    it('does not reset the app after the other packages were uninstalled', async function () {
+      driver.opts.app = undefined;
+      driver.opts.fastReset = true;
+      driver.opts.uninstallOtherPackages = 'com.other';
+      uninstallOtherPackages.callsFake(abort);
+      await assert.rejects(driver.initAUT(), deleted);
+      sinon.assert.notCalled(resetAUT);
+    });
+  });
+
   describe('initAUT app signing', function () {
     const appPackage = 'io.appium.signing.test';
     let appPath: string;
@@ -312,6 +382,17 @@ describe('commands/aut', function () {
       adb.processExists.resolves(true);
       driver.opts.noReset = true;
       await driver.ensureAppStarts();
+      sinon.assert.notCalled(adb.startApp);
+    });
+
+    it('does not start the app if the session is deleted while the app process is being checked', async function () {
+      driver.sessionStartup = new AbortController();
+      driver.opts.noReset = true;
+      adb.processExists.callsFake(async () => {
+        driver.sessionStartup?.abort(new Error('deleted'));
+        return false;
+      });
+      await assert.rejects(driver.ensureAppStarts(), /deleted/);
       sinon.assert.notCalled(adb.startApp);
     });
 

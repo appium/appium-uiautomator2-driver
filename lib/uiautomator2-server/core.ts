@@ -133,8 +133,9 @@ export class UiAutomator2Server {
    * Installs the apks on to the device or emulator.
    *
    * @param installTimeout - Installation timeout
+   * @param signal - when aborted, the packages are not uninstalled or installed any more
    */
-  async installServerApk(installTimeout: number = SERVER_INSTALL_RETRIES * 1000): Promise<void> {
+  async installServerApk(installTimeout: number = SERVER_INSTALL_RETRIES * 1000, signal?: AbortSignal): Promise<void> {
     const packagesInfo = await Promise.all(
       [
         {
@@ -157,6 +158,7 @@ export class UiAutomator2Server {
     if (shouldInstallServerPackages && shouldUninstallServerPackages) {
       this.log.info('Full packages reinstall is going to be performed');
     }
+    signal?.throwIfAborted();
     if (shouldUninstallServerPackages) {
       const silentUninstallPkg = async (pkgId: string): Promise<void> => {
         try {
@@ -166,6 +168,7 @@ export class UiAutomator2Server {
         }
       };
       await Promise.all(packagesInfo.map(({appId}) => silentUninstallPkg(appId)));
+      signal?.throwIfAborted();
     }
     if (shouldInstallServerPackages) {
       const installPkg = async (pkgPath: string): Promise<void> => {
@@ -182,7 +185,7 @@ export class UiAutomator2Server {
     await this.verifyServicesAvailability();
   }
 
-  private async waitForServerStatus(timeout: number): Promise<ServerStatus | null> {
+  private async waitForServerStatus(timeout: number, signal?: AbortSignal): Promise<ServerStatus | null> {
     const proc = this.instrumentationProcess;
     const exit = Promise.withResolvers<null>();
     const onExit = () => exit.resolve(null);
@@ -192,14 +195,14 @@ export class UiAutomator2Server {
       const ready = waitForCondition(
         async () => {
           // A pending poll may wake after the race ends, even during the next attempt.
-          if (stopped || this.jwproxy.didInstrumentationExit) {
+          if (stopped || signal?.aborted || this.jwproxy.didInstrumentationExit) {
             return {};
           }
           try {
             const status = (await this.jwproxy.command('/status', 'GET')) as ServerStatus | null;
             return status?.ready === false && !stopped ? false : (status ?? {});
           } catch {
-            return stopped ? {} : false;
+            return stopped || signal?.aborted ? {} : false;
           }
         },
         {waitMs: timeout, intervalMs: 1000},
@@ -230,8 +233,15 @@ export class UiAutomator2Server {
     }
   }
 
-  async startSession(caps: StringRecord): Promise<void> {
-    await this.cleanupAutomationLeftovers();
+  /**
+   * Starts the server on the device and creates a session there.
+   *
+   * @param caps - session capabilities
+   * @param signal - stops the startup when aborted. The method then rejects with `signal.reason`
+   * and does not clean up the device or the instrumentation process.
+   */
+  async startSession(caps: StringRecord, signal?: AbortSignal): Promise<void> {
+    await this.cleanupAutomationLeftovers(false, signal);
     if (caps.skipServerInstallation) {
       this.log.info(`'skipServerInstallation' is set. Attempting to use UIAutomator2 server from the device`);
     } else {
@@ -250,12 +260,13 @@ export class UiAutomator2Server {
       try {
         await this.stopInstrumentationProcess();
       } catch {}
+      signal?.throwIfAborted();
       this.startupOutput = new StartupOutput();
       await this.startInstrumentationProcess();
       if (!this.jwproxy.didInstrumentationExit) {
         let status: ServerStatus | null;
         try {
-          status = await this.waitForServerStatus(timeout);
+          status = await this.waitForServerStatus(timeout, signal);
         } catch {
           throw this.createStartupError(
             `The instrumentation process cannot be initialized within ${timeout}ms timeout. ` +
@@ -268,6 +279,7 @@ export class UiAutomator2Server {
           this.logServerVersion(status);
         }
       }
+      signal?.throwIfAborted();
       if (!this.jwproxy.didInstrumentationExit) {
         this.startupOutput = null;
         break;
@@ -285,7 +297,7 @@ export class UiAutomator2Server {
         `The instrumentation process has been unexpectedly terminated. ` +
           `Retrying UiAutomator2 startup (#${retries} of ${maxRetries - 1})`,
       );
-      await this.cleanupAutomationLeftovers(true);
+      await this.cleanupAutomationLeftovers(true, signal);
       await sleep(delayBetweenRetries);
     }
 
@@ -485,7 +497,11 @@ export class UiAutomator2Server {
     await started;
   }
 
-  private async stopInstrumentationProcess(): Promise<void> {
+  /**
+   * Stops the instrumentation process on the host. The driver calls it after an aborted startup.
+   * @internal
+   */
+  async stopInstrumentationProcess(): Promise<void> {
     try {
       if (this.instrumentationProcess?.isRunning) {
         await this.instrumentationProcess.stop();
@@ -496,7 +512,7 @@ export class UiAutomator2Server {
     }
   }
 
-  private async cleanupAutomationLeftovers(strictCleanup: boolean = false): Promise<void> {
+  private async cleanupAutomationLeftovers(strictCleanup: boolean = false, signal?: AbortSignal): Promise<void> {
     this.log.debug(`Performing ${strictCleanup ? 'strict' : 'shallow'} cleanup of automation leftovers`);
 
     const serverBase = `http://${this.host}:${this.systemPort}`;
@@ -507,6 +523,7 @@ export class UiAutomator2Server {
           timeout: SERVER_REQUEST_TIMEOUT_MS,
         })
       ).data as SessionsResponse;
+      signal?.throwIfAborted();
       const activeSessionIds = value.map(({id}) => id).filter(Boolean);
       if (activeSessionIds.length) {
         this.log.debug(`The following obsolete sessions are still running: ${activeSessionIds.join(', ')}`);
@@ -524,13 +541,17 @@ export class UiAutomator2Server {
         this.log.debug('No obsolete sessions have been detected');
       }
     } catch (e: any) {
+      signal?.throwIfAborted();
       this.log.debug(`No obsolete sessions have been detected (${e.message})`);
     }
 
+    // the server on the device may already belong to a newer session
+    signal?.throwIfAborted();
     try {
       await Promise.all([this.adb.forceStop(SERVER_PACKAGE_ID), this.adb.forceStop(SERVER_TEST_PACKAGE_ID)]);
     } catch {}
     if (strictCleanup) {
+      signal?.throwIfAborted();
       // https://github.com/appium/appium/issues/10749
       try {
         await this.adb.killProcessesByName('uiautomator');

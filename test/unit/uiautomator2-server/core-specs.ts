@@ -498,6 +498,81 @@ describe('UiAutomator2Server', function () {
       sinon.assert.notCalled(command);
     });
 
+    it('does not restart the instrumentation that died because the startup was aborted', async function () {
+      const startup = new AbortController();
+      command.withArgs('/status').callsFake(async () => {
+        startup.abort(new Error('deleted'));
+        processes.at(-1)!.emit('exit', null, 'SIGTERM');
+        throw new Error('down');
+      });
+      await assert.rejects(settle(server.startSession({}, startup.signal)), /deleted/);
+      assert.equal(processes.length, 1);
+      sinon.assert.notCalled(adb.killProcessesByName);
+    });
+
+    it('stops polling the status if the startup is aborted', async function () {
+      const startup = new AbortController();
+      command.withArgs('/status').callsFake(async () => {
+        startup.abort(new Error('deleted'));
+        throw new Error('down');
+      });
+      await assert.rejects(settle(server.startSession({}, startup.signal)), /deleted/);
+      assert.equal(command.withArgs('/status').callCount, 1);
+      sinon.assert.neverCalledWith(command, '/session', 'POST');
+    });
+
+    it('does not delete the sessions found on the device after the startup is aborted', async function () {
+      const startup = new AbortController();
+      sessionsOnServer = [{id: 'a'}];
+      const adapter = axios.defaults.adapter as (config: InternalAxiosRequestConfig) => Promise<any>;
+      axios.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
+        startup.abort(new Error('deleted'));
+        return await adapter(config);
+      };
+      await assert.rejects(settle(server.startSession({}, startup.signal)), /deleted/);
+      assert.deepEqual(
+        httpRequests.map(({method}) => method),
+        ['get'],
+      );
+      sinon.assert.notCalled(adb.forceStop);
+      sinon.assert.neverCalledWithMatch(debug, 'No obsolete sessions');
+    });
+
+    it('does not stop the server packages if the startup is aborted while the old server terminates', async function () {
+      const startup = new AbortController();
+      sessionsOnServer = [{id: 'a'}];
+      adb.processExists.callsFake(async () => {
+        startup.abort(new Error('deleted'));
+        return false;
+      });
+      await assert.rejects(settle(server.startSession({}, startup.signal)), /deleted/);
+      sinon.assert.calledOnce(adb.processExists);
+      sinon.assert.notCalled(adb.forceStop);
+      assert.equal(processes.length, 0);
+    });
+
+    it('does not kill the uiautomator processes if the startup is aborted during the strict cleanup', async function () {
+      const startup = new AbortController();
+      exitOnStart = () => true;
+      adb.forceStop.callsFake(async () => {
+        // the first cleanup runs before the instrumentation is started
+        if (processes.length) {
+          startup.abort(new Error('deleted'));
+        }
+      });
+      await assert.rejects(settle(server.startSession({}, startup.signal)), /deleted/);
+      sinon.assert.notCalled(adb.killProcessesByName);
+      assert.equal(processes.length, 1);
+    });
+
+    it('does not restart the instrumentation if the startup is aborted before the retry', async function () {
+      const startup = new AbortController();
+      exitOnStart = () => true;
+      adb.killProcessesByName.callsFake(async () => startup.abort(new Error('deleted')));
+      await assert.rejects(settle(server.startSession({}, startup.signal)), /deleted/);
+      assert.equal(processes.length, 1);
+    });
+
     it('detaches the listeners of an instrumentation process that has died', async function () {
       exitOnStart = (index) => index === 0;
       await settle(server.startSession({}));
@@ -584,6 +659,24 @@ describe('UiAutomator2Server', function () {
         timeout: 777,
         timeoutCapName: 'uiautomator2ServerInstallTimeout',
       });
+    });
+
+    it('does not replace the servers if the startup is aborted while they are being inspected', async function () {
+      const startup = new AbortController();
+      adb.getApplicationInstallState.callsFake(async () => {
+        startup.abort(new Error('deleted'));
+        return adb.APP_INSTALL_STATE.NEWER_VERSION_INSTALLED;
+      });
+      await assert.rejects(settle(server.installServerApk(777, startup.signal)), /deleted/);
+      sinon.assert.notCalled(adb.uninstallApk);
+      sinon.assert.notCalled(adb.install);
+    });
+
+    it('does not install the servers if the startup is aborted while the old ones are uninstalled', async function () {
+      const startup = new AbortController();
+      adb.uninstallApk.callsFake(async () => startup.abort(new Error('deleted')));
+      await assert.rejects(settle(server.installServerApk(777, startup.signal)), /deleted/);
+      sinon.assert.notCalled(adb.install);
     });
 
     it('installs even if an old server cannot be uninstalled', async function () {

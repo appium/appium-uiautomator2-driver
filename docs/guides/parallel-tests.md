@@ -13,6 +13,15 @@ two ways:
   control over running sessions)
 
 Note that a single device under test should only be used in one session at a time.
+If a new session is started for a device that is already used by another session of the same Appium
+server, the older session is deleted, even if it has not finished starting yet.
+
+!!! warning
+
+    The new session waits a limited time for the cleanup of the older one. It does not wait for its
+    startup. A startup step that is already running, like an app installation or the device setup,
+    cannot be cancelled and may still affect the new session, no matter how long it takes. Make sure
+    that the older session has finished or failed before starting a new one for the same device.
 
 !!! tip
 

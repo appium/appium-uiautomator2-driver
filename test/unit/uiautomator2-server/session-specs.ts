@@ -289,6 +289,25 @@ describe('uiautomator2-server/session', function () {
       sinon.assert.calledOnceWithExactly(execution, {...SESSION_CAPS, appPackage: 'io.appium.android.apis'});
     });
 
+    it('does not run the session execution if the session was deleted during the pre-exec setup', async function () {
+      driver.sessionStartup = new AbortController();
+      preExec.callsFake(async () => {
+        driver.sessionStartup?.abort(new Error('deleted'));
+        return LAUNCH_INFO;
+      });
+      await assert.rejects(driver.startUiAutomator2Session(CAPS), /deleted/);
+      sinon.assert.notCalled(execution);
+    });
+
+    it('does not run the post-exec setup if the session was deleted during the session execution', async function () {
+      driver.sessionStartup = new AbortController();
+      execution.callsFake(async () => {
+        driver.sessionStartup?.abort(new Error('deleted'));
+      });
+      await assert.rejects(driver.startUiAutomator2Session(CAPS), /deleted/);
+      sinon.assert.notCalled(postExec);
+    });
+
     it('runs the post-exec setup after the session execution', async function () {
       await driver.startUiAutomator2Session(CAPS);
       sinon.assert.calledOnceWithExactly(postExec);
@@ -373,7 +392,7 @@ describe('uiautomator2-server/session', function () {
     it('installs the server with the configured timeout and adds all helper packages to the Doze whitelist', async function () {
       driver.opts.uiautomator2ServerInstallTimeout = 45000;
       await driver.initUiAutomator2Server();
-      sinon.assert.calledOnceWithExactly(installServerApk, 45000);
+      sinon.assert.calledOnceWithExactly(installServerApk, 45000, undefined);
       sinon.assert.calledOnceWithExactly(
         addToDeviceIdleWhitelist,
         'io.appium.settings',
@@ -381,6 +400,12 @@ describe('uiautomator2-server/session', function () {
         'io.appium.uiautomator2.server.test',
       );
       sinon.assert.callOrder(installServerApk, addToDeviceIdleWhitelist);
+    });
+
+    it('lets the server installation know when the session is deleted', async function () {
+      driver.sessionStartup = new AbortController();
+      await driver.initUiAutomator2Server();
+      sinon.assert.calledOnceWithExactly(installServerApk, sinon.match.any, driver.sessionStartup.signal);
     });
 
     it('skips the installation and the Doze whitelist when skipServerInstallation is set', async function () {

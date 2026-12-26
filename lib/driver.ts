@@ -2,7 +2,7 @@
 import type {DefaultCreateSessionResult, ExternalDriver, InitialOpts, RouteMatcher, StringRecord} from '@appium/types';
 import {DEFAULT_ADB_PORT, type ADB} from 'appium-adb';
 import {AndroidDriver, utils} from 'appium-android-driver';
-import {BaseDriver, DeviceSettings} from 'appium/driver.js';
+import {BaseDriver, DeviceSettings, errors} from 'appium/driver.js';
 import {util} from 'appium/support.js';
 import {retry} from 'asyncbox';
 
@@ -260,11 +260,19 @@ class AndroidUiautomator2Driver
 
   mjpegStream?: MJpegStream;
 
+  /**
+   * Aborted when the session is deleted before `createSession` has finished
+   * @internal
+   */
+  sessionStartup?: AbortController;
+
   override caps: Uiautomator2DriverCaps;
 
   override opts: Uiautomator2DriverOpts;
 
   override desiredCapConstraints: Uiautomator2Constraints;
+
+  private sessionTeardown?: Promise<void>;
 
   constructor(opts: InitialOpts = {} as InitialOpts, shouldValidateCaps = true) {
     // `shell` overwrites adb.shell, so remove
@@ -314,6 +322,8 @@ class AndroidUiautomator2Driver
   }
 
   override async createSession(w3cCapabilities: W3CUiautomator2DriverCaps): Promise<any> {
+    const startup = new AbortController();
+    this.sessionStartup = startup;
     try {
       const [sessionId, caps] = (await BaseDriver.prototype.createSession.call(
         this,
@@ -357,6 +367,7 @@ class AndroidUiautomator2Driver
 
       await sessionClaimHandler.registerActiveSession(this);
       await sessionClaimHandler.claimSessionUdid(this);
+      startup.signal.throwIfAborted();
 
       // now that we know our java version and device info, we can create our
       // ADB instance
@@ -377,6 +388,7 @@ class AndroidUiautomator2Driver
       }
 
       await this.prepareSessionApp();
+      startup.signal.throwIfAborted();
 
       const result = await this.startUiAutomator2Session(startSessionOpts);
 
@@ -385,8 +397,12 @@ class AndroidUiautomator2Driver
         this.mjpegStream = new MJpegStream(this.opts.mjpegScreenshotUrl);
         await this.mjpegStream.start();
       }
+      startup.signal.throwIfAborted();
       return [sessionId, result];
     } catch (e) {
+      if (startup.signal.aborted) {
+        return await this.finishAbortedStartup(startup.signal, e);
+      }
       await this.deleteSession();
       throw e;
     }
@@ -418,9 +434,14 @@ class AndroidUiautomator2Driver
   }
 
   override async deleteSession(): Promise<void> {
+    // createSession must not go on with a device that a newer session may already use
+    this.sessionStartup?.abort(
+      new errors.SessionNotCreatedError('The session was deleted before it finished starting'),
+    );
     sessionClaimHandler.unregisterActiveSession(this);
     // A new session on the same device waits for the teardown to complete before it starts
-    await sessionClaimHandler.trackTeardown(this, async () => await this.teardownSession());
+    this.sessionTeardown = sessionClaimHandler.trackTeardown(this, async () => await this.teardownSession());
+    await this.sessionTeardown;
   }
 
   async onSettingsUpdate() {
@@ -475,6 +496,62 @@ class AndroidUiautomator2Driver
       throw this.log.errorWithException('ADB must be initialized before this operation');
     }
     return adb;
+  }
+
+  private async finishAbortedStartup(signal: AbortSignal, err: unknown): Promise<never> {
+    if (err !== signal.reason) {
+      this.log.warn(`The startup of the deleted session has failed: ${(err as Error).message}`);
+    }
+    await this.releaseStartupLeftovers();
+    throw signal.reason;
+  }
+
+  /**
+   * Releases what an aborted startup has created on the host after the teardown.
+   * The device is left alone, because a newer session may already use it.
+   */
+  private async releaseStartupLeftovers(): Promise<void> {
+    try {
+      await this.sessionTeardown;
+    } catch {
+      // the failure is reported to the caller of deleteSession()
+    }
+    this.mjpegStream?.stop();
+    if (this._bidiServerLogListener) {
+      this.log.unwrap().off('log', this._bidiServerLogListener);
+    }
+    for (const stopProcess of [
+      async () => await this.killChromedrivers(),
+      async () => await this.adb?.stopLogcat(),
+      async () => await this.uiautomator2?.stopInstrumentationProcess(),
+    ]) {
+      try {
+        await stopProcess();
+      } catch (err) {
+        this.log.warn(`Unable to stop a process of the deleted session: ${(err as Error).message}`);
+      }
+    }
+    await this.releasePortForwards();
+  }
+
+  /** Unlike `stopChromedriverProxies`, does not quit the Chromedriver session, because that stops the browser. */
+  private async killChromedrivers(): Promise<void> {
+    this.suspendChromedriverProxy();
+    for (const [context, chromedriver] of Object.entries(this.sessionChromedrivers)) {
+      delete this.sessionChromedrivers[context];
+      chromedriver.removeAllListeners();
+      try {
+        await chromedriver.proc?.stop('SIGTERM');
+        // Chromedriver only removes its port forward when the session is quit
+        const address = this._chromedriverCapsCache.get(context)?.['goog:chromeOptions']?.debuggerAddress;
+        const port = /:(\d+)$/.exec(address ?? '')?.[1];
+        if (port) {
+          await this.adb.removePortForward(port);
+        }
+      } catch (err) {
+        this.log.warn(`Unable to clean up the Chromedriver for context ${context}: ${(err as Error).message}`);
+      }
+    }
   }
 
   private async teardownSession(): Promise<void> {

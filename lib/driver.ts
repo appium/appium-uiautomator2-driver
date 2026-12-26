@@ -453,14 +453,12 @@ class AndroidUiautomator2Driver
     // settings to the uiauto2 server already
   }
 
-  override proxyActive(sessionId: string): boolean {
-    void sessionId;
+  override proxyActive(_sessionId: string): boolean {
     // we always have an active proxy to the UiAutomator2 server
     return true;
   }
 
-  override canProxy(sessionId: string): boolean {
-    void sessionId;
+  override canProxy(_sessionId: string): boolean {
     // we can always proxy to the uiautomator2 server
     return true;
   }
@@ -563,6 +561,25 @@ class AndroidUiautomator2Driver
   private async teardownSession(): Promise<void> {
     this.log.debug('Deleting UiAutomator2 session');
 
+    // A proxy driver can be deleted directly while its command timeout is still armed.
+    await this.clearNewCommandTimeout();
+    const failure = await this.cleanupDeviceSession().catch((error: unknown) => ({error}));
+
+    try {
+      await super.deleteSession();
+    } catch (err) {
+      if (!failure) {
+        throw err;
+      }
+      // Preserve the original device error when both cleanup steps fail.
+      this.log.warn(`Parent session cleanup also failed: ${String(err)}`);
+    }
+    if (failure) {
+      throw failure.error;
+    }
+  }
+
+  private async cleanupDeviceSession(): Promise<void> {
     try {
       await this.stopChromedriverProxies();
     } catch (err) {
@@ -578,6 +595,11 @@ class AndroidUiautomator2Driver
       this.jwpProxyActive = false;
     }
 
+    if (this.mjpegStream) {
+      this.log.info('Closing MJPEG stream');
+      this.mjpegStream.stop();
+    }
+
     if (this.adb) {
       await this.stopRecordingsAndStreams();
       await this.restoreAppState();
@@ -589,11 +611,6 @@ class AndroidUiautomator2Driver
         await this.adb.setDefaultHiddenApiPolicy(!!this.opts.ignoreHiddenApiPolicyError);
       }
     }
-    if (this.mjpegStream) {
-      this.log.info('Closing MJPEG stream');
-      this.mjpegStream.stop();
-    }
-    await super.deleteSession();
   }
 
   private async stopRecordingsAndStreams(): Promise<void> {

@@ -11,11 +11,11 @@ import {sleep, waitForCondition} from 'asyncbox';
 import axios from 'axios';
 import type {SubProcess} from 'teen_process';
 
+import {StartupOutput} from './instrumentation-output.js';
 import {SERVER_PACKAGE_ID, SERVER_TEST_PACKAGE_ID} from './packages.js';
 import {getStartupHint} from './startup-hints.js';
 
 const SERVER_LAUNCH_TIMEOUT_MS = 30000;
-const MAX_STARTUP_OUTPUT_LENGTH = 1024;
 const OUTPUT_DRAIN_TIMEOUT_MS = 250;
 const SERVER_INSTALL_RETRIES = 20;
 const SERVICES_LAUNCH_TIMEOUT_MS = 30000;
@@ -96,7 +96,7 @@ export class UiAutomator2Server {
   private readonly disableSuppressAccessibilityService?: boolean;
   private readonly log: AppiumLogger;
   private instrumentationClosed?: Promise<void>;
-  private startupOutput: string | null = null;
+  private startupOutput: StartupOutput | null = null;
   private instrumentationProcess: SubProcess | null = null;
 
   constructor(log: AppiumLogger, opts: UiAutomator2ServerOptions) {
@@ -261,7 +261,7 @@ export class UiAutomator2Server {
         await this.stopInstrumentationProcess();
       } catch {}
       signal?.throwIfAborted();
-      this.startupOutput = '';
+      this.startupOutput = new StartupOutput();
       await this.startInstrumentationProcess();
       if (!this.jwproxy.didInstrumentationExit) {
         let status: ServerStatus | null;
@@ -459,7 +459,8 @@ export class UiAutomator2Server {
     if (this.jwproxy.didInstrumentationExit && this.instrumentationClosed) {
       await Promise.race([this.instrumentationClosed, sleep(OUTPUT_DRAIN_TIMEOUT_MS)]);
     }
-    return this.startupOutput ? `\nInstrumentation output:\n${this.startupOutput.trimEnd()}` : '';
+    const output = this.startupOutput?.toString();
+    return output ? `\nInstrumentation output:\n${output}` : '';
   }
 
   private async startInstrumentationProcess(): Promise<void> {
@@ -480,9 +481,7 @@ export class UiAutomator2Server {
     for (const streamName of ['stderr', 'stdout'] as const) {
       this.instrumentationProcess.on(`line-${streamName}`, (line: string) => {
         this.log.debug(`[Instrumentation] ${line}`);
-        if (this.startupOutput !== null && line.trim()) {
-          this.startupOutput = getStartupOutputTail(this.startupOutput ? `${this.startupOutput}\n${line}` : line);
-        }
+        this.startupOutput?.add(line);
       });
     }
     this.instrumentationProcess.once('exit', (code: number | null, signal: string | null) => {
@@ -584,28 +583,4 @@ export class UiAutomator2Server {
       );
     }
   }
-}
-
-/** Keep up to 1024 characters of whole lines. Shorten an oversized line only if no complete line fits. */
-function getStartupOutputTail(output: string): string {
-  if (output.length <= MAX_STARTUP_OUTPUT_LENGTH) {
-    return output;
-  }
-  const lines = output.split('\n');
-  let tail = '';
-  for (let i = lines.length - 1; i >= 0; i--) {
-    const line = lines[i];
-    if (line.length > MAX_STARTUP_OUTPUT_LENGTH) {
-      continue;
-    }
-    if (tail.length + line.length + 1 > MAX_STARTUP_OUTPUT_LENGTH && tail) {
-      break;
-    }
-    tail = tail ? `${line}\n${tail}` : line;
-  }
-  if (tail) {
-    return tail;
-  }
-  const prefix = lines[lines.length - 1].slice(0, MAX_STARTUP_OUTPUT_LENGTH - 1);
-  return prefix.replace(/[\uD800-\uDBFF]$/u, '') + '…';
 }

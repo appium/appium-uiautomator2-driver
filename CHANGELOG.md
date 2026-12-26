@@ -1,3 +1,25 @@
+## [10.12.3](https://github.com/appium/appium-uiautomator2-driver/compare/v10.12.2...v10.12.3) (2026-12-26)
+
+### Bug Fixes
+
+* crop viewport screenshots taken from a scaled MJPEG stream ([#1141](https://github.com/appium/appium-uiautomator2-driver/issues/1141)) ([35a5878](https://github.com/appium/appium-uiautomator2-driver/commit/35a587899772c5695abb099a2675bb6934ee8132))
+
+### Code Refactoring
+
+* centralize parent session cleanup during UiAutomator2 teardown ([#1143](https://github.com/appium/appium-uiautomator2-driver/issues/1143)) ([e356be2](https://github.com/appium/appium-uiautomator2-driver/commit/e356be29c5afecb5941fbcd165c3f3dd42e3654b))
+
+## [10.12.2](https://github.com/appium/appium-uiautomator2-driver/compare/v10.12.1...v10.12.2) (2026-12-26)
+
+### Bug Fixes
+
+* finalize the UiAutomator2 session when device cleanup fails ([#1125](https://github.com/appium/appium-uiautomator2-driver/issues/1125)) ([5f94faa](https://github.com/appium/appium-uiautomator2-driver/commit/5f94faa41e2d37bf6526a5416e50f0cd9c36c834))
+
+## [10.12.1](https://github.com/appium/appium-uiautomator2-driver/compare/v10.12.0...v10.12.1) (2026-12-26)
+
+### Bug Fixes
+
+* preserve exception headers and causes in instrumentation startup errors ([#1142](https://github.com/appium/appium-uiautomator2-driver/issues/1142)) ([ea60686](https://github.com/appium/appium-uiautomator2-driver/commit/ea606869c3d2bf14571fcaa2fe4bde4f4ed15418))
+
 ## [10.12.0](https://github.com/appium/appium-uiautomator2-driver/compare/v10.11.0...v10.12.0) (2026-12-24)
 
 ### Features

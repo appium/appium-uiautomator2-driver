@@ -1,6 +1,12 @@
 import type sharp from 'sharp';
 import type {Region} from 'sharp';
 
+// The signature is always followed by the IHDR chunk: its length, type, and then the image width and height
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+const PNG_WIDTH_OFFSET = 16;
+const PNG_HEIGHT_OFFSET = 20;
+const PNG_SIZE_END_OFFSET = 24;
+
 let sharpModule: typeof sharp | null = null;
 
 /**
@@ -24,6 +30,21 @@ export async function requireSharp(): Promise<typeof sharp> {
       {cause: err},
     );
   }
+}
+
+/**
+ * Reads the size of a PNG image from its header, without decoding the image.
+ *
+ * @param base64Png The string with base64 encoded PNG image
+ * @returns The image size in pixels
+ */
+export function getPngSize(base64Png: string): {width: number; height: number} {
+  // every 4 base64 characters hold 3 bytes
+  const header = Buffer.from(base64Png.slice(0, (PNG_SIZE_END_OFFSET / 3) * 4), 'base64');
+  if (header.length < PNG_SIZE_END_OFFSET || !header.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE)) {
+    throw new Error('Cannot read the image size, because it is not a valid PNG image');
+  }
+  return {width: header.readUInt32BE(PNG_WIDTH_OFFSET), height: header.readUInt32BE(PNG_HEIGHT_OFFSET)};
 }
 
 /**

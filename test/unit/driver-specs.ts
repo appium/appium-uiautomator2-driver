@@ -5,6 +5,7 @@ import * as path from 'node:path';
 import {describe, it, before, beforeEach, afterEach} from 'node:test';
 
 import {ADB} from 'appium-adb';
+import {AndroidDriver} from 'appium-android-driver';
 import sinon from 'sinon';
 
 import {AndroidUiautomator2Driver} from '../../lib/driver.js';
@@ -760,6 +761,67 @@ describe('driver.js', function () {
     });
     afterEach(function () {
       sandbox.restore();
+    });
+
+    it('should close MJPEG and finalize the session if restoring the hidden API policy fails', async function () {
+      const clock = sandbox.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+      const error = new Error('device offline');
+      const stream = sandbox.createStubInstance(MJpegStream);
+      driver.mjpegStream = stream;
+      driver.sessionId = 'test-session';
+      driver.newCommandTimeoutMs = 1000;
+      sandbox.stub(driver, 'mobileIsMediaProjectionRecordingRunning').resolves(false);
+      sandbox.stub(driver.adb, 'getApiLevel').resolves(28);
+      const restorePolicy = sandbox.stub(driver.adb, 'setDefaultHiddenApiPolicy').rejects(error);
+      await driver.startNewCommandTimeout();
+      assert.ok(driver.noCommandTimer);
+
+      await assert.rejects(driver.deleteSession(), (err) => err === error);
+      assert.equal(driver.sessionId, null);
+      assert.equal(driver.noCommandTimer, null);
+      sinon.assert.calledOnce(stream.stop);
+
+      await clock.tickAsync(1000);
+      sinon.assert.calledOnce(restorePolicy);
+    });
+
+    it('should preserve the device error if parent cleanup also fails', async function () {
+      const deviceError = new Error('device offline');
+      const parentError = new Error('media stop failed');
+      sandbox.stub(driver, 'mobileIsMediaProjectionRecordingRunning').resolves(false);
+      sandbox.stub(driver.adb, 'getApiLevel').resolves(28);
+      sandbox.stub(driver.adb, 'setDefaultHiddenApiPolicy').rejects(deviceError);
+      const cleanup = sandbox.stub(AndroidDriver.prototype, 'deleteSession').rejects(parentError);
+      const warn = sandbox.spy(driver.log, 'warn');
+
+      await assert.rejects(driver.deleteSession(), (err) => err === deviceError);
+      sinon.assert.calledOnce(cleanup);
+      sinon.assert.calledWithMatch(warn, /media stop failed/);
+    });
+
+    it('should propagate a failure in parent cleanup alone', async function () {
+      const error = new Error('media stop failed');
+      sandbox.stub(driver, 'mobileIsMediaProjectionRecordingRunning').resolves(false);
+      sandbox.stub(driver.adb, 'getApiLevel').resolves(27);
+      sandbox.stub(AndroidDriver.prototype, 'deleteSession').rejects(error);
+
+      await assert.rejects(driver.deleteSession(), (err) => err === error);
+    });
+
+    it('should cancel the command timeout before waiting for device cleanup', async function () {
+      const clock = sandbox.useFakeTimers({toFake: ['setTimeout', 'clearTimeout']});
+      driver.sessionId = 'test-session';
+      driver.newCommandTimeoutMs = 1000;
+      sandbox.stub(driver, 'mobileIsMediaProjectionRecordingRunning').resolves(false);
+      sandbox.stub(driver.adb, 'getApiLevel').resolves(28);
+      const shutdown = sandbox.stub(driver, 'startUnexpectedShutdown');
+      sandbox.stub(driver.adb, 'setDefaultHiddenApiPolicy').callsFake(async () => {
+        await clock.tickAsync(1000);
+      });
+      await driver.startNewCommandTimeout();
+
+      await driver.deleteSession();
+      sinon.assert.notCalled(shutdown);
     });
 
     it('should call setDefaultHiddenApiPolicy', async function () {

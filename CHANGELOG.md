@@ -1,3 +1,13 @@
+## [10.12.3](https://github.com/appium/appium-uiautomator2-driver/compare/v10.12.2...v10.12.3) (2026-12-26)
+
+### Bug Fixes
+
+* crop viewport screenshots taken from a scaled MJPEG stream ([#1141](https://github.com/appium/appium-uiautomator2-driver/issues/1141)) ([35a5878](https://github.com/appium/appium-uiautomator2-driver/commit/35a587899772c5695abb099a2675bb6934ee8132))
+
+### Code Refactoring
+
+* centralize parent session cleanup during UiAutomator2 teardown ([#1143](https://github.com/appium/appium-uiautomator2-driver/issues/1143)) ([e356be2](https://github.com/appium/appium-uiautomator2-driver/commit/e356be29c5afecb5941fbcd165c3f3dd42e3654b))
+
 ## [10.12.2](https://github.com/appium/appium-uiautomator2-driver/compare/v10.12.1...v10.12.2) (2026-12-26)
 
 ### Bug Fixes

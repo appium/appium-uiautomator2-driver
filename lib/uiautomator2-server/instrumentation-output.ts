@@ -38,7 +38,9 @@ export class StartupOutput {
       }
       line = ELLIPSIS;
     }
-    line = shorten(line, LIMIT);
+    // Leave room for preceding diagnostics when a header cannot fit even on its own.
+    const oversizedHeader = isHeader && line.length > LIMIT && this.lines.length > 0;
+    line = shorten(line, oversizedHeader ? HEADER_LIMIT : LIMIT);
     this.lines.push(line);
     this.bufferedLength += line.length + 1;
     while (this.bufferedLength > LIMIT + 1) {
@@ -55,13 +57,15 @@ export class StartupOutput {
     }
 
     const headers = [this.exception, this.cause].filter((h) => h !== undefined).sort((a, b) => a.index - b.index);
-    let prefix = '';
+    // JUnit may repeat the failure. Keep its original ordering if both copies fall out.
+    const lastException = this.exception ? this.lines.lastIndexOf(this.exception.text) : -1;
     let remaining = this.bufferedLength;
     for (let i = 0; i < this.lines.length; i++) {
-      // Restore each header once, only when its original line falls out of the tail.
-      while (headers.length && headers[0].index < this.firstIndex + i) {
-        prefix += headers[0].text + '\n';
-        headers.shift();
+      let prefix = '';
+      for (const header of headers) {
+        if (header.index < this.firstIndex + i && (header !== this.exception || lastException < i)) {
+          prefix += shorten(header.text, HEADER_LIMIT) + '\n';
+        }
       }
       const available = LIMIT - prefix.length - ELLIPSIS.length;
       if (remaining <= available || i === this.lines.length - 1) {
@@ -79,7 +83,8 @@ export class StartupOutput {
     if (CAUSE.test(line)) {
       this.cause = {index, text: shorten(line, HEADER_LIMIT)};
     } else if (!this.exception && EXCEPTION.test(line)) {
-      this.exception = {index, text: shorten(line, HEADER_LIMIT)};
+      // Compare the full buffered line, not just its 255-character excerpt.
+      this.exception = {index, text: shorten(line, LIMIT)};
     } else {
       return false;
     }

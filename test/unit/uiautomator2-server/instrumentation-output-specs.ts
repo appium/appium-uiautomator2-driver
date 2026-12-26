@@ -52,6 +52,49 @@ describe('StartupOutput', () => {
     );
   });
 
+  it('keeps the crash diagnostic before an oversized exception', () => {
+    const crash = 'INSTRUMENTATION_RESULT: shortMsg=Process crashed.';
+    const exception = 'INSTRUMENTATION_RESULT: longMsg=java.lang.RuntimeException: ';
+    const text = render(crash, exception + 'x'.repeat(1100), 'INSTRUMENTATION_CODE: 0');
+    assert.ok(text.startsWith(crash + '\n' + exception));
+    assert.ok(text.endsWith('…\nINSTRUMENTATION_CODE: 0'));
+  });
+
+  it('keeps earlier frames before an oversized cause', () => {
+    const cause = 'Caused by: java.io.IOException: ';
+    const text = render('java.lang.Error: x', ...frames, cause + 'x'.repeat(3000), 'at a.A', '... 3 more');
+    assert.ok(text.includes(frames[0] + '\n' + cause));
+    assert.ok(text.endsWith('…\nat a.A\n... 3 more'));
+  });
+
+  it('does not restore an exception repeated in the tail', () => {
+    const header = 'java.lang.Error: boom';
+    const text = render(header, ...frames, header, 'at a.A');
+    assert.ok(text.endsWith(header + '\nat a.A'));
+    assert.equal(text.indexOf(header), text.lastIndexOf(header));
+  });
+
+  it('recognizes a repeated exception longer than the restored header', () => {
+    const header = 'java.lang.Error: ' + 'x'.repeat(300);
+    const text = render(header, ...frames, header, 'at a.A');
+    assert.ok(text.startsWith('…\n'));
+    assert.ok(text.endsWith(header + '\nat a.A'));
+  });
+
+  it('distinguishes exceptions that share a long prefix', () => {
+    const common = 'java.lang.Error: ' + 'x'.repeat(300);
+    const text = render(common + ' first', ...frames, common + ' second');
+    assert.ok(text.startsWith(common.slice(0, 254) + '…\n'));
+    assert.ok(text.endsWith(common + ' second'));
+  });
+
+  it('restores the original exception before its cause once both copies are evicted', () => {
+    const header = 'java.lang.Error: boom';
+    const cause = 'Caused by: java.io.IOException: ROOT';
+    const text = render(header, cause, ...frames, header, ...frames);
+    assert.ok(text.startsWith([header, cause, '…'].join('\n')));
+  });
+
   it('keeps a near-limit diagnostic when an oversized dump follows', () => {
     const diagnostic = 'x'.repeat(1023);
     assert.ok(render(diagnostic, 'y'.repeat(5000)).startsWith(diagnostic));

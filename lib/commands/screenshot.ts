@@ -2,8 +2,8 @@ import type {StringRecord} from '@appium/types';
 import {util} from 'appium/support.js';
 
 import type {AndroidUiautomator2Driver} from '../driver.js';
-import {cropBase64Image} from '../utils/index.js';
-import type {Screenshot} from './types.js';
+import {cropBase64Image, getPngSize} from '../utils/index.js';
+import type {RelativeRect, Screenshot} from './types.js';
 
 declare module '../driver.js' {
   interface AndroidUiautomator2Driver {
@@ -72,7 +72,20 @@ export async function mobileViewportScreenshot(this: AndroidUiautomator2Driver):
 export async function getViewportScreenshot(this: AndroidUiautomator2Driver): Promise<string> {
   const screenshot = await this.getScreenshot();
   const rect = await this.getViewPortRect();
-  return await cropBase64Image(screenshot, rect);
+  if (!this.mjpegStream) {
+    return await cropBase64Image(screenshot, rect);
+  }
+
+  // Frames of an MJPEG stream are usually scaled down (see the mjpegScalingFactor setting)
+  const frameRect = scaleRectToImage(rect, screenshot);
+  if (frameRect) {
+    return await cropBase64Image(screenshot, frameRect);
+  }
+  this.log.warn(
+    'The last frame of the MJPEG stream does not have the proportions of the screen, ' +
+      'so the viewport cannot be found there. Falling back to the regular screenshot.',
+  );
+  return await cropBase64Image(await takeServerScreenshot.bind(this)(), rect);
 }
 
 /**
@@ -89,7 +102,7 @@ export async function getScreenshot(this: AndroidUiautomator2Driver): Promise<st
         'was no data yet. Falling back to regular screenshot methods.',
     );
   }
-  return String(await this.uiautomator2.jwproxy.command('/screenshot', 'GET'));
+  return await takeServerScreenshot.bind(this)();
 }
 
 /**
@@ -141,4 +154,27 @@ export async function mobileScreenshots(
     }
   }
   return infos as StringRecord<Screenshot>;
+}
+
+async function takeServerScreenshot(this: AndroidUiautomator2Driver): Promise<string> {
+  return String(await this.uiautomator2.jwproxy.command('/screenshot', 'GET'));
+}
+
+/**
+ * Converts the viewport rectangle from screen pixels to pixels of the given screenshot.
+ * The viewport always reaches the right and the bottom edges of the screen, so these edges give the screen size.
+ * @returns `null` if the screenshot does not have the proportions of the screen, e.g. it was taken before
+ * the screen has been rotated, or it is padded.
+ */
+function scaleRectToImage(rect: RelativeRect, base64Png: string): RelativeRect | null {
+  const {width, height} = getPngSize(base64Png);
+  const screenWidth = rect.left + rect.width;
+  const screenHeight = rect.top + rect.height;
+  // Each side of a scaled image may be up to one pixel off because of rounding
+  if (Math.abs(width * screenHeight - height * screenWidth) > screenWidth + screenHeight) {
+    return null;
+  }
+  const left = Math.round((rect.left * width) / screenWidth);
+  const top = Math.round((rect.top * height) / screenHeight);
+  return {left, top, width: width - left, height: height - top};
 }

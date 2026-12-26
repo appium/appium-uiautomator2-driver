@@ -3,7 +3,7 @@ import {before, describe, it} from 'node:test';
 
 import sharp from 'sharp';
 
-import {cropBase64Image} from '../../../lib/utils/image.js';
+import {cropBase64Image, getPngSize} from '../../../lib/utils/image.js';
 
 const WIDTH = 6;
 const HEIGHT = 5;
@@ -31,6 +31,19 @@ describe('utils/image', function () {
       .png()
       .toBuffer();
     pngBase64 = png.toString('base64');
+  });
+
+  describe('getPngSize', function () {
+    it('returns the size of a PNG image', function () {
+      assert.deepStrictEqual(getPngSize(pngBase64), {width: WIDTH, height: HEIGHT});
+    });
+
+    it('rejects anything else', async function () {
+      const jpeg = await sharp(Buffer.from(pngBase64, 'base64')).jpeg().toBuffer();
+      for (const image of [jpeg.toString('base64'), pngBase64.slice(0, 28), '']) {
+        assert.throws(() => getPngSize(image), /not a valid PNG/);
+      }
+    });
   });
 
   describe('cropBase64Image', function () {

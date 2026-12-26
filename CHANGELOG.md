@@ -1,3 +1,9 @@
+## [10.12.2](https://github.com/appium/appium-uiautomator2-driver/compare/v10.12.1...v10.12.2) (2026-12-26)
+
+### Bug Fixes
+
+* finalize the UiAutomator2 session when device cleanup fails ([#1125](https://github.com/appium/appium-uiautomator2-driver/issues/1125)) ([5f94faa](https://github.com/appium/appium-uiautomator2-driver/commit/5f94faa41e2d37bf6526a5416e50f0cd9c36c834))
+
 ## [10.12.1](https://github.com/appium/appium-uiautomator2-driver/compare/v10.12.0...v10.12.1) (2026-12-26)
 
 ### Bug Fixes

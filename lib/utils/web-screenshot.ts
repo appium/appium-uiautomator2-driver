@@ -1,7 +1,7 @@
 import type {AppiumLogger} from '@appium/types';
 import type {Chromedriver} from 'appium-chromedriver';
 
-import {getPngSize, stitchBase64Images} from '../utils/index.js';
+import {getPngSize, stitchBase64Images} from './image.js';
 
 interface Size {
   width: number;

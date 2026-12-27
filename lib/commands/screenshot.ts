@@ -2,9 +2,8 @@ import type {AppiumLogger, StringRecord} from '@appium/types';
 import {util} from 'appium/support.js';
 
 import type {AndroidUiautomator2Driver} from '../driver.js';
-import {cropBase64Image, getPngSize} from '../utils/index.js';
+import {cropBase64Image, getPngSize, WebFullPageScreenshot} from '../utils/index.js';
 import type {RelativeRect, Screenshot, WebScreenshotMode} from './types.js';
-import {WebFullPageScreenshot} from './web-screenshot.js';
 
 declare module '../driver.js' {
   interface AndroidUiautomator2Driver {

@@ -53,6 +53,7 @@ describe('Screenshot commands', function () {
     let pixelRatio: number;
     let commands: string[];
     let restoreError: Error | undefined;
+    let tileSize: {width: number; height: number} | undefined;
     let expressions: string[];
     let clips: {x: number; y: number; width: number; height: number; scale?: number}[];
 
@@ -63,6 +64,7 @@ describe('Screenshot commands', function () {
       content = {width: 10, height: 20};
       commands = [];
       restoreError = undefined;
+      tileSize = undefined;
       expressions = [];
       clips = [];
       sendCommand = sinon.stub().callsFake(async (_url, _method, {cmd, params}) => {
@@ -84,7 +86,7 @@ describe('Screenshot commands', function () {
         clips.push({x, y, width, height, ...(scale === 1 ? {} : {scale})});
         // The red channel holds the column and the green channel holds the row of the tile
         const background = {r: x, g: y, b: 0};
-        const png = await sharp({create: {width, height, channels: 3, background}})
+        const png = await sharp({create: {...(tileSize ?? {width, height}), channels: 3, background}})
           .png()
           .toBuffer();
         return {data: png.toString('base64')};
@@ -146,6 +148,29 @@ describe('Screenshot commands', function () {
       ]);
     });
 
+    for (const [name, value] of [
+      ['window width', 'wide'],
+      ['pixel ratio', 0],
+    ] as const) {
+      it(`should reject an unexpected ${name}`, async function () {
+        if (name === 'window width') {
+          innerWidth = value as any;
+        } else {
+          pixelRatio = value as any;
+        }
+        await assert.rejects(driver.getScreenshot(), /Unexpected window width/);
+        assert.equal(clips.length, 0);
+      });
+    }
+
+    it('should stop capturing once the tiles exceed the size limit', async function () {
+      content = {width: 10, height: 80};
+      tileSize = {width: 6000, height: 6000};
+      await assert.rejects(driver.getScreenshot(), /too large for a full-page screenshot/);
+      assert.equal(clips.length, 3);
+      assert.match(expressions.at(-1)!, /left: 3, top: 7/);
+    });
+
     it('should return a single tile as is', async function () {
       content = {width: 10, height: 8};
       const screenshot = await driver.getScreenshot();
@@ -177,7 +202,8 @@ describe('Screenshot commands', function () {
 
     it('should restore the scroll position', async function () {
       await driver.getScreenshot();
-      assert.match(expressions[1], /left: 0, top: 0/);
+      // the left edge of a right-to-left page has a negative position
+      assert.match(expressions[1], /left: -10000000, top: 0/);
       assert.match(expressions.at(-1)!, /left: 3, top: 7/);
     });
 

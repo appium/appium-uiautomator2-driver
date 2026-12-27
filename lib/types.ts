@@ -50,4 +50,5 @@ export interface Uiautomator2SessionCaps
 export interface Uiautomator2Settings {
   ignoreUnimportantViews: boolean;
   allowInvisibleElements: boolean;
+  allowLegacyTouchRelease?: boolean;
 }

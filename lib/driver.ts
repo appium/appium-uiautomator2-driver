@@ -545,10 +545,15 @@ class AndroidUiautomator2Driver
     for (const [context, chromedriver] of Object.entries(this.sessionChromedrivers)) {
       delete this.sessionChromedrivers[context];
       chromedriver.removeAllListeners();
+      // appium-chromedriver would log this stop as an unexpected exit
+      chromedriver.proc?.removeAllListeners('exit');
       try {
         await chromedriver.proc?.stop('SIGTERM');
-        // Chromedriver only removes its port forward when the session is quit
-        const address = this._chromedriverCapsCache.get(context)?.['goog:chromeOptions']?.debuggerAddress;
+        // Chromedriver only removes its port forward when the session is quit.
+        // It does not forward a port for an address from the capabilities
+        const address = this.opts.chromeOptions?.debuggerAddress
+          ? undefined
+          : this._chromedriverCapsCache.get(context)?.['goog:chromeOptions']?.debuggerAddress;
         const port = /:(\d+)$/.exec(address ?? '')?.[1];
         if (port) {
           await this.adb.removePortForward(port);

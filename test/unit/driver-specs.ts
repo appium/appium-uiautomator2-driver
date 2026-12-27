@@ -238,7 +238,7 @@ describe('driver.js', function () {
         const chromedriver = {
           removeAllListeners: sandbox.stub(),
           stop: sandbox.stub().resolves(),
-          proc: {stop: sandbox.stub().resolves()},
+          proc: {stop: sandbox.stub().resolves(), removeAllListeners: sandbox.stub()},
         };
         sandbox.stub(driver, 'startUiAutomator2Session').callsFake(async () => {
           await driver.startUnexpectedShutdown();
@@ -256,8 +256,36 @@ describe('driver.js', function () {
         sinon.assert.notCalled(chromedriver.stop);
         sinon.assert.calledOnceWithExactly(chromedriver.proc.stop, 'SIGTERM');
         sinon.assert.calledOnce(chromedriver.removeAllListeners);
+        // otherwise appium-chromedriver logs the stop as an unexpected exit
+        sinon.assert.calledOnceWithExactly(chromedriver.proc.removeAllListeners, 'exit');
+        sinon.assert.callOrder(chromedriver.proc.removeAllListeners, chromedriver.proc.stop);
         sinon.assert.calledOnceWithExactly(removePortForward, '53590');
         assert.deepEqual(driver.sessionChromedrivers, {});
+      });
+
+      it('keeps the port forward of a debugger address from the capabilities', async function () {
+        sandbox.stub(driver, 'prepareSessionApp').resolves();
+        const removePortForward = sandbox.stub(adb, 'removePortForward').resolves();
+        const proc = {stop: sandbox.stub().resolves(), removeAllListeners: sandbox.stub()};
+        sandbox.stub(driver, 'startUiAutomator2Session').callsFake(async () => {
+          await driver.startUnexpectedShutdown();
+          driver.sessionChromedrivers.CHROMIUM = {removeAllListeners: sandbox.stub(), proc} as any;
+          driver._chromedriverCapsCache.set('CHROMIUM', {
+            'goog:chromeOptions': {debuggerAddress: 'localhost:9222'},
+          });
+          return {} as any;
+        });
+
+        await assert.rejects(
+          driver.createSession({
+            firstMatch: [{}],
+            alwaysMatch: {'appium:chromeOptions': {debuggerAddress: 'localhost:9222'}},
+          } as any),
+          /session could not be created/,
+        );
+
+        sinon.assert.calledOnce(proc.stop);
+        sinon.assert.notCalled(removePortForward);
       });
 
       it('stops the other processes if one of them cannot be stopped', async function () {

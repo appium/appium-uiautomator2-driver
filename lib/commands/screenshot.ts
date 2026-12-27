@@ -4,6 +4,7 @@ import {util} from 'appium/support.js';
 import type {AndroidUiautomator2Driver} from '../driver.js';
 import {cropBase64Image, getPngSize} from '../utils/index.js';
 import type {RelativeRect, Screenshot} from './types.js';
+import {takeWebFullPageScreenshot} from './web-screenshot.js';
 
 declare module '../driver.js' {
   interface AndroidUiautomator2Driver {
@@ -12,6 +13,9 @@ declare module '../driver.js' {
       ...args: Parameters<typeof mobileViewportScreenshot>
     ): ReturnType<typeof mobileViewportScreenshot>;
     getScreenshot(...args: Parameters<typeof getScreenshot>): ReturnType<typeof getScreenshot>;
+    isFullPageWebScreenshot(
+      ...args: Parameters<typeof isFullPageWebScreenshot>
+    ): ReturnType<typeof isFullPageWebScreenshot>;
     getViewportScreenshot(...args: Parameters<typeof getViewportScreenshot>): ReturnType<typeof getViewportScreenshot>;
   }
 }
@@ -70,7 +74,7 @@ export async function mobileViewportScreenshot(this: AndroidUiautomator2Driver):
  * Gets a screenshot of the current viewport
  */
 export async function getViewportScreenshot(this: AndroidUiautomator2Driver): Promise<string> {
-  const screenshot = await this.getScreenshot();
+  const screenshot = await takeDeviceScreenshot.bind(this)();
   const rect = await this.getViewPortRect();
   if (!this.mjpegStream) {
     return await cropBase64Image(screenshot, rect);
@@ -89,20 +93,22 @@ export async function getViewportScreenshot(this: AndroidUiautomator2Driver): Pr
 }
 
 /**
- * Gets a screenshot of the current screen
+ * Gets a screenshot of the current screen, or of the whole web page if the `webScreenshotMode`
+ * setting requires so and a web context is active
  */
 export async function getScreenshot(this: AndroidUiautomator2Driver): Promise<string> {
-  if (this.mjpegStream) {
-    const data = await this.mjpegStream.lastChunkPNGBase64();
-    if (data) {
-      return data;
-    }
-    this.log.warn(
-      'Tried to get screenshot from active MJPEG stream, but there ' +
-        'was no data yet. Falling back to regular screenshot methods.',
-    );
+  if (this.chromedriver && this.isFullPageWebScreenshot()) {
+    return await takeWebFullPageScreenshot(this.chromedriver);
   }
-  return await takeServerScreenshot.bind(this)();
+  return await takeDeviceScreenshot.bind(this)();
+}
+
+/**
+ * Whether screenshots must include the whole web page
+ */
+export function isFullPageWebScreenshot(this: AndroidUiautomator2Driver): boolean {
+  const {webScreenshotMode} = this.settings.getSettings();
+  return !!this.chromedriver && String(webScreenshotMode).toLowerCase() === 'full-page';
 }
 
 /**
@@ -154,6 +160,20 @@ export async function mobileScreenshots(
     }
   }
   return infos as StringRecord<Screenshot>;
+}
+
+async function takeDeviceScreenshot(this: AndroidUiautomator2Driver): Promise<string> {
+  if (this.mjpegStream) {
+    const data = await this.mjpegStream.lastChunkPNGBase64();
+    if (data) {
+      return data;
+    }
+    this.log.warn(
+      'Tried to get screenshot from active MJPEG stream, but there ' +
+        'was no data yet. Falling back to regular screenshot methods.',
+    );
+  }
+  return await takeServerScreenshot.bind(this)();
 }
 
 async function takeServerScreenshot(this: AndroidUiautomator2Driver): Promise<string> {

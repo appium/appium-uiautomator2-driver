@@ -476,6 +476,22 @@ until at least one match is found.
 
 This setting only affects element searches using the `-android uiautomator` location strategy.
 
+## `webScreenshotMode`
+
+| Type | Default |
+| -- | -- |
+| `string` | `viewport` |
+
+The screenshot logic in web context. The following values are supported:
+
+- `viewport` - screenshots are taken by ChromeDriver and include the visible viewport. With the
+  [`appium:nativeWebScreenshot`](./capabilities.md#nativewebscreenshot) capability they include the
+  device screen instead
+- `full-page` - screenshots include the whole top-level web page, even if a frame is selected, and
+  regardless of `appium:nativeWebScreenshot`. The page is scrolled to its top for the capture and then
+  back. Content of inner scroll containers stays clipped, and content which is only loaded on scroll
+  is not triggered. The page is captured one screen at a time, so long pages take longer
+
 ## `wakeLockTimeout`
 
 | Type | Default |

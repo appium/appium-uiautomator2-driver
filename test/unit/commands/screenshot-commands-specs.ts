@@ -44,6 +44,113 @@ describe('Screenshot commands', function () {
     });
   });
 
+  describe('full-page web screenshot', function () {
+    // CSS pixels, one image pixel per CSS pixel
+    let viewport: {clientWidth: number; clientHeight: number; scale?: number};
+    let sendCommand: sinon.SinonStub;
+    let content: {width: number; height: number} | undefined;
+    let innerWidth: number;
+    let expressions: string[];
+    let clips: {x: number; y: number; width: number; height: number; scale?: number}[];
+
+    beforeEach(async function () {
+      viewport = {clientWidth: 10, clientHeight: 8};
+      innerWidth = 10;
+      content = {width: 10, height: 20};
+      expressions = [];
+      clips = [];
+      sendCommand = sinon.stub().callsFake(async (_url, _method, {cmd, params}) => {
+        if (cmd === 'Runtime.evaluate') {
+          expressions.push(params.expression);
+          return {result: {value: [3, 7, innerWidth]}};
+        }
+        if (cmd === 'Page.getLayoutMetrics') {
+          return {cssContentSize: content, cssVisualViewport: viewport};
+        }
+        const {x, y, width, height, scale} = params.clip;
+        clips.push({x, y, width, height, ...(scale === 1 ? {} : {scale})});
+        // The red channel holds the column and the green channel holds the row of the tile
+        const background = {r: x, g: y, b: 0};
+        const png = await sharp({create: {width, height, channels: 3, background}})
+          .png()
+          .toBuffer();
+        return {data: png.toString('base64')};
+      });
+      driver.chromedriver = {sendCommand} as any;
+      await driver.settings.update({webScreenshotMode: 'Full-Page'} as any);
+    });
+
+    const pixelAt = async (base64: string, x: number, y: number) => {
+      const {data, info} = await sharp(Buffer.from(base64, 'base64')).raw().toBuffer({resolveWithObject: true});
+      return {
+        size: [info.width, info.height],
+        rgb: [...data.subarray((y * info.width + x) * info.channels).subarray(0, 3)],
+      };
+    };
+
+    it('should stitch the tiles of the page', async function () {
+      const screenshot = await driver.getScreenshot();
+      assert.deepEqual(clips, [
+        {x: 0, y: 0, width: 10, height: 8},
+        {x: 0, y: 8, width: 10, height: 8},
+        {x: 0, y: 16, width: 10, height: 4},
+      ]);
+      assert.deepEqual(await pixelAt(screenshot, 0, 19), {size: [10, 20], rgb: [0, 16, 0]});
+      sinon.assert.notCalled(proxyCommand);
+    });
+
+    it('should also tile a page which is wider than the viewport', async function () {
+      content = {width: 15, height: 12};
+      const screenshot = await driver.getScreenshot();
+      assert.equal(clips.length, 4);
+      assert.deepEqual(await pixelAt(screenshot, 14, 11), {size: [15, 12], rgb: [10, 8, 0]});
+    });
+
+    it('should scale down the tiles of a zoomed out page', async function () {
+      // web views report neither the zoom nor the size of the visible area in this case
+      innerWidth = 20;
+      content = {width: 20, height: 20};
+      await driver.getScreenshot();
+      assert.deepEqual(clips, [
+        {x: 0, y: 0, width: 20, height: 16, scale: 0.5},
+        {x: 0, y: 16, width: 20, height: 4, scale: 0.5},
+      ]);
+    });
+
+    it('should tile a pinched page by the size of the view', async function () {
+      viewport = {clientWidth: 5, clientHeight: 4, scale: 2};
+      await driver.getScreenshot();
+      assert.deepEqual(clips[0], {x: 0, y: 0, width: 10, height: 8});
+    });
+
+    it('should restore the scroll position', async function () {
+      await driver.getScreenshot();
+      assert.match(expressions[1], /left: 0, top: 0/);
+      assert.match(expressions.at(-1)!, /left: 3, top: 7/);
+    });
+
+    it('should restore the scroll position if the capture fails', async function () {
+      content = undefined;
+      await assert.rejects(driver.getScreenshot(), /not supported by this web view/);
+      assert.match(expressions.at(-1)!, /left: 3, top: 7/);
+    });
+
+    it('should not be used in the native context', async function () {
+      driver.chromedriver = undefined;
+      assert.equal(await driver.getScreenshot(), 'server-png');
+    });
+
+    it('should not be used by getViewportScreenshot', async function () {
+      sinon.stub(driver, 'getViewPortRect').resolves({left: 0, top: 0, width: 1, height: 1});
+      const png = await sharp({create: {width: 2, height: 2, channels: 3, background: '#000'}})
+        .png()
+        .toBuffer();
+      proxyCommand.resolves(png.toString('base64'));
+      await driver.getViewportScreenshot();
+      sinon.assert.notCalled(sendCommand);
+    });
+  });
+
   describe('getViewportScreenshot', function () {
     it('should crop the screenshot to the viewport rectangle', async function () {
       // The red channel holds the column and the green channel holds the row of every pixel
@@ -58,7 +165,7 @@ describe('Screenshot commands', function () {
       const png = await sharp(raw, {raw: {width, height, channels: 3}})
         .png()
         .toBuffer();
-      sinon.stub(driver, 'getScreenshot').resolves(png.toString('base64'));
+      proxyCommand.resolves(png.toString('base64'));
       sinon.stub(driver, 'getViewPortRect').resolves({left: 5, top: 10, width: 10, height: 15});
 
       const cropped = await driver.getViewportScreenshot();

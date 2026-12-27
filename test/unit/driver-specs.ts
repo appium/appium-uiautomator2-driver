@@ -263,30 +263,32 @@ describe('driver.js', function () {
         assert.deepEqual(driver.sessionChromedrivers, {});
       });
 
-      it('keeps the port forward of a debugger address from the capabilities', async function () {
-        sandbox.stub(driver, 'prepareSessionApp').resolves();
-        const removePortForward = sandbox.stub(adb, 'removePortForward').resolves();
-        const proc = {stop: sandbox.stub().resolves(), removeAllListeners: sandbox.stub()};
-        sandbox.stub(driver, 'startUiAutomator2Session').callsFake(async () => {
-          await driver.startUnexpectedShutdown();
-          driver.sessionChromedrivers.CHROMIUM = {removeAllListeners: sandbox.stub(), proc} as any;
-          driver._chromedriverCapsCache.set('CHROMIUM', {
-            'goog:chromeOptions': {debuggerAddress: 'localhost:9222'},
+      for (const capName of ['appium:chromeOptions', 'goog:chromeOptions']) {
+        it(`keeps the port forward of a debugger address from ${capName}`, async function () {
+          sandbox.stub(driver, 'prepareSessionApp').resolves();
+          const removePortForward = sandbox.stub(adb, 'removePortForward').resolves();
+          const proc = {stop: sandbox.stub().resolves(), removeAllListeners: sandbox.stub()};
+          sandbox.stub(driver, 'startUiAutomator2Session').callsFake(async () => {
+            await driver.startUnexpectedShutdown();
+            driver.sessionChromedrivers.CHROMIUM = {removeAllListeners: sandbox.stub(), proc} as any;
+            driver._chromedriverCapsCache.set('CHROMIUM', {
+              'goog:chromeOptions': {debuggerAddress: 'localhost:9222'},
+            });
+            return {} as any;
           });
-          return {} as any;
+
+          await assert.rejects(
+            driver.createSession({
+              firstMatch: [{}],
+              alwaysMatch: {[capName]: {debuggerAddress: 'localhost:9222'}},
+            } as any),
+            /session could not be created/,
+          );
+
+          sinon.assert.calledOnce(proc.stop);
+          sinon.assert.notCalled(removePortForward);
         });
-
-        await assert.rejects(
-          driver.createSession({
-            firstMatch: [{}],
-            alwaysMatch: {'appium:chromeOptions': {debuggerAddress: 'localhost:9222'}},
-          } as any),
-          /session could not be created/,
-        );
-
-        sinon.assert.calledOnce(proc.stop);
-        sinon.assert.notCalled(removePortForward);
-      });
+      }
 
       it('stops the other processes if one of them cannot be stopped', async function () {
         sandbox.stub(driver, 'prepareSessionApp').resolves();

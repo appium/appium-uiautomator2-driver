@@ -542,6 +542,10 @@ class AndroidUiautomator2Driver
   /** Unlike `stopChromedriverProxies`, does not quit the Chromedriver session, because that stops the browser. */
   private async killChromedrivers(): Promise<void> {
     this.suspendChromedriverProxy();
+    // appium-android-driver also takes the prefixed options, like goog:chromeOptions
+    const hasCustomDebuggerAddress = Object.entries(this.opts as Record<string, any>).some(
+      ([name, value]) => (name === 'chromeOptions' || name.endsWith(':chromeOptions')) && value?.debuggerAddress,
+    );
     for (const [context, chromedriver] of Object.entries(this.sessionChromedrivers)) {
       delete this.sessionChromedrivers[context];
       chromedriver.removeAllListeners();
@@ -551,7 +555,7 @@ class AndroidUiautomator2Driver
         await chromedriver.proc?.stop('SIGTERM');
         // Chromedriver only removes its port forward when the session is quit.
         // It does not forward a port for an address from the capabilities
-        const address = this.opts.chromeOptions?.debuggerAddress
+        const address = hasCustomDebuggerAddress
           ? undefined
           : this._chromedriverCapsCache.get(context)?.['goog:chromeOptions']?.debuggerAddress;
         const port = /:(\d+)$/.exec(address ?? '')?.[1];

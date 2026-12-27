@@ -1,7 +1,7 @@
 import type {AppiumLogger} from '@appium/types';
 import type {Chromedriver} from 'appium-chromedriver';
 
-import {getPngSize, stitchBase64Images} from './image.js';
+import {getPngSize, stitchImages} from './image.js';
 
 interface Size {
   width: number;
@@ -54,7 +54,7 @@ export class WebFullPageScreenshot {
       // Fixed elements are captured where they are, so the page is also scrolled to its top
       await this.scrollTo(-1e7, 0);
       const rows = await this.captureTiles(await this.getTileLayout(state));
-      return rows.length === 1 && rows[0].length === 1 ? rows[0][0] : await stitchBase64Images(rows);
+      return rows.length === 1 && rows[0].length === 1 ? rows[0][0].toString('base64') : await stitchImages(rows);
     } finally {
       await this.restoreScroll(state);
     }
@@ -119,12 +119,12 @@ export class WebFullPageScreenshot {
     };
   }
 
-  /** Returns base64 encoded tiles, row by row */
-  private async captureTiles({content, page, tile, scale}: TileLayout): Promise<string[][]> {
-    const rows: string[][] = [];
+  /** Returns PNG tiles, row by row. They are kept decoded from base64 to save memory */
+  private async captureTiles({content, page, tile, scale}: TileLayout): Promise<Buffer[][]> {
+    const rows: Buffer[][] = [];
     let pixels = 0;
     for (let y = 0; y < page.height; y += tile.height) {
-      const row: string[] = [];
+      const row: Buffer[] = [];
       for (let x = 0; x < page.width; x += tile.width) {
         const clip = {
           x,
@@ -134,11 +134,12 @@ export class WebFullPageScreenshot {
           scale,
         };
         const {data} = await this.cdp<{data: string}>('Page.captureScreenshot', {captureBeyondViewport: true, clip});
+        const image = Buffer.from(data, 'base64');
         // The page may not be what it reports, so the real size is checked too
-        const size = getPngSize(data);
+        const size = getPngSize(image);
         pixels += size.width * size.height;
         this.assertImageSize(pixels, content);
-        row.push(data);
+        row.push(image);
       }
       rows.push(row);
     }

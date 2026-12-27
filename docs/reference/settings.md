@@ -476,6 +476,17 @@ until at least one match is found.
 
 This setting only affects element searches using the `-android uiautomator` location strategy.
 
+## `wakeLockTimeout`
+
+| Type | Default |
+| -- | -- |
+| `long` | `86400000` (24 hours) |
+
+Maximum timeout in milliseconds for how long the UiAutomator2 server should prevent the device
+under test from going to sleep during an automated test.
+
+Setting this value to zero forces the server to release the wake lock.
+
 ## `webScreenshotMode`
 
 | Type | Default |
@@ -491,14 +502,3 @@ screenshots then include the device screen. The following values are supported:
   page is scrolled to its top for the capture and then back. Content of inner scroll containers stays
   clipped, and content which is only loaded on scroll is not triggered. The page is captured one
   screen at a time, so long pages take longer
-
-## `wakeLockTimeout`
-
-| Type | Default |
-| -- | -- |
-| `long` | `86400000` (24 hours) |
-
-Maximum timeout in milliseconds for how long the UiAutomator2 server should prevent the device
-under test from going to sleep during an automated test.
-
-Setting this value to zero forces the server to release the wake lock.

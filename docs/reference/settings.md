@@ -23,21 +23,6 @@ under the hood.
 Whether to include elements that are not visible to the user (whose [`displayed`](./element-attributes.md#displayed)
 attribute is `false`) in the XML source tree.
 
-## `allowLegacyTouchRelease`
-
-| Type | Default |
-| -- | -- |
-| `boolean` | `false` |
-
-By default, a touch `pointerUp` only releases a finger pressed by the same input source ID.
-Use the same ID across calls to `performActions`, or call `releaseActions` to lift all fingers.
-
-Enable this setting for clients that generate a new ID for each call and rely on the
-older release behavior. It applies only when exactly one finger is down and the next
-request contains a single touch source with two actions, a viewport `pointerMove` to
-that finger's exact position followed by a primary `pointerUp`. A different coordinate
-or multiple pressed fingers disable this fallback.
-
 ## `alwaysTraversableViewClasses`
 
 | Type | Default |

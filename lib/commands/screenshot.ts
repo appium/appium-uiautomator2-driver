@@ -25,8 +25,10 @@ declare module '../driver.js' {
 const DISPLAY_PATTERN =
   /^Display\s+(\d+)\s+\((?:HWC\s+display\s+(\d+)|Virtual\s+display)\):(?:.*?displayName="([^"]*)")?/gm;
 
+export const WEB_SCREENSHOT_MODE_SETTING = 'webScreenshotMode';
+export const DEFAULT_WEB_SCREENSHOT_MODE: WebScreenshotMode = 'viewport';
 const FULL_PAGE_MODE: WebScreenshotMode = 'full-page';
-const WEB_SCREENSHOT_MODES: readonly string[] = ['viewport', FULL_PAGE_MODE] satisfies WebScreenshotMode[];
+const WEB_SCREENSHOT_MODES: readonly string[] = [DEFAULT_WEB_SCREENSHOT_MODE, FULL_PAGE_MODE];
 
 /**
  * Parses SurfaceFlinger display output to extract display information.
@@ -106,12 +108,8 @@ export async function getScreenshot(this: AndroidUiautomator2Driver): Promise<st
  * Whether screenshots must include the whole web page. `appium:nativeWebScreenshot` disables this.
  */
 export function isFullPageWebScreenshot(driver: AndroidUiautomator2Driver): boolean {
-  const {webScreenshotMode} = driver.settings.getSettings();
-  return (
-    !!driver.chromedriver &&
-    !driver.opts.nativeWebScreenshot &&
-    String(webScreenshotMode).toLowerCase() === FULL_PAGE_MODE
-  );
+  const mode = driver.settings.getSettings()[WEB_SCREENSHOT_MODE_SETTING];
+  return !!driver.chromedriver && !driver.opts.nativeWebScreenshot && String(mode).toLowerCase() === FULL_PAGE_MODE;
 }
 
 /**
@@ -120,7 +118,7 @@ export function isFullPageWebScreenshot(driver: AndroidUiautomator2Driver): bool
 export function validateWebScreenshotMode(value: unknown, log: AppiumLogger): void {
   if (!WEB_SCREENSHOT_MODES.includes(String(value).toLowerCase())) {
     log.warn(
-      `Unknown webScreenshotMode value '${String(value)}'. ` +
+      `Unknown ${WEB_SCREENSHOT_MODE_SETTING} value '${String(value)}'. ` +
         `Supported values are: ${WEB_SCREENSHOT_MODES.join(', ')}`,
     );
   }

@@ -79,6 +79,8 @@ import {
   getViewportScreenshot,
   isFullPageWebScreenshot,
   validateWebScreenshotMode,
+  DEFAULT_WEB_SCREENSHOT_MODE,
+  WEB_SCREENSHOT_MODE_SETTING,
 } from './commands/screenshot.js';
 import {
   enrichWebviewsMappingWithRects,
@@ -293,7 +295,11 @@ class AndroidUiautomator2Driver
     this._uiScrollableWarningShown = false;
 
     this.settings = new DeviceSettings(
-      {ignoreUnimportantViews: false, allowInvisibleElements: false, webScreenshotMode: 'viewport'},
+      {
+        ignoreUnimportantViews: false,
+        allowInvisibleElements: false,
+        [WEB_SCREENSHOT_MODE_SETTING]: DEFAULT_WEB_SCREENSHOT_MODE,
+      },
       this.onSettingsUpdate.bind(this),
     );
     // handle webview mechanics from AndroidDriver
@@ -427,7 +433,7 @@ class AndroidUiautomator2Driver
 
   async onSettingsUpdate(name?: string, value?: unknown) {
     // Settings are not applied here, since commands.updateSettings proxies them to the server already
-    if (name === 'webScreenshotMode') {
+    if (name === WEB_SCREENSHOT_MODE_SETTING) {
       validateWebScreenshotMode(value, this.log);
     }
   }

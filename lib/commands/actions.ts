@@ -94,8 +94,11 @@ export async function performActions(this: AndroidUiautomator2Driver, actions: S
 }
 
 /**
- * Releases all currently pressed keys and buttons.
+ * Lift any fingers left down by earlier W3C actions.
  */
 export async function releaseActions(this: AndroidUiautomator2Driver): Promise<void> {
-  this.log.info('On this platform, releaseActions is a no-op');
+  // Older servers have no DELETE /actions route, including devices with a preinstalled server.
+  if (this.uiautomator2.supportsTouchRelease) {
+    await this.uiautomator2.jwproxy.command('/actions', 'DELETE');
+  }
 }

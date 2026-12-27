@@ -46,6 +46,7 @@ type RequiredKeysOf<T> = {
 
 interface ServerStatus {
   ready?: boolean;
+  supportsTouchRelease?: boolean;
   build?: {version?: string};
 }
 
@@ -84,6 +85,7 @@ class UIA2Proxy extends WebDriverProxy {
 }
 
 export class UiAutomator2Server {
+  public supportsTouchRelease = false;
   public readonly jwproxy: UIA2Proxy;
   public readonly proxyReqRes: typeof UIA2Proxy.prototype.proxyReqRes;
   public readonly proxyCommand: typeof UIA2Proxy.prototype.command;
@@ -265,6 +267,7 @@ export class UiAutomator2Server {
           );
         }
         if (status && !this.jwproxy.didInstrumentationExit) {
+          this.supportsTouchRelease = status.supportsTouchRelease === true;
           this.logServerVersion(status);
         }
       }

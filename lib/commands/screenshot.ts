@@ -104,11 +104,13 @@ export async function getScreenshot(this: AndroidUiautomator2Driver): Promise<st
 }
 
 /**
- * Whether screenshots must include the whole web page
+ * Whether screenshots must include the whole web page. `appium:nativeWebScreenshot` disables this.
  */
 export function isFullPageWebScreenshot(this: AndroidUiautomator2Driver): boolean {
   const {webScreenshotMode} = this.settings.getSettings();
-  return !!this.chromedriver && String(webScreenshotMode).toLowerCase() === 'full-page';
+  return (
+    !!this.chromedriver && !this.opts.nativeWebScreenshot && String(webScreenshotMode).toLowerCase() === 'full-page'
+  );
 }
 
 /**

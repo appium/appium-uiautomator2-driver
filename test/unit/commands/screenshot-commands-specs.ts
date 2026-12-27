@@ -140,6 +140,12 @@ describe('Screenshot commands', function () {
       assert.equal(await driver.getScreenshot(), 'server-png');
     });
 
+    it('should not be used with nativeWebScreenshot', async function () {
+      driver.opts.nativeWebScreenshot = true;
+      assert.equal(await driver.getScreenshot(), 'server-png');
+      sinon.assert.notCalled(sendCommand);
+    });
+
     it('should not be used by getViewportScreenshot', async function () {
       sinon.stub(driver, 'getViewPortRect').resolves({left: 0, top: 0, width: 1, height: 1});
       const png = await sharp({create: {width: 2, height: 2, channels: 3, background: '#000'}})

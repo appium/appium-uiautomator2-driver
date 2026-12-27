@@ -482,15 +482,15 @@ This setting only affects element searches using the `-android uiautomator` loca
 | -- | -- |
 | `string` | `viewport` |
 
-The screenshot logic in web context. The following values are supported:
+The screenshot logic in web context. It has no effect if the
+[`appium:nativeWebScreenshot`](./capabilities.md#nativewebscreenshot) capability is enabled, so
+screenshots then include the device screen. The following values are supported:
 
-- `viewport` - screenshots are taken by ChromeDriver and include the visible viewport. With the
-  [`appium:nativeWebScreenshot`](./capabilities.md#nativewebscreenshot) capability they include the
-  device screen instead
-- `full-page` - screenshots include the whole top-level web page, even if a frame is selected, and
-  regardless of `appium:nativeWebScreenshot`. The page is scrolled to its top for the capture and then
-  back. Content of inner scroll containers stays clipped, and content which is only loaded on scroll
-  is not triggered. The page is captured one screen at a time, so long pages take longer
+- `viewport` - screenshots are taken by ChromeDriver and include the visible viewport
+- `full-page` - screenshots include the whole top-level web page, even if a frame is selected. The
+  page is scrolled to its top for the capture and then back. Content of inner scroll containers stays
+  clipped, and content which is only loaded on scroll is not triggered. The page is captured one
+  screen at a time, so long pages take longer
 
 ## `wakeLockTimeout`
 

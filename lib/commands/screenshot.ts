@@ -75,7 +75,7 @@ export async function mobileViewportScreenshot(this: AndroidUiautomator2Driver):
 export async function getViewportScreenshot(this: AndroidUiautomator2Driver): Promise<string> {
   const screenshot = await this.getScreenshot();
   const rect = await this.getViewPortRect();
-  if (!this.mjpegStream) {
+  if (!this.mjpegStream || isCustomDisplaySelected(this)) {
     return await cropBase64Image(screenshot, rect);
   }
 

@@ -141,6 +141,18 @@ describe('Screenshot commands', function () {
         await assertStatusBarIsCutOff(await driver.getViewportScreenshot(), [1080, 2300]);
       });
 
+      it('should take only one screenshot if another display is selected', async function () {
+        driver.mjpegStream = {lastChunkPNGBase64: sinon.stub().resolves(null)} as any;
+        const screenshot = proxyCommand.withArgs('/screenshot', 'GET').resolves(await makeScreenshot(1, 1080, 2600));
+        const warn = sinon.stub(driver.log, 'warn');
+        await driver.updateSettings({currentDisplayId: 1} as any);
+
+        await assertStatusBarIsCutOff(await driver.getViewportScreenshot(), [1080, 2300]);
+
+        sinon.assert.calledOnce(screenshot);
+        sinon.assert.notCalled(warn);
+      });
+
       for (const [description, frameWidth, frameHeight] of [
         ['taken before the screen has been rotated', 1080, 2400],
         ['padded to a square', 2400, 2400],

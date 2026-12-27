@@ -73,24 +73,12 @@ export async function mobileUnscheduleAction(this: AndroidUiautomator2Driver, na
  * @param actions - Array of action objects to perform. Pointer actions are automatically converted to touch type.
  */
 export async function performActions(this: AndroidUiautomator2Driver, actions: StringRecord[]): Promise<void> {
-  // This is mandatory, since Selenium API uses MOUSE as the default pointer type
-  const preprocessedActions = actions.map((action) =>
-    Object.assign(
-      {},
-      action,
-      action.type === 'pointer'
-        ? {
-            parameters: {
-              pointerType: 'touch',
-            },
-          }
-        : {},
-    ),
+  // Selenium defaults to mouse. Keep the source ID so a later request can continue the touch.
+  const normalizedActions = actions.map((action) =>
+    action.type === 'pointer' ? {...action, parameters: {pointerType: 'touch'}} : action,
   );
-  this.log.debug(`Preprocessed actions: ${JSON.stringify(preprocessedActions, null, '  ')}`);
-  await this.uiautomator2.jwproxy.command('/actions', 'POST', {
-    actions: preprocessedActions,
-  });
+  this.log.debug(`Preprocessed actions: ${JSON.stringify(normalizedActions, null, '  ')}`);
+  await this.uiautomator2.jwproxy.command('/actions', 'POST', {actions: normalizedActions});
 }
 
 /**

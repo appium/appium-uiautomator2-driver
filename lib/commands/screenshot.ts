@@ -16,6 +16,9 @@ declare module '../driver.js' {
   }
 }
 
+// The value of android.view.Display.DEFAULT_DISPLAY
+const DEFAULT_DISPLAY_ID = 0;
+
 // Matches SurfaceFlinger output format:
 // Physical: Display 4619827259835644672 (HWC display 0): port=0 pnpId=GGL displayName="EMU_display_0"
 // Physical, without a valid EDID: Display 0 (HWC display 0): no identification data
@@ -77,7 +80,7 @@ export async function mobileViewportScreenshot(this: AndroidUiautomator2Driver):
 export async function getViewportScreenshot(this: AndroidUiautomator2Driver): Promise<string> {
   const screenshot = await takeDeviceScreenshot.bind(this)();
   const rect = await this.getViewPortRect();
-  if (!this.mjpegStream) {
+  if (!this.mjpegStream || isCustomDisplaySelected(this)) {
     return await cropBase64Image(screenshot, rect);
   }
 
@@ -176,7 +179,12 @@ export async function mobileScreenshots(
 }
 
 async function takeDeviceScreenshot(this: AndroidUiautomator2Driver): Promise<string> {
-  if (this.mjpegStream) {
+  if (this.mjpegStream && isCustomDisplaySelected(this)) {
+    this.log.debug(
+      'Not using the MJPEG stream for the screenshot, because it shows the default display ' +
+        'and the currentDisplayId setting selects another one',
+    );
+  } else if (this.mjpegStream) {
     const data = await this.mjpegStream.lastChunkPNGBase64();
     if (data) {
       return data;
@@ -187,6 +195,15 @@ async function takeDeviceScreenshot(this: AndroidUiautomator2Driver): Promise<st
     );
   }
   return await takeServerScreenshot.bind(this)();
+}
+
+/**
+ * The MJPEG server on the device always streams the default display.
+ * The display id `-1` resets the setting to the default display.
+ */
+function isCustomDisplaySelected(driver: AndroidUiautomator2Driver): boolean {
+  const {currentDisplayId} = driver.settings.getSettings() as StringRecord;
+  return Number(currentDisplayId ?? DEFAULT_DISPLAY_ID) > DEFAULT_DISPLAY_ID;
 }
 
 async function takeServerScreenshot(this: AndroidUiautomator2Driver): Promise<string> {

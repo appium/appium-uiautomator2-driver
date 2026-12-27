@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {describe, it, beforeEach, afterEach} from 'node:test';
 
+import {errors} from 'appium/driver.js';
 import sharp from 'sharp';
 import sinon from 'sinon';
 
@@ -188,7 +189,7 @@ describe('Screenshot commands', function () {
     it('should fail early if the image of the page would be too large', async function () {
       pixelRatio = 3;
       content = {width: 400, height: 100000};
-      await assert.rejects(driver.getScreenshot(), /too large for a full-page screenshot/);
+      await assert.rejects(driver.getScreenshot(), errors.UnableToCaptureScreen);
       assert.equal(clips.length, 0);
       assert.match(expressions.at(-1)!, /left: 3, top: 7/);
     });

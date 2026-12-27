@@ -1,5 +1,6 @@
 import type {AppiumLogger} from '@appium/types';
 import type {Chromedriver} from 'appium-chromedriver';
+import {errors} from 'appium/driver.js';
 
 import {getPngSize, stitchImages} from './image.js';
 
@@ -88,7 +89,9 @@ export class WebFullPageScreenshot {
     );
     // These can be overwritten by page scripts
     if (![innerWidth, pixelRatio].every((value) => Number.isFinite(value) && value > 0)) {
-      throw new Error(`Unexpected window width '${innerWidth}' or pixel ratio '${pixelRatio}' of the page`);
+      throw new errors.UnableToCaptureScreen(
+        `Unexpected window width '${innerWidth}' or pixel ratio '${pixelRatio}' of the page`,
+      );
     }
     return {scrollX, scrollY, innerWidth, pixelRatio};
   }
@@ -97,7 +100,9 @@ export class WebFullPageScreenshot {
     const {cssContentSize: content, cssVisualViewport: viewport} =
       await this.cdp<LayoutMetrics>('Page.getLayoutMetrics');
     if (!content || !viewport) {
-      throw new Error('Full-page screenshots are not supported by this web view. Consider upgrading it');
+      throw new errors.UnableToCaptureScreen(
+        'Full-page screenshots are not supported by this web view. Consider upgrading it',
+      );
     }
     // Device independent pixels differ from CSS ones by the page zoom
     const zoom = viewport.zoom || 1;
@@ -148,7 +153,7 @@ export class WebFullPageScreenshot {
 
   private assertImageSize(pixels: number, content: Size): void {
     if (pixels > MAX_IMAGE_PIXELS) {
-      throw new Error(
+      throw new errors.UnableToCaptureScreen(
         `The page of ${content.width}x${content.height} CSS pixels is too large for a full-page screenshot`,
       );
     }

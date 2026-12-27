@@ -4,7 +4,7 @@ import {util} from 'appium/support.js';
 import type {AndroidUiautomator2Driver} from '../driver.js';
 import {cropBase64Image, getPngSize} from '../utils/index.js';
 import type {RelativeRect, Screenshot, WebScreenshotMode} from './types.js';
-import {takeWebFullPageScreenshot} from './web-screenshot.js';
+import {WebFullPageScreenshot} from './web-screenshot.js';
 
 declare module '../driver.js' {
   interface AndroidUiautomator2Driver {
@@ -98,7 +98,7 @@ export async function getViewportScreenshot(this: AndroidUiautomator2Driver): Pr
  */
 export async function getScreenshot(this: AndroidUiautomator2Driver): Promise<string> {
   if (this.chromedriver && isFullPageWebScreenshot(this)) {
-    return await takeWebFullPageScreenshot(this.chromedriver, this.log);
+    return await new WebFullPageScreenshot(this.chromedriver, this.log).take();
   }
   return await takeDeviceScreenshot.bind(this)();
 }

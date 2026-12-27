@@ -450,7 +450,7 @@ class AndroidUiautomator2Driver
     } else {
       this.jwpProxyAvoid = NO_PROXY;
     }
-    if (this.opts.nativeWebScreenshot || this.isFullPageWebScreenshot()) {
+    if (this.opts.nativeWebScreenshot || isFullPageWebScreenshot(this)) {
       this.jwpProxyAvoid = [...this.jwpProxyAvoid, ['GET', new RegExp('^/session/[^/]+/screenshot')]];
     }
 
@@ -725,7 +725,6 @@ Object.assign(AndroidUiautomator2Driver.prototype, {
   mobileViewportScreenshot,
   getScreenshot,
   getViewportScreenshot,
-  isFullPageWebScreenshot,
 
   // viewport
   getStatusBarHeight,

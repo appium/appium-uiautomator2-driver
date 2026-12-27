@@ -13,9 +13,6 @@ declare module '../driver.js' {
       ...args: Parameters<typeof mobileViewportScreenshot>
     ): ReturnType<typeof mobileViewportScreenshot>;
     getScreenshot(...args: Parameters<typeof getScreenshot>): ReturnType<typeof getScreenshot>;
-    isFullPageWebScreenshot(
-      ...args: Parameters<typeof isFullPageWebScreenshot>
-    ): ReturnType<typeof isFullPageWebScreenshot>;
     getViewportScreenshot(...args: Parameters<typeof getViewportScreenshot>): ReturnType<typeof getViewportScreenshot>;
   }
 }
@@ -97,7 +94,7 @@ export async function getViewportScreenshot(this: AndroidUiautomator2Driver): Pr
  * setting requires so and a web context is active
  */
 export async function getScreenshot(this: AndroidUiautomator2Driver): Promise<string> {
-  if (this.chromedriver && this.isFullPageWebScreenshot()) {
+  if (this.chromedriver && isFullPageWebScreenshot(this)) {
     return await takeWebFullPageScreenshot(this.chromedriver);
   }
   return await takeDeviceScreenshot.bind(this)();
@@ -106,10 +103,10 @@ export async function getScreenshot(this: AndroidUiautomator2Driver): Promise<st
 /**
  * Whether screenshots must include the whole web page. `appium:nativeWebScreenshot` disables this.
  */
-export function isFullPageWebScreenshot(this: AndroidUiautomator2Driver): boolean {
-  const {webScreenshotMode} = this.settings.getSettings();
+export function isFullPageWebScreenshot(driver: AndroidUiautomator2Driver): boolean {
+  const {webScreenshotMode} = driver.settings.getSettings();
   return (
-    !!this.chromedriver && !this.opts.nativeWebScreenshot && String(webScreenshotMode).toLowerCase() === 'full-page'
+    !!driver.chromedriver && !driver.opts.nativeWebScreenshot && String(webScreenshotMode).toLowerCase() === 'full-page'
   );
 }
 

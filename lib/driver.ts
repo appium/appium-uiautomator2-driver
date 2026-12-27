@@ -78,6 +78,7 @@ import {
   getScreenshot,
   getViewportScreenshot,
   isFullPageWebScreenshot,
+  validateWebScreenshotMode,
 } from './commands/screenshot.js';
 import {
   enrichWebviewsMappingWithRects,
@@ -426,8 +427,8 @@ class AndroidUiautomator2Driver
 
   async onSettingsUpdate(name?: string, value?: unknown) {
     // Settings are not applied here, since commands.updateSettings proxies them to the server already
-    if (name === 'webScreenshotMode' && !['viewport', 'full-page'].includes(String(value).toLowerCase())) {
-      this.log.warn(`Unknown webScreenshotMode value '${String(value)}'. Supported values are: viewport and full-page`);
+    if (name === 'webScreenshotMode') {
+      validateWebScreenshotMode(value, this.log);
     }
   }
 

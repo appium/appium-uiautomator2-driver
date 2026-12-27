@@ -46,23 +46,36 @@ describe('Screenshot commands', function () {
 
   describe('full-page web screenshot', function () {
     // CSS pixels, one image pixel per CSS pixel
-    let viewport: {clientWidth: number; clientHeight: number; scale?: number};
+    let viewport: {clientWidth: number; clientHeight: number; scale?: number; zoom?: number};
     let sendCommand: sinon.SinonStub;
     let content: {width: number; height: number} | undefined;
     let innerWidth: number;
+    let pixelRatio: number;
+    let commands: string[];
+    let restoreError: Error | undefined;
     let expressions: string[];
     let clips: {x: number; y: number; width: number; height: number; scale?: number}[];
 
     beforeEach(async function () {
       viewport = {clientWidth: 10, clientHeight: 8};
       innerWidth = 10;
+      pixelRatio = 1;
       content = {width: 10, height: 20};
+      commands = [];
+      restoreError = undefined;
       expressions = [];
       clips = [];
       sendCommand = sinon.stub().callsFake(async (_url, _method, {cmd, params}) => {
+        commands.push(cmd);
+        if (cmd === 'Page.bringToFront') {
+          return {};
+        }
         if (cmd === 'Runtime.evaluate') {
           expressions.push(params.expression);
-          return {result: {value: [3, 7, innerWidth]}};
+          if (restoreError && params.expression.includes('left: 3')) {
+            throw restoreError;
+          }
+          return {result: {value: [3, 7, innerWidth, pixelRatio]}};
         }
         if (cmd === 'Page.getLayoutMetrics') {
           return {cssContentSize: content, cssVisualViewport: viewport};
@@ -121,6 +134,45 @@ describe('Screenshot commands', function () {
       viewport = {clientWidth: 5, clientHeight: 4, scale: 2};
       await driver.getScreenshot();
       assert.deepEqual(clips[0], {x: 0, y: 0, width: 10, height: 8});
+    });
+
+    it('should request the whole page with a browser page zoom', async function () {
+      viewport.zoom = 2;
+      content = {width: 10, height: 12};
+      await driver.getScreenshot();
+      assert.deepEqual(clips, [
+        {x: 0, y: 0, width: 20, height: 16},
+        {x: 0, y: 16, width: 20, height: 8},
+      ]);
+    });
+
+    it('should return a single tile as is', async function () {
+      content = {width: 10, height: 8};
+      const screenshot = await driver.getScreenshot();
+      const expected = await sharp({create: {width: 10, height: 8, channels: 3, background: '#000'}})
+        .png()
+        .toBuffer();
+      assert.equal(screenshot, expected.toString('base64'));
+    });
+
+    it('should activate the page before the capture', async function () {
+      await driver.getScreenshot();
+      assert.equal(commands[0], 'Page.bringToFront');
+    });
+
+    it('should fail early if the image of the page would be too large', async function () {
+      pixelRatio = 3;
+      content = {width: 400, height: 100000};
+      await assert.rejects(driver.getScreenshot(), /too large for a full-page screenshot/);
+      assert.equal(clips.length, 0);
+      assert.match(expressions.at(-1)!, /left: 3, top: 7/);
+    });
+
+    it('should keep the screenshot if the scroll position cannot be restored', async function () {
+      const warn = sinon.stub(driver.log, 'warn');
+      restoreError = new Error('gone');
+      assert.ok(await driver.getScreenshot());
+      sinon.assert.calledOnceWithMatch(warn, /gone/);
     });
 
     it('should restore the scroll position', async function () {

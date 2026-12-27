@@ -1,9 +1,9 @@
-import type {StringRecord} from '@appium/types';
+import type {AppiumLogger, StringRecord} from '@appium/types';
 import {util} from 'appium/support.js';
 
 import type {AndroidUiautomator2Driver} from '../driver.js';
 import {cropBase64Image, getPngSize} from '../utils/index.js';
-import type {RelativeRect, Screenshot} from './types.js';
+import type {RelativeRect, Screenshot, WebScreenshotMode} from './types.js';
 import {takeWebFullPageScreenshot} from './web-screenshot.js';
 
 declare module '../driver.js' {
@@ -25,6 +25,9 @@ declare module '../driver.js' {
 // displayName is optional. Otherwise the line ends with the reason, e.g. "no identification data".
 const DISPLAY_PATTERN =
   /^Display\s+(\d+)\s+\((?:HWC\s+display\s+(\d+)|Virtual\s+display)\):(?:.*?displayName="([^"]*)")?/gm;
+
+const FULL_PAGE_MODE: WebScreenshotMode = 'full-page';
+const WEB_SCREENSHOT_MODES: readonly string[] = ['viewport', FULL_PAGE_MODE] satisfies WebScreenshotMode[];
 
 /**
  * Parses SurfaceFlinger display output to extract display information.
@@ -95,7 +98,7 @@ export async function getViewportScreenshot(this: AndroidUiautomator2Driver): Pr
  */
 export async function getScreenshot(this: AndroidUiautomator2Driver): Promise<string> {
   if (this.chromedriver && isFullPageWebScreenshot(this)) {
-    return await takeWebFullPageScreenshot(this.chromedriver);
+    return await takeWebFullPageScreenshot(this.chromedriver, this.log);
   }
   return await takeDeviceScreenshot.bind(this)();
 }
@@ -106,8 +109,22 @@ export async function getScreenshot(this: AndroidUiautomator2Driver): Promise<st
 export function isFullPageWebScreenshot(driver: AndroidUiautomator2Driver): boolean {
   const {webScreenshotMode} = driver.settings.getSettings();
   return (
-    !!driver.chromedriver && !driver.opts.nativeWebScreenshot && String(webScreenshotMode).toLowerCase() === 'full-page'
+    !!driver.chromedriver &&
+    !driver.opts.nativeWebScreenshot &&
+    String(webScreenshotMode).toLowerCase() === FULL_PAGE_MODE
   );
+}
+
+/**
+ * Warns about a value of the `webScreenshotMode` setting, which is not supported
+ */
+export function validateWebScreenshotMode(value: unknown, log: AppiumLogger): void {
+  if (!WEB_SCREENSHOT_MODES.includes(String(value).toLowerCase())) {
+    log.warn(
+      `Unknown webScreenshotMode value '${String(value)}'. ` +
+        `Supported values are: ${WEB_SCREENSHOT_MODES.join(', ')}`,
+    );
+  }
 }
 
 /**

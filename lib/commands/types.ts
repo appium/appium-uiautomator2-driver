@@ -182,3 +182,6 @@ export interface DisplayInfo {
    */
   isDefault: boolean;
 }
+
+/** Values of the `webScreenshotMode` setting */
+export type WebScreenshotMode = 'viewport' | 'full-page';

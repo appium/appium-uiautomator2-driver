@@ -46,7 +46,7 @@ describe('Screenshot commands', function () {
   });
 
   describe('full-page web screenshot', function () {
-    // CSS pixels, one image pixel per CSS pixel
+    // CSS pixels, one image pixel per CSS pixel by default
     let viewport: {clientWidth: number; clientHeight: number; scale?: number; zoom?: number};
     let sendCommand: sinon.SinonStub;
     let content: {width: number; height: number} | undefined;
@@ -86,8 +86,11 @@ describe('Screenshot commands', function () {
         const {x, y, width, height, scale} = params.clip;
         clips.push({x, y, width, height, ...(scale === 1 ? {} : {scale})});
         // The red channel holds the column and the green channel holds the row of the tile
-        const background = {r: x, g: y, b: 0};
-        const png = await sharp({create: {...(tileSize ?? {width, height}), channels: 3, background}})
+        const background = {r: Math.round(x) % 256, g: Math.round(y) % 256, b: 0};
+        // Chrome rounds the size of every capture to whole pixels
+        const density = (scale * pixelRatio) / (viewport.zoom ?? 1);
+        const size = tileSize ?? {width: Math.round(width * density), height: Math.round(height * density)};
+        const png = await sharp({create: {...size, channels: 3, background}})
           .png()
           .toBuffer();
         return {data: png.toString('base64')};
@@ -141,6 +144,7 @@ describe('Screenshot commands', function () {
 
     it('should request the whole page with a browser page zoom', async function () {
       viewport.zoom = 2;
+      pixelRatio = 2;
       content = {width: 10, height: 12};
       await driver.getScreenshot();
       assert.deepEqual(clips, [
@@ -170,6 +174,27 @@ describe('Screenshot commands', function () {
       await assert.rejects(driver.getScreenshot(), /too large for a full-page screenshot/);
       assert.equal(clips.length, 3);
       assert.match(expressions.at(-1)!, /left: 3, top: 7/);
+    });
+
+    it('should not accumulate rounding errors of the tiles', async function () {
+      // every tile of 642 CSS pixels would be 1685.25 image pixels high
+      viewport = {clientWidth: 320, clientHeight: 642};
+      innerWidth = 320;
+      pixelRatio = 2.625;
+      content = {width: 320, height: 4800};
+      const screenshot = await driver.getScreenshot();
+      const {width, height} = await sharp(Buffer.from(screenshot, 'base64')).metadata();
+      assert.deepEqual([width, height], [840, 12600]);
+      assert.deepEqual(
+        clips.map((clip) => Math.round(clip.y * pixelRatio * 1000) / 1000),
+        [0, 1685, 3370, 5055, 6740, 8425, 10110, 11795],
+      );
+    });
+
+    it('should reject a pixel ratio which leaves no pixels for a tile', async function () {
+      pixelRatio = 0.01;
+      await assert.rejects(driver.getScreenshot(), /Unexpected pixel ratio/);
+      assert.equal(clips.length, 0);
     });
 
     it('should return a single tile as is', async function () {

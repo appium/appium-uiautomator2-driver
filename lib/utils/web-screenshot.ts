@@ -21,12 +21,14 @@ interface PageState {
   pixelRatio: number;
 }
 
-/** Sizes are in device independent pixels, which captures are requested in, unless noted otherwise */
 interface TileLayout {
   /** The page size in CSS pixels */
   content: Size;
+  /** Sizes of the page and of a full tile in image pixels */
   page: Size;
   tile: Size;
+  /** Image pixels per device independent pixel, which captures are requested in */
+  density: number;
   scale: number;
 }
 
@@ -114,28 +116,37 @@ export class WebFullPageScreenshot {
     // Web views do not report such zoom, thus it is derived from the window width.
     const scale = Math.min(1, viewWidth / (innerWidth * zoom));
     // The pixel ratio includes the page zoom already
-    this.assertImageSize(content.width * content.height * (scale * pixelRatio) ** 2, content);
-    return {
-      content,
-      page: {width: content.width * zoom, height: content.height * zoom},
-      // the addend compensates floating point errors, which floor() would turn into a lost pixel
-      tile: {width: Math.floor(viewWidth / scale + 1e-6), height: Math.floor(viewHeight / scale + 1e-6)},
-      scale,
+    const density = (scale * pixelRatio) / zoom;
+    // the addend compensates floating point errors, which floor() would turn into a lost pixel
+    const floor = (value: number) => Math.floor(value + 1e-6);
+    // Tiles are laid out in whole image pixels, so that rounding of their sizes does not accumulate
+    const page = {
+      width: Math.round(content.width * zoom * density),
+      height: Math.round(content.height * zoom * density),
     };
+    const tile = {
+      width: floor(floor(viewWidth / scale) * density),
+      height: floor(floor(viewHeight / scale) * density),
+    };
+    if (!tile.width || !tile.height) {
+      throw new errors.UnableToCaptureScreen(`Unexpected pixel ratio '${pixelRatio}' of the page`);
+    }
+    this.assertImageSize(page.width * page.height, content);
+    return {content, page, tile, density, scale};
   }
 
   /** Returns PNG tiles, row by row. They are kept decoded from base64 to save memory */
-  private async captureTiles({content, page, tile, scale}: TileLayout): Promise<Buffer[][]> {
+  private async captureTiles({content, page, tile, density, scale}: TileLayout): Promise<Buffer[][]> {
     const rows: Buffer[][] = [];
     let pixels = 0;
     for (let y = 0; y < page.height; y += tile.height) {
       const row: Buffer[] = [];
       for (let x = 0; x < page.width; x += tile.width) {
         const clip = {
-          x,
-          y,
-          width: Math.min(tile.width, page.width - x),
-          height: Math.min(tile.height, page.height - y),
+          x: x / density,
+          y: y / density,
+          width: Math.min(tile.width, page.width - x) / density,
+          height: Math.min(tile.height, page.height - y) / density,
           scale,
         };
         const {data} = await this.cdp<{data: string}>('Page.captureScreenshot', {captureBeyondViewport: true, clip});

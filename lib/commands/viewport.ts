@@ -360,9 +360,8 @@ interface WebviewGeometryContext {
   visualOffsetTop: number;
 }
 
-// Walks up window.parent to measure same-origin frame viewports (stopping at the
-// first cross-origin one, which can't be measured from script), then reads devicePixelRatio,
-// the current frame's own scroll, and the outermost reachable window's visual viewport state.
+// At a cross-origin boundary we can still clip to the current window's viewport,
+// but we cannot measure its offset in the parent.
 // getBoundingClientRect() returns a frame's border box, while its document starts inside the
 // border and the padding (an iframe has a 2px border by default), so those are added too.
 const GET_WEBVIEW_GEOMETRY_CONTEXT_SCRIPT = `
@@ -370,15 +369,21 @@ var win = window;
 var frameRects = [];
 try {
   while (win !== win.parent) {
-    var frame = win.frameElement;
-    var frameRect = frame.getBoundingClientRect();
-    var frameStyle = frame.ownerDocument.defaultView.getComputedStyle(frame);
-    frameRects.push({
-      x: frameRect.left + parseFloat(frameStyle.borderLeftWidth) + parseFloat(frameStyle.paddingLeft),
-      y: frameRect.top + parseFloat(frameStyle.borderTopWidth) + parseFloat(frameStyle.paddingTop),
+    var bounds = {
+      x: 0,
+      y: 0,
       width: win.visualViewport ? win.visualViewport.width : win.innerWidth,
       height: win.visualViewport ? win.visualViewport.height : win.innerHeight,
-    });
+    };
+    frameRects.push(bounds);
+    var frame = win.frameElement;
+    if (!frame) {
+      break;
+    }
+    var frameRect = frame.getBoundingClientRect();
+    var frameStyle = frame.ownerDocument.defaultView.getComputedStyle(frame);
+    bounds.x = frameRect.left + parseFloat(frameStyle.borderLeftWidth) + parseFloat(frameStyle.paddingLeft);
+    bounds.y = frameRect.top + parseFloat(frameStyle.borderTopWidth) + parseFloat(frameStyle.paddingTop);
     win = win.parent;
   }
 } catch (e) {

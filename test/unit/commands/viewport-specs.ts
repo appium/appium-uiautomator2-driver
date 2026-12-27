@@ -200,7 +200,7 @@ describe('Viewport', function () {
         devicePixelRatio?: number;
         scrollX?: number;
         scrollY?: number;
-        visualViewport?: {scale: number; offsetLeft: number; offsetTop: number};
+        visualViewport?: {width: number; height: number; scale: number; offsetLeft: number; offsetTop: number};
       }
 
       /** Runs the script that is sent to Chromedriver against a fake window, the way the page would. */
@@ -215,7 +215,7 @@ describe('Viewport', function () {
       }
 
       function topWindow(): FakeWindow {
-        const win = {visualViewport: {scale: 1, offsetLeft: 0, offsetTop: 0}} as FakeWindow;
+        const win = {visualViewport: {width: 800, height: 600, scale: 1, offsetLeft: 0, offsetTop: 0}} as FakeWindow;
         win.parent = win;
         return win;
       }
@@ -238,6 +238,7 @@ describe('Viewport', function () {
           {left: 50, top: 80},
           {borderLeftWidth: '2px', borderTopWidth: '2px', paddingLeft: '0px', paddingTop: '0px'},
         );
+        outer.visualViewport = {width: 175.5, height: 85, scale: 1, offsetLeft: 0, offsetTop: 0};
         const inner = frameWindow(
           outer,
           {left: 10, top: 20},
@@ -247,13 +248,12 @@ describe('Viewport', function () {
         const geometry = await runGeometryScript(inner);
         assert.deepStrictEqual(structuredClone(geometry.frameRects), [
           {x: 10 + 1 + 4, y: 20 + 3 + 5.5, width: 200, height: 100},
-          {x: 50 + 2, y: 80 + 2, width: 200, height: 100},
+          {x: 50 + 2, y: 80 + 2, width: 175.5, height: 85},
         ]);
       });
 
-      it('should stop at an ancestor frame whose element it cannot reach', async function () {
-        // the frameElement of a window inside a cross-origin parent is null
-        const crossOrigin = {parent: topWindow(), frameElement: null} as FakeWindow;
+      it('should clip to the last reachable viewport when the parent is cross-origin', async function () {
+        const crossOrigin = {parent: topWindow(), frameElement: null, innerWidth: 120, innerHeight: 80};
         const inner = frameWindow(
           crossOrigin,
           {left: 10, top: 20},
@@ -261,7 +261,10 @@ describe('Viewport', function () {
         );
 
         const geometry = await runGeometryScript(inner);
-        assert.deepStrictEqual(structuredClone(geometry.frameRects), [{x: 10, y: 20, width: 200, height: 100}]);
+        assert.deepStrictEqual(structuredClone(geometry.frameRects), [
+          {x: 10, y: 20, width: 200, height: 100},
+          {x: 0, y: 0, width: 120, height: 80},
+        ]);
       });
     });
 

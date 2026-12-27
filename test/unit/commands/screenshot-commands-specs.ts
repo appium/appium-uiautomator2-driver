@@ -87,9 +87,10 @@ describe('Screenshot commands', function () {
         clips.push({x, y, width, height, ...(scale === 1 ? {} : {scale})});
         // The red channel holds the column and the green channel holds the row of the tile
         const background = {r: Math.round(x) % 256, g: Math.round(y) % 256, b: 0};
-        // Chrome rounds the size of every capture to whole pixels
+        // Like Chromium before 156: the fraction of the clip size is dropped, then the pixels are rounded
         const density = (scale * pixelRatio) / (viewport.zoom ?? 1);
-        const size = tileSize ?? {width: Math.round(width * density), height: Math.round(height * density)};
+        const toPixels = (dip: number) => Math.round(Math.trunc(dip) * density);
+        const size = tileSize ?? {width: toPixels(width), height: toPixels(height)};
         const png = await sharp({create: {...size, channels: 3, background}})
           .png()
           .toBuffer();
@@ -168,11 +169,11 @@ describe('Screenshot commands', function () {
       });
     }
 
-    it('should stop capturing once the tiles exceed the size limit', async function () {
+    it('should fail if a capture does not match the pixel ratio', async function () {
       content = {width: 10, height: 80};
       tileSize = {width: 6000, height: 6000};
-      await assert.rejects(driver.getScreenshot(), /too large for a full-page screenshot/);
-      assert.equal(clips.length, 3);
+      await assert.rejects(driver.getScreenshot(), /Unexpected pixel ratio/);
+      assert.equal(clips.length, 1);
       assert.match(expressions.at(-1)!, /left: 3, top: 7/);
     });
 
@@ -189,6 +190,19 @@ describe('Screenshot commands', function () {
         clips.map((clip) => Math.round(clip.y * pixelRatio * 1000) / 1000),
         [0, 1685, 3370, 5055, 6740, 8425, 10110, 11795],
       );
+    });
+
+    it('should capture one column if the view is as wide as the page', async function () {
+      // 411 CSS pixels are 1078.875 image pixels
+      viewport = {clientWidth: 411, clientHeight: 700};
+      innerWidth = 411;
+      pixelRatio = 2.625;
+      content = {width: 411, height: 1400};
+      const screenshot = await driver.getScreenshot();
+      const {width, height} = await sharp(Buffer.from(screenshot, 'base64')).metadata();
+      assert.deepEqual([width, height], [1079, 3675]);
+      assert.equal(clips.length, 2);
+      assert.ok(clips.every((clip) => Number.isInteger(clip.width) && Number.isInteger(clip.height)));
     });
 
     it('should reject a pixel ratio which leaves no pixels for a tile', async function () {

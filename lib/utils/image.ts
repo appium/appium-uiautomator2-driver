@@ -35,12 +35,12 @@ export async function requireSharp(): Promise<typeof sharp> {
 /**
  * Reads the size of a PNG image from its header, without decoding the image.
  *
- * @param base64Png The string with base64 encoded PNG image
+ * @param png PNG image as a buffer or a base64 encoded string
  * @returns The image size in pixels
  */
-export function getPngSize(base64Png: string): {width: number; height: number} {
+export function getPngSize(png: Buffer | string): {width: number; height: number} {
   // every 4 base64 characters hold 3 bytes
-  const header = Buffer.from(base64Png.slice(0, (PNG_SIZE_END_OFFSET / 3) * 4), 'base64');
+  const header = Buffer.isBuffer(png) ? png : Buffer.from(png.slice(0, (PNG_SIZE_END_OFFSET / 3) * 4), 'base64');
   if (header.length < PNG_SIZE_END_OFFSET || !header.subarray(0, PNG_SIGNATURE.length).equals(PNG_SIGNATURE)) {
     throw new Error('Cannot read the image size, because it is not a valid PNG image');
   }
@@ -59,4 +59,29 @@ export async function cropBase64Image(base64Image: string, region: Region): Prom
   const sharpInstance = await requireSharp();
   const buf = await sharpInstance(Buffer.from(base64Image, 'base64')).extract(region).toBuffer();
   return buf.toString('base64');
+}
+
+/**
+ * Stitches PNG images into a single one. Every image is placed right after the previous one, so
+ * that rounding of the image sizes leaves no gaps.
+ *
+ * @param rows PNG images, row by row. Images of a column have equal widths.
+ * @returns base64 encoded PNG string of the stitched image
+ */
+export async function stitchImages(rows: Buffer[][]): Promise<string> {
+  const sharpInstance = await requireSharp();
+  const tiles: {input: Buffer; left: number; top: number}[] = [];
+  let width = 0;
+  let height = 0;
+  for (const row of rows) {
+    let left = 0;
+    for (const image of row) {
+      tiles.push({input: image, left, top: height});
+      left += getPngSize(image).width;
+    }
+    width = Math.max(width, left);
+    height += getPngSize(row[0]).height;
+  }
+  const canvas = sharpInstance({create: {width, height, channels: 4, background: {r: 0, g: 0, b: 0, alpha: 0}}});
+  return (await canvas.composite(tiles).png().toBuffer()).toString('base64');
 }

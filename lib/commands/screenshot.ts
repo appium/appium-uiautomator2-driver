@@ -1,9 +1,9 @@
-import type {StringRecord} from '@appium/types';
+import type {AppiumLogger, StringRecord} from '@appium/types';
 import {util} from 'appium/support.js';
 
 import type {AndroidUiautomator2Driver} from '../driver.js';
-import {cropBase64Image, getPngSize} from '../utils/index.js';
-import type {RelativeRect, Screenshot} from './types.js';
+import {cropBase64Image, getPngSize, WebFullPageScreenshot} from '../utils/index.js';
+import type {RelativeRect, Screenshot, WebScreenshotMode} from './types.js';
 
 declare module '../driver.js' {
   interface AndroidUiautomator2Driver {
@@ -27,6 +27,11 @@ const DEFAULT_DISPLAY_ID = 0;
 // displayName is optional. Otherwise the line ends with the reason, e.g. "no identification data".
 const DISPLAY_PATTERN =
   /^Display\s+(\d+)\s+\((?:HWC\s+display\s+(\d+)|Virtual\s+display)\):(?:.*?displayName="([^"]*)")?/gm;
+
+export const WEB_SCREENSHOT_MODE_SETTING = 'webScreenshotMode';
+export const DEFAULT_WEB_SCREENSHOT_MODE: WebScreenshotMode = 'viewport';
+const FULL_PAGE_MODE: WebScreenshotMode = 'full-page';
+const WEB_SCREENSHOT_MODES: readonly string[] = [DEFAULT_WEB_SCREENSHOT_MODE, FULL_PAGE_MODE];
 
 /**
  * Parses SurfaceFlinger display output to extract display information.
@@ -73,7 +78,7 @@ export async function mobileViewportScreenshot(this: AndroidUiautomator2Driver):
  * Gets a screenshot of the current viewport
  */
 export async function getViewportScreenshot(this: AndroidUiautomator2Driver): Promise<string> {
-  const screenshot = await this.getScreenshot();
+  const screenshot = await takeDeviceScreenshot.bind(this)();
   const rect = await this.getViewPortRect();
   if (!this.mjpegStream || isCustomDisplaySelected(this)) {
     return await cropBase64Image(screenshot, rect);
@@ -92,25 +97,34 @@ export async function getViewportScreenshot(this: AndroidUiautomator2Driver): Pr
 }
 
 /**
- * Gets a screenshot of the current screen
+ * Gets a screenshot of the current screen, or of the whole web page if the `webScreenshotMode`
+ * setting requires so and a web context is active
  */
 export async function getScreenshot(this: AndroidUiautomator2Driver): Promise<string> {
-  if (this.mjpegStream && isCustomDisplaySelected(this)) {
-    this.log.debug(
-      'Not using the MJPEG stream for the screenshot, because it shows the default display ' +
-        'and the currentDisplayId setting selects another one',
-    );
-  } else if (this.mjpegStream) {
-    const data = await this.mjpegStream.lastChunkPNGBase64();
-    if (data) {
-      return data;
-    }
-    this.log.warn(
-      'Tried to get screenshot from active MJPEG stream, but there ' +
-        'was no data yet. Falling back to regular screenshot methods.',
+  if (this.chromedriver && isFullPageWebScreenshot(this)) {
+    return await new WebFullPageScreenshot(this.chromedriver, this.log).take();
+  }
+  return await takeDeviceScreenshot.bind(this)();
+}
+
+/**
+ * Whether screenshots must include the whole web page. `appium:nativeWebScreenshot` disables this.
+ */
+export function isFullPageWebScreenshot(driver: AndroidUiautomator2Driver): boolean {
+  const mode = driver.settings.getSettings()[WEB_SCREENSHOT_MODE_SETTING];
+  return !!driver.chromedriver && !driver.opts.nativeWebScreenshot && String(mode).toLowerCase() === FULL_PAGE_MODE;
+}
+
+/**
+ * Warns about a value of the `webScreenshotMode` setting, which is not supported
+ */
+export function validateWebScreenshotMode(value: unknown, log: AppiumLogger): void {
+  if (!WEB_SCREENSHOT_MODES.includes(String(value).toLowerCase())) {
+    log.warn(
+      `Unknown ${WEB_SCREENSHOT_MODE_SETTING} value '${String(value)}'. ` +
+        `Supported values are: ${WEB_SCREENSHOT_MODES.join(', ')}`,
     );
   }
-  return await takeServerScreenshot.bind(this)();
 }
 
 /**
@@ -162,6 +176,25 @@ export async function mobileScreenshots(
     }
   }
   return infos as StringRecord<Screenshot>;
+}
+
+async function takeDeviceScreenshot(this: AndroidUiautomator2Driver): Promise<string> {
+  if (this.mjpegStream && isCustomDisplaySelected(this)) {
+    this.log.debug(
+      'Not using the MJPEG stream for the screenshot, because it shows the default display ' +
+        'and the currentDisplayId setting selects another one',
+    );
+  } else if (this.mjpegStream) {
+    const data = await this.mjpegStream.lastChunkPNGBase64();
+    if (data) {
+      return data;
+    }
+    this.log.warn(
+      'Tried to get screenshot from active MJPEG stream, but there ' +
+        'was no data yet. Falling back to regular screenshot methods.',
+    );
+  }
+  return await takeServerScreenshot.bind(this)();
 }
 
 /**

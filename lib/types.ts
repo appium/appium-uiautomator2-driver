@@ -1,6 +1,6 @@
 import type {DriverCaps, DriverOpts, W3CDriverCaps} from '@appium/types';
 
-import type {RelativeRect} from './commands/types.js';
+import type {RelativeRect, WebScreenshotMode} from './commands/types.js';
 import type {Uiautomator2Constraints} from './constraints.js';
 
 declare const emptyObjectSymbol: unique symbol;
@@ -50,4 +50,5 @@ export interface Uiautomator2SessionCaps
 export interface Uiautomator2Settings {
   ignoreUnimportantViews: boolean;
   allowInvisibleElements: boolean;
+  webScreenshotMode?: WebScreenshotMode;
 }

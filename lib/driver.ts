@@ -77,6 +77,10 @@ import {
   mobileViewportScreenshot,
   getScreenshot,
   getViewportScreenshot,
+  isFullPageWebScreenshot,
+  validateWebScreenshotMode,
+  DEFAULT_WEB_SCREENSHOT_MODE,
+  WEB_SCREENSHOT_MODE_SETTING,
 } from './commands/screenshot.js';
 import {
   enrichWebviewsMappingWithRects,
@@ -293,7 +297,11 @@ class AndroidUiautomator2Driver
     this._uiScrollableWarningShown = false;
 
     this.settings = new DeviceSettings(
-      {ignoreUnimportantViews: false, allowInvisibleElements: false},
+      {
+        ignoreUnimportantViews: false,
+        allowInvisibleElements: false,
+        [WEB_SCREENSHOT_MODE_SETTING]: DEFAULT_WEB_SCREENSHOT_MODE,
+      },
       this.onSettingsUpdate.bind(this),
     );
     // handle webview mechanics from AndroidDriver
@@ -425,9 +433,11 @@ class AndroidUiautomator2Driver
     await sessionClaimHandler.trackTeardown(this, async () => await this.teardownSession());
   }
 
-  async onSettingsUpdate() {
-    // intentionally do nothing here, since commands.updateSettings proxies
-    // settings to the uiauto2 server already
+  async onSettingsUpdate(name?: string, value?: unknown) {
+    // Settings are not applied here, since commands.updateSettings proxies them to the server already
+    if (name === WEB_SCREENSHOT_MODE_SETTING) {
+      validateWebScreenshotMode(value, this.log);
+    }
   }
 
   override proxyActive(_sessionId: string): boolean {
@@ -449,7 +459,7 @@ class AndroidUiautomator2Driver
     } else {
       this.jwpProxyAvoid = NO_PROXY;
     }
-    if (this.opts.nativeWebScreenshot) {
+    if (this.opts.nativeWebScreenshot || isFullPageWebScreenshot(this)) {
       this.jwpProxyAvoid = [...this.jwpProxyAvoid, ['GET', new RegExp('^/session/[^/]+/screenshot')]];
     }
 

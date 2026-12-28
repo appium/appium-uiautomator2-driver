@@ -486,3 +486,23 @@ Maximum timeout in milliseconds for how long the UiAutomator2 server should prev
 under test from going to sleep during an automated test.
 
 Setting this value to zero forces the server to release the wake lock.
+
+## `webScreenshotMode`
+
+| Type | Default |
+| -- | -- |
+| `string` | `viewport` |
+
+The screenshot logic in web context. It has no effect if the
+[`appium:nativeWebScreenshot`](./capabilities.md#nativewebscreenshot) capability is enabled, so
+screenshots then include the device screen. The following values are supported:
+
+- `viewport` - screenshots are taken by ChromeDriver and include the visible viewport
+- `full-page` - screenshots include the whole top-level web page, even if a frame is selected. The
+  page is scrolled to its top left corner for the capture and then back. Content of inner scroll
+  containers stays clipped, and content which is only loaded on scroll is not triggered. The page is
+  captured one screen at a time, so long pages take longer. The command fails for a page whose image
+  would exceed 100 million pixels
+
+The [images plugin](https://github.com/appium/appium/tree/master/packages/images-plugin) takes the
+same screenshot to find elements by image, so use `viewport` for such lookups in web context.

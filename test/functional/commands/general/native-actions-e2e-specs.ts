@@ -9,6 +9,7 @@ import {deleteSession, initSession} from '../../helpers/session.js';
 const apk = process.env.APPIUM_INPUT_EVENTS_APK;
 
 interface Report {
+  revision: number;
   clicks: number;
   activePointers: number;
   events: {
@@ -40,15 +41,25 @@ describe(
     });
     after(deleteSession);
 
-    beforeEach(async function () {
-      await driver.releaseActions();
-      await element('input_reset').click();
-    });
-
-    async function read(): Promise<Report> {
-      await element('input_read').click();
+    async function snapshot(): Promise<Report> {
       return JSON.parse(await element('event_history').getText()) as Report;
     }
+
+    async function updateReport(button: 'input_reset' | 'input_read'): Promise<Report> {
+      const {revision} = await snapshot();
+      await element(button).click();
+      // Android may run the posted click callback after the click command returns.
+      return await driver.waitUntil(async () => {
+        const report = await snapshot();
+        return report.revision > revision && report;
+      });
+    }
+
+    beforeEach(async function () {
+      await driver.releaseActions();
+      const report = await updateReport('input_reset');
+      assert.equal(report.events.length, 0);
+    });
 
     async function point(name: string) {
       const rect = await driver.getElementRect((await element(name)).elementId);
@@ -71,7 +82,7 @@ describe(
       await driver.performActions([{...mouse, id: 'other', actions: [move, up]}]);
       assert.equal(await element('input_check').getAttribute('checked'), 'false');
       await driver.performActions([{...mouse, id: 'held', actions: [up]}]);
-      const {events, clicks} = await read();
+      const {events, clicks} = await updateReport('input_read');
       assert.deepEqual(
         events.map((e) => e.action),
         ['ACTION_DOWN', 'ACTION_UP'],
@@ -91,7 +102,7 @@ describe(
       ]);
       await driver.releaseActions();
       await driver.releaseActions();
-      const {events, clicks, activePointers} = await read();
+      const {events, clicks, activePointers} = await updateReport('input_read');
       assert.deepEqual(
         events.map((e) => e.action),
         ['ACTION_DOWN', 'ACTION_POINTER_DOWN', 'ACTION_POINTER_UP', 'ACTION_UP'],

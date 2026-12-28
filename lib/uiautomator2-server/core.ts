@@ -341,6 +341,21 @@ export class UiAutomator2Server {
     } catch {}
   }
 
+  /**
+   * Stops the instrumentation process on the host. The driver calls it after an aborted startup.
+   * @internal
+   */
+  async stopInstrumentationProcess(): Promise<void> {
+    try {
+      if (this.instrumentationProcess?.isRunning) {
+        await this.instrumentationProcess.stop();
+      }
+    } finally {
+      this.instrumentationProcess?.removeAllListeners();
+      this.instrumentationProcess = null;
+    }
+  }
+
   private readonly captureStartupHint = (line: string): void => {
     this.startupHint ??= getStartupHint(line);
   };
@@ -495,21 +510,6 @@ export class UiAutomator2Server {
       ? new Promise<void>((resolve) => child.once('close', () => resolve()))
       : undefined;
     await started;
-  }
-
-  /**
-   * Stops the instrumentation process on the host. The driver calls it after an aborted startup.
-   * @internal
-   */
-  async stopInstrumentationProcess(): Promise<void> {
-    try {
-      if (this.instrumentationProcess?.isRunning) {
-        await this.instrumentationProcess.stop();
-      }
-    } finally {
-      this.instrumentationProcess?.removeAllListeners();
-      this.instrumentationProcess = null;
-    }
   }
 
   private async cleanupAutomationLeftovers(strictCleanup: boolean = false, signal?: AbortSignal): Promise<void> {

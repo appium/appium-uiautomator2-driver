@@ -42,6 +42,21 @@ describe('Screenshot commands', function () {
       assert.equal(await driver.getScreenshot(), 'server-png');
       sinon.assert.calledOnce(warn);
     });
+
+    it('should not use the MJPEG stream if another display is selected', async function () {
+      driver.mjpegStream = {lastChunkPNGBase64: sinon.stub().resolves('mjpeg-png')} as any;
+      await driver.updateSettings({currentDisplayId: 1} as any);
+      assert.equal(await driver.getScreenshot(), 'server-png');
+    });
+
+    for (const displayId of [0, -1]) {
+      it(`should use the MJPEG stream after the display is set back to ${displayId}`, async function () {
+        driver.mjpegStream = {lastChunkPNGBase64: sinon.stub().resolves('mjpeg-png')} as any;
+        await driver.updateSettings({currentDisplayId: 1} as any);
+        await driver.updateSettings({currentDisplayId: displayId} as any);
+        assert.equal(await driver.getScreenshot(), 'mjpeg-png');
+      });
+    }
   });
 
   describe('getViewportScreenshot', function () {
@@ -116,6 +131,26 @@ describe('Screenshot commands', function () {
         proxyCommand.withArgs('/screenshot', 'GET').resolves(await makeScreenshot(1));
 
         await assertStatusBarIsCutOff(await driver.getViewportScreenshot(), [1080, 2300]);
+      });
+
+      it('should cut off the status bar of the server screenshot if another display is selected', async function () {
+        driver.mjpegStream = {lastChunkPNGBase64: sinon.stub().resolves(await makeScreenshot(0.5))} as any;
+        proxyCommand.withArgs('/screenshot', 'GET').resolves(await makeScreenshot(1));
+        await driver.updateSettings({currentDisplayId: 1} as any);
+
+        await assertStatusBarIsCutOff(await driver.getViewportScreenshot(), [1080, 2300]);
+      });
+
+      it('should take only one screenshot if another display is selected', async function () {
+        driver.mjpegStream = {lastChunkPNGBase64: sinon.stub().resolves(null)} as any;
+        const screenshot = proxyCommand.withArgs('/screenshot', 'GET').resolves(await makeScreenshot(1, 1080, 2600));
+        const warn = sinon.stub(driver.log, 'warn');
+        await driver.updateSettings({currentDisplayId: 1} as any);
+
+        await assertStatusBarIsCutOff(await driver.getViewportScreenshot(), [1080, 2300]);
+
+        sinon.assert.calledOnce(screenshot);
+        sinon.assert.notCalled(warn);
       });
 
       for (const [description, frameWidth, frameHeight] of [

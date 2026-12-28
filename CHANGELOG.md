@@ -1,3 +1,9 @@
+## [10.12.5](https://github.com/appium/appium-uiautomator2-driver/compare/v10.12.4...v10.12.5) (2026-12-27)
+
+### Bug Fixes
+
+* do not use the MJPEG stream for screenshots of another display ([#1145](https://github.com/appium/appium-uiautomator2-driver/issues/1145)) ([7806b2b](https://github.com/appium/appium-uiautomator2-driver/commit/7806b2bb059e61c006150a6e6a2dacba8b0a4894))
+
 ## [10.12.4](https://github.com/appium/appium-uiautomator2-driver/compare/v10.12.3...v10.12.4) (2026-12-26)
 
 ### Bug Fixes

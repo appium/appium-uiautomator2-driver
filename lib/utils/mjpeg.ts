@@ -183,8 +183,10 @@ export class MJpegStream extends Writable {
   private lastChunk: Buffer | null = null;
   private registerStartSuccess: (() => void) | null = null;
   private registerStartFailure: ((err: Error) => void) | null = null;
+  private connectController: AbortController | null = null;
   private responseStream: Readable | null = null;
   private consumer: MjpegFrameParser | null = null;
+  private startGeneration = 0;
 
   /**
    * @param mJpegUrl - URL of the MJPEG-over-HTTP stream
@@ -225,6 +227,7 @@ export class MJpegStream extends Writable {
   clear(): void {
     this.registerStartSuccess = null;
     this.registerStartFailure = null;
+    this.connectController = null;
     this.responseStream = null;
     this.consumer = null;
     this.lastChunk = null;
@@ -234,16 +237,19 @@ export class MJpegStream extends Writable {
   async start(serverTimeout = DEFAULT_SERVER_TIMEOUT_MS): Promise<void> {
     this.stop();
 
-    this.consumer = new MjpegFrameParser();
+    const generation = this.startGeneration;
+    const consumer = new MjpegFrameParser();
     const url = this.url;
     // Bound only the connect phase with an abort signal; axios's own `timeout` option would
     // otherwise keep ticking for the whole request lifetime and race with the "first frame"
     // watchdog below, since both would share the same deadline.
     const connectController = new AbortController();
+    this.connectController = connectController;
     const connectTimeoutId = setTimeout(() => connectController.abort(), serverTimeout);
+    let responseStream: Readable;
     try {
       try {
-        this.responseStream = (
+        responseStream = (
           await axios({
             url,
             responseType: 'stream',
@@ -251,29 +257,44 @@ export class MJpegStream extends Writable {
           })
         ).data as Readable;
       } catch (e) {
-        let message: string;
-        if (e && typeof e === 'object' && 'response' in e) {
-          message = JSON.stringify((e as {response: unknown}).response);
-        } else if (e instanceof Error) {
-          message = e.message;
-        } else {
-          message = String(e);
+        destroyErrorResponseStream(e);
+        if (this.startGeneration !== generation) {
+          throw new Error(`The MJPEG stream at ${url} was stopped before any frame was received`, {
+            cause: e,
+          });
         }
-        throw new Error(`Cannot connect to the MJPEG stream at ${url}. Original error: ${message}`, {
+        throw new Error(`Cannot connect to the MJPEG stream at ${url}. Original error: ${formatConnectError(e)}`, {
           cause: e,
         });
       }
     } finally {
       clearTimeout(connectTimeoutId);
+      if (this.connectController === connectController) {
+        this.connectController = null;
+      }
     }
 
+    if (this.startGeneration !== generation) {
+      responseStream.destroy();
+      throw new Error(`The MJPEG stream at ${url} was stopped before any frame was received`);
+    }
+
+    this.consumer = consumer;
+    this.responseStream = responseStream;
+
     const onErr = (err: Error) => {
+      if (this.responseStream !== responseStream) {
+        return;
+      }
       this.lastChunk = null;
       log.error(`Error getting MJPEG screenshot chunk: ${err.message}`);
       this.errorHandler(err);
       this.registerStartFailure?.(err);
     };
     const onClose = () => {
+      if (this.responseStream !== responseStream) {
+        return;
+      }
       log.debug(`The connection to MJPEG server at ${url} has been closed`);
       this.lastChunk = null;
       // No-op if start() has already resolved; only rejects a still-pending start().
@@ -292,17 +313,20 @@ export class MJpegStream extends Writable {
       );
     });
 
-    (this.responseStream as Readable & {pipe<T extends Writable>(dest: T): T})
+    (responseStream as Readable & {pipe<T extends Writable>(dest: T): T})
       .once('close', onClose)
       .on('error', onErr)
-      .pipe(this.consumer)
+      .pipe(consumer)
       .pipe(this);
 
     try {
       await startPromise;
     } catch (err) {
-      // Do not leak the underlying HTTP connection/pipes if we never reached a usable state.
-      this.stop();
+      // Do not leak the underlying HTTP connection/pipes if we never reached a usable state,
+      // but do not tear down a newer start() that superseded this one.
+      if (this.startGeneration === generation) {
+        this.stop();
+      }
       throw err;
     } finally {
       clearTimeout(timeoutId);
@@ -310,16 +334,25 @@ export class MJpegStream extends Writable {
   }
 
   stop(): void {
-    if (this.consumer) {
-      this.consumer.unpipe(this);
-    }
-    if (this.responseStream) {
-      if (this.consumer) {
-        this.responseStream.unpipe(this.consumer);
-      }
-      this.responseStream.destroy();
-    }
+    this.startGeneration++;
+    const connectController = this.connectController;
+    const registerStartFailure = this.registerStartFailure;
+    const consumer = this.consumer;
+    const responseStream = this.responseStream;
     this.clear();
+
+    connectController?.abort();
+    if (consumer) {
+      consumer.unpipe(this);
+      consumer.destroy();
+    }
+    if (responseStream) {
+      if (consumer) {
+        responseStream.unpipe(consumer);
+      }
+      responseStream.destroy();
+    }
+    registerStartFailure?.(new Error(`The MJPEG stream at ${this.url} was stopped before any frame was received`));
   }
 
   /* eslint-disable promise/prefer-await-to-callbacks -- Writable._write is callback-based */
@@ -329,10 +362,42 @@ export class MJpegStream extends Writable {
     if (this.registerStartSuccess) {
       this.registerStartSuccess();
       this.registerStartSuccess = null;
+      this.registerStartFailure = null;
     }
     callback();
   }
   /* eslint-enable promise/prefer-await-to-callbacks */
+}
+
+function destroyErrorResponseStream(err: unknown): void {
+  if (!err || typeof err !== 'object' || !('response' in err)) {
+    return;
+  }
+  const response = (err as {response?: unknown}).response;
+  if (!response || typeof response !== 'object' || !('data' in response)) {
+    return;
+  }
+  const data = (response as {data?: unknown}).data;
+  if (data && typeof data === 'object' && 'destroy' in data && typeof data.destroy === 'function') {
+    (data as {destroy: () => void}).destroy();
+  }
+}
+
+function formatConnectError(err: unknown): string {
+  if (err && typeof err === 'object' && 'response' in err) {
+    const response = (err as {response?: unknown}).response;
+    if (response && typeof response === 'object') {
+      const {status, statusText} = response as {status?: unknown; statusText?: unknown};
+      if (typeof status === 'number') {
+        const reason = typeof statusText === 'string' && statusText ? ` ${statusText}` : '';
+        return `HTTP ${status}${reason}`;
+      }
+    }
+  }
+  if (err instanceof Error) {
+    return err.message;
+  }
+  return String(err);
 }
 
 /** The length declared by the last `Content-Length` header in `headers`, if any. */

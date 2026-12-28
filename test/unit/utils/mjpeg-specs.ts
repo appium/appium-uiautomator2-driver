@@ -168,6 +168,94 @@ describe('MJpegStream', function () {
       await new Promise<void>((resolve) => closingServer.close(() => resolve()));
     }
   });
+
+  it('should report HTTP error responses without throwing circular JSON errors', async function () {
+    const errorServer = http.createServer((_req, res) => {
+      res.writeHead(503, 'Service Unavailable', {'Content-Type': 'text/plain'});
+      res.end('MJPEG server busy');
+    });
+    await new Promise<void>((resolve) => errorServer.listen(0, '127.0.0.1', resolve));
+    try {
+      const address = errorServer.address();
+      const port = typeof address === 'object' && address ? address.port : 0;
+      stream = new MJpegStream(`http://127.0.0.1:${port}`);
+      await assert.rejects(stream.start(5000), /Cannot connect to the MJPEG stream.*HTTP 503 Service Unavailable/);
+    } finally {
+      await new Promise<void>((resolve) => errorServer.close(() => resolve()));
+    }
+  });
+
+  it('should reject promptly when stop() is called while waiting for the first frame', async function () {
+    framesToSend = [];
+    stream = new MJpegStream(serverUrl);
+    const startedAt = Date.now();
+    const startPromise = stream.start(20000);
+    setTimeout(() => stream?.stop(), 50);
+    await assert.rejects(startPromise, /was stopped before any frame was received/);
+    assert.ok(Date.now() - startedAt < 5000);
+    assert.strictEqual((stream as any).responseStream, null);
+  });
+
+  it('should abort promptly when stop() is called during the initial HTTP connect', async function () {
+    const serverResponses: http.ServerResponse[] = [];
+    const stalledServer = http.createServer((_req, res) => {
+      serverResponses.push(res);
+    });
+    await new Promise<void>((resolve) => stalledServer.listen(0, '127.0.0.1', resolve));
+    try {
+      const address = stalledServer.address();
+      const port = typeof address === 'object' && address ? address.port : 0;
+      stream = new MJpegStream(`http://127.0.0.1:${port}`);
+      const startedAt = Date.now();
+      const startPromise = stream.start(20000);
+      setTimeout(() => stream?.stop(), 50);
+      await assert.rejects(startPromise, /was stopped before any frame was received/);
+      assert.ok(Date.now() - startedAt < 5000);
+      assert.strictEqual((stream as any).responseStream, null);
+    } finally {
+      for (const res of serverResponses) {
+        res.destroy();
+      }
+      await new Promise<void>((resolve) => stalledServer.close(() => resolve()));
+    }
+  });
+
+  it('should let a newer start() supersede an in-flight start() without tearing down the new stream', async function () {
+    let requestCount = 0;
+    const responses: http.ServerResponse[] = [];
+    const multiServer = http.createServer((_req, res) => {
+      requestCount++;
+      responses.push(res);
+      res.writeHead(200, {'Content-Type': 'multipart/x-mixed-replace; boundary=frame'});
+      res.flushHeaders();
+      if (requestCount === 2) {
+        setTimeout(() => {
+          if (!res.destroyed) {
+            res.write(buildMultipartFrame(jpeg2));
+          }
+        }, 20);
+      }
+    });
+    await new Promise<void>((resolve) => multiServer.listen(0, '127.0.0.1', resolve));
+    try {
+      const address = multiServer.address();
+      const port = typeof address === 'object' && address ? address.port : 0;
+      stream = new MJpegStream(`http://127.0.0.1:${port}`);
+      const firstStart = stream.start(20000);
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      const secondStart = stream.start(20000);
+      await assert.rejects(firstStart, /was stopped before any frame was received/);
+      await secondStart;
+      assert.strictEqual(stream.lastChunkBase64, jpeg2.toString('base64'));
+      assert.notStrictEqual((stream as any).responseStream, null);
+    } finally {
+      stream?.stop();
+      for (const res of responses) {
+        res.destroy();
+      }
+      await new Promise<void>((resolve) => multiServer.close(() => resolve()));
+    }
+  });
 });
 
 describe('MjpegFrameParser', function () {

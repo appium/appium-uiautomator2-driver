@@ -203,6 +203,8 @@ describe('driver.js', function () {
         ['GET', 'ime/activated'],
         ['POST', 'ime/activate'],
         ['POST', 'ime/deactivate'],
+        ['GET', 'network_connection'],
+        ['POST', 'network_connection'],
       ] as const;
 
       beforeEach(function () {

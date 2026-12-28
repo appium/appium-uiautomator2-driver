@@ -30,6 +30,10 @@ model {
       description 'Coordinates the device ownership between concurrent sessions over IPC.'
       metadata { paths 'lib/session-claim-handler.ts' }
     }
+    session-startup = component 'session-startup.ts' {
+      description 'Lets the startup steps know when the session is deleted before it has started.'
+      metadata { paths 'lib/session-startup.ts' }
+    }
     bidi-event-map = component 'bidi-event-map.ts' {
       description 'The BiDi events the driver can emit, declared for the Appium server.'
       metadata { paths 'lib/bidi-event-map.ts' }
@@ -63,6 +67,7 @@ model {
   appium-uiautomator2-driver.commands -> appium-uiautomator2-driver.css
   appium-uiautomator2-driver.commands -> appium-uiautomator2-driver.driver
   appium-uiautomator2-driver.commands -> appium-uiautomator2-driver.extensions
+  appium-uiautomator2-driver.commands -> appium-uiautomator2-driver.session-startup
   appium-uiautomator2-driver.commands -> appium-uiautomator2-driver.uiautomator2-server
   appium-uiautomator2-driver.commands -> appium-uiautomator2-driver.utils
   appium-uiautomator2-driver.driver -> appium-uiautomator2-driver.bidi-event-map
@@ -71,6 +76,7 @@ model {
   appium-uiautomator2-driver.driver -> appium-uiautomator2-driver.execute-method-map
   appium-uiautomator2-driver.driver -> appium-uiautomator2-driver.method-map
   appium-uiautomator2-driver.driver -> appium-uiautomator2-driver.session-claim-handler
+  appium-uiautomator2-driver.driver -> appium-uiautomator2-driver.session-startup
   appium-uiautomator2-driver.driver -> appium-uiautomator2-driver.types
   appium-uiautomator2-driver.driver -> appium-uiautomator2-driver.uiautomator2-server
   appium-uiautomator2-driver.driver -> appium-uiautomator2-driver.utils
@@ -79,6 +85,7 @@ model {
   appium-uiautomator2-driver.types -> appium-uiautomator2-driver.commands
   appium-uiautomator2-driver.types -> appium-uiautomator2-driver.constraints
   appium-uiautomator2-driver.uiautomator2-server -> appium-uiautomator2-driver.driver
+  appium-uiautomator2-driver.uiautomator2-server -> appium-uiautomator2-driver.session-startup
   appium-uiautomator2-driver.uiautomator2-server -> appium-uiautomator2-driver.types
   appium-uiautomator2-driver.utils -> appium-uiautomator2-driver.extensions
 }

@@ -8,6 +8,7 @@ import {logger} from 'appium/support.js';
 import axios, {type InternalAxiosRequestConfig} from 'axios';
 import sinon from 'sinon';
 
+import {runSessionStartup} from '../../../lib/session-startup.js';
 import {UiAutomator2Server, INSTRUMENTATION_TARGET} from '../../../lib/uiautomator2-server/core.js';
 
 const log = logger.getLogger('UiAutomator2');
@@ -505,7 +506,7 @@ describe('UiAutomator2Server', function () {
         processes.at(-1)!.emit('exit', null, 'SIGTERM');
         throw new Error('down');
       });
-      await assert.rejects(settle(server.startSession({}, startup.signal)), /deleted/);
+      await assert.rejects(settle(runSessionStartup(startup.signal, () => server.startSession({}))), /deleted/);
       assert.equal(processes.length, 1);
       sinon.assert.notCalled(adb.killProcessesByName);
     });
@@ -516,7 +517,7 @@ describe('UiAutomator2Server', function () {
         startup.abort(new Error('deleted'));
         throw new Error('down');
       });
-      await assert.rejects(settle(server.startSession({}, startup.signal)), /deleted/);
+      await assert.rejects(settle(runSessionStartup(startup.signal, () => server.startSession({}))), /deleted/);
       assert.equal(command.withArgs('/status').callCount, 1);
       sinon.assert.neverCalledWith(command, '/session', 'POST');
     });
@@ -529,7 +530,7 @@ describe('UiAutomator2Server', function () {
         startup.abort(new Error('deleted'));
         return await adapter(config);
       };
-      await assert.rejects(settle(server.startSession({}, startup.signal)), /deleted/);
+      await assert.rejects(settle(runSessionStartup(startup.signal, () => server.startSession({}))), /deleted/);
       assert.deepEqual(
         httpRequests.map(({method}) => method),
         ['get'],
@@ -545,7 +546,7 @@ describe('UiAutomator2Server', function () {
         startup.abort(new Error('deleted'));
         return false;
       });
-      await assert.rejects(settle(server.startSession({}, startup.signal)), /deleted/);
+      await assert.rejects(settle(runSessionStartup(startup.signal, () => server.startSession({}))), /deleted/);
       sinon.assert.calledOnce(adb.processExists);
       sinon.assert.notCalled(adb.forceStop);
       assert.equal(processes.length, 0);
@@ -560,7 +561,7 @@ describe('UiAutomator2Server', function () {
           startup.abort(new Error('deleted'));
         }
       });
-      await assert.rejects(settle(server.startSession({}, startup.signal)), /deleted/);
+      await assert.rejects(settle(runSessionStartup(startup.signal, () => server.startSession({}))), /deleted/);
       sinon.assert.notCalled(adb.killProcessesByName);
       assert.equal(processes.length, 1);
     });
@@ -569,7 +570,7 @@ describe('UiAutomator2Server', function () {
       const startup = new AbortController();
       exitOnStart = () => true;
       adb.killProcessesByName.callsFake(async () => startup.abort(new Error('deleted')));
-      await assert.rejects(settle(server.startSession({}, startup.signal)), /deleted/);
+      await assert.rejects(settle(runSessionStartup(startup.signal, () => server.startSession({}))), /deleted/);
       assert.equal(processes.length, 1);
     });
 
@@ -667,7 +668,7 @@ describe('UiAutomator2Server', function () {
         startup.abort(new Error('deleted'));
         return adb.APP_INSTALL_STATE.NEWER_VERSION_INSTALLED;
       });
-      await assert.rejects(settle(server.installServerApk(777, startup.signal)), /deleted/);
+      await assert.rejects(settle(runSessionStartup(startup.signal, () => server.installServerApk(777))), /deleted/);
       sinon.assert.notCalled(adb.uninstallApk);
       sinon.assert.notCalled(adb.install);
     });
@@ -675,7 +676,7 @@ describe('UiAutomator2Server', function () {
     it('does not install the servers if the startup is aborted while the old ones are uninstalled', async function () {
       const startup = new AbortController();
       adb.uninstallApk.callsFake(async () => startup.abort(new Error('deleted')));
-      await assert.rejects(settle(server.installServerApk(777, startup.signal)), /deleted/);
+      await assert.rejects(settle(runSessionStartup(startup.signal, () => server.installServerApk(777))), /deleted/);
       sinon.assert.notCalled(adb.install);
     });
 

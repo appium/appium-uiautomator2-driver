@@ -9,6 +9,7 @@ import {SETTINGS_HELPER_ID} from 'io.appium.settings';
 import type {ExecError} from 'teen_process';
 
 import type {AndroidUiautomator2Driver} from '../driver.js';
+import {isStartupAborted, throwIfStartupAborted} from '../session-startup.js';
 import type {
   EmptyObject,
   Uiautomator2DeviceDetails,
@@ -216,7 +217,7 @@ export async function performPreExecSetup(this: AndroidUiautomator2Driver): Prom
   preflightPromises.push(
     (async () => {
       await this.initDevice();
-      this.sessionStartup?.signal.throwIfAborted();
+      throwIfStartupAborted();
       // Requires io.appium.settings, which is installed by initDevice()
       await enableAccessibilityEventsService.call(this);
     })(),
@@ -241,9 +242,9 @@ export async function performExecution(
 ): Promise<void> {
   // Finish each reservation before a startup failure can trigger port cleanup.
   await this.allocateSystemPort();
-  this.sessionStartup?.signal.throwIfAborted();
+  throwIfStartupAborted();
   await this.allocateMjpegServerPort();
-  this.sessionStartup?.signal.throwIfAborted();
+  throwIfStartupAborted();
 
   const steps = [
     // set up the modified UiAutomator2 server etc
@@ -273,9 +274,9 @@ export async function performExecution(
   const [uiautomator2] = await Promise.all(steps);
 
   // starting the server stops any other server on the device, which may belong to a newer session
-  this.sessionStartup?.signal.throwIfAborted();
+  throwIfStartupAborted();
   // launch UiAutomator2 and wait till its online and we have a session
-  await uiautomator2.startSession(capsWithSessionInfo, this.sessionStartup?.signal);
+  await uiautomator2.startSession(capsWithSessionInfo);
   // now that everything has started successfully, turn on proxying so all
   // subsequent session requests go straight to/from uiautomator2
   this.jwpProxyActive = true;
@@ -283,8 +284,6 @@ export async function performExecution(
 
 /** Runs post-start steps after the UiAutomator2 server session is online. */
 export async function performPostExecSetup(this: AndroidUiautomator2Driver): Promise<void> {
-  // the steps below must not touch a device that a newer session may already use
-  const signal = this.sessionStartup?.signal;
   // Unlock the device after the session is started.
   if (!this.opts.skipUnlock) {
     // unlock the device to prepare it for testing
@@ -292,7 +291,8 @@ export async function performPostExecSetup(this: AndroidUiautomator2Driver): Pro
   } else {
     this.log.debug(`'skipUnlock' capability set, so skipping device unlock`);
   }
-  signal?.throwIfAborted();
+  // the steps below must not touch a device that a newer session may already use
+  throwIfStartupAborted();
 
   if (this.isChromeSession) {
     // start a chromedriver session
@@ -300,14 +300,14 @@ export async function performPostExecSetup(this: AndroidUiautomator2Driver): Pro
   } else if (this.opts.autoLaunch && this.opts.appPackage) {
     await this.ensureAppStarts();
   }
-  signal?.throwIfAborted();
+  throwIfStartupAborted();
 
   // if the initial orientation is requested, set it
   if (util.hasValue(this.opts.orientation)) {
     const orientation = this.opts.orientation as Orientation;
     this.log.debug(`Setting initial orientation to '${orientation}'`);
     await this.setOrientation(orientation);
-    signal?.throwIfAborted();
+    throwIfStartupAborted();
   }
 
   // if we want to immediately get into a webview, set our context
@@ -317,11 +317,11 @@ export async function performPostExecSetup(this: AndroidUiautomator2Driver): Pro
     const timeout = this.opts.autoWebviewTimeout || 2000;
     this.log.info(`Setting auto webview to context '${viewName}' with timeout ${timeout}ms`);
     await retryInterval(timeout / 500, 500, async () => {
-      if (!signal?.aborted) {
+      if (!isStartupAborted()) {
         await this.setContext(viewName);
       }
     });
-    signal?.throwIfAborted();
+    throwIfStartupAborted();
   }
 
   // We would like to notify about the initial context setting
@@ -336,7 +336,7 @@ export async function startSession(
   caps: Uiautomator2StartSessionOpts,
 ): Promise<Uiautomator2SessionCaps> {
   const appInfo = await this.performSessionPreExecSetup();
-  this.sessionStartup?.signal.throwIfAborted();
+  throwIfStartupAborted();
   // set actual device name, udid, platform version, screen size, screen density, model and manufacturer details
   const deviceName = this.adb?.curDeviceId;
   const deviceUDID = this.opts.udid;
@@ -364,7 +364,7 @@ export async function startSession(
   }
 
   await this.performSessionExecution(capsWithSessionInfo);
-  this.sessionStartup?.signal.throwIfAborted();
+  throwIfStartupAborted();
 
   const deviceInfoPromise: Promise<Uiautomator2DeviceDetails | EmptyObject> = (async () => {
     try {
@@ -402,7 +402,7 @@ export async function initServer(this: AndroidUiautomator2Driver) {
   if (this.opts.skipServerInstallation) {
     this.log.info(`'skipServerInstallation' is set. Skipping UIAutomator2 server installation.`);
   } else {
-    await this.uiautomator2.installServerApk(this.opts.uiautomator2ServerInstallTimeout, this.sessionStartup?.signal);
+    await this.uiautomator2.installServerApk(this.opts.uiautomator2ServerInstallTimeout);
     try {
       await this.requireAdb().addToDeviceIdleWhitelist(SETTINGS_HELPER_ID, SERVER_PACKAGE_ID, SERVER_TEST_PACKAGE_ID);
     } catch (e) {

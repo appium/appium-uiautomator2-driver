@@ -94,6 +94,7 @@ import UIAUTOMATOR2_CONSTRAINTS, {type Uiautomator2Constraints} from './constrai
 import {executeMethodMap} from './execute-method-map.js';
 import {newMethodMap} from './method-map.js';
 import {sessionClaimHandler} from './session-claim-handler.js';
+import {runSessionStartup} from './session-startup.js';
 import type {
   Uiautomator2Settings,
   Uiautomator2DeviceDetails,
@@ -260,17 +261,14 @@ class AndroidUiautomator2Driver
 
   mjpegStream?: MJpegStream;
 
-  /**
-   * Aborted when the session is deleted before `createSession` has finished
-   * @internal
-   */
-  sessionStartup?: AbortController;
-
   override caps: Uiautomator2DriverCaps;
 
   override opts: Uiautomator2DriverOpts;
 
   override desiredCapConstraints: Uiautomator2Constraints;
+
+  /** Aborted when the session is deleted before `createSession` has finished */
+  private sessionStartup?: AbortController;
 
   private sessionTeardown?: Promise<void>;
 
@@ -390,7 +388,10 @@ class AndroidUiautomator2Driver
       await this.prepareSessionApp();
       startup.signal.throwIfAborted();
 
-      const result = await this.startUiAutomator2Session(startSessionOpts);
+      const result = await runSessionStartup(
+        startup.signal,
+        async () => await this.startUiAutomator2Session(startSessionOpts),
+      );
 
       if (this.opts.mjpegScreenshotUrl) {
         this.log.info(`Starting MJPEG stream reading URL: '${this.opts.mjpegScreenshotUrl}'`);

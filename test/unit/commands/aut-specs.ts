@@ -7,6 +7,7 @@ import {afterEach, beforeEach, describe, it} from 'node:test';
 import sinon from 'sinon';
 
 import {AndroidUiautomator2Driver} from '../../../lib/driver.js';
+import {runSessionStartup} from '../../../lib/session-startup.js';
 
 describe('commands/aut', function () {
   const sandbox = sinon.createSandbox();
@@ -119,12 +120,13 @@ describe('commands/aut', function () {
     let resetAUT: sinon.SinonStub;
     let installOtherApks: sinon.SinonStub;
     let uninstallOtherPackages: sinon.SinonStub;
+    let startup: AbortController;
     let abort: () => Promise<void>;
 
     beforeEach(function () {
       driver = new AndroidUiautomator2Driver({} as any, false);
-      driver.sessionStartup = new AbortController();
-      abort = async () => driver.sessionStartup?.abort(deleted);
+      startup = new AbortController();
+      abort = async () => startup.abort(deleted);
       adb = {checkApkCert: sandbox.stub().resolves(true), uninstallApk: sandbox.stub().resolves()};
       driver.adb = adb as any;
       driver.opts.app = '/path/to/aut.apk';
@@ -141,7 +143,10 @@ describe('commands/aut', function () {
       driver.opts.uninstallOtherPackages = 'com.other';
       driver.opts.otherApps = '/path/to/other.apk';
       uninstallOtherPackages.callsFake(abort);
-      await assert.rejects(driver.initAUT(), deleted);
+      await assert.rejects(
+        runSessionStartup(startup.signal, () => driver.initAUT()),
+        deleted,
+      );
       sinon.assert.notCalled(installOtherApks);
     });
 
@@ -151,7 +156,10 @@ describe('commands/aut', function () {
         await abort();
         return '/path/to/other.apk';
       });
-      await assert.rejects(driver.initAUT(), deleted);
+      await assert.rejects(
+        runSessionStartup(startup.signal, () => driver.initAUT()),
+        deleted,
+      );
       sinon.assert.notCalled(installOtherApks);
       sinon.assert.notCalled(adb.uninstallApk);
       sinon.assert.notCalled(installAUT);
@@ -160,14 +168,20 @@ describe('commands/aut', function () {
     it('does not uninstall the app after the other apps were installed', async function () {
       driver.opts.otherApps = '/path/to/other.apk';
       installOtherApks.callsFake(abort);
-      await assert.rejects(driver.initAUT(), deleted);
+      await assert.rejects(
+        runSessionStartup(startup.signal, () => driver.initAUT()),
+        deleted,
+      );
       sinon.assert.notCalled(adb.uninstallApk);
       sinon.assert.notCalled(installAUT);
     });
 
     it('does not install the app after it was uninstalled', async function () {
       adb.uninstallApk.callsFake(abort);
-      await assert.rejects(driver.initAUT(), deleted);
+      await assert.rejects(
+        runSessionStartup(startup.signal, () => driver.initAUT()),
+        deleted,
+      );
       sinon.assert.notCalled(installAUT);
     });
 
@@ -176,7 +190,10 @@ describe('commands/aut', function () {
       driver.opts.fastReset = true;
       driver.opts.uninstallOtherPackages = 'com.other';
       uninstallOtherPackages.callsFake(abort);
-      await assert.rejects(driver.initAUT(), deleted);
+      await assert.rejects(
+        runSessionStartup(startup.signal, () => driver.initAUT()),
+        deleted,
+      );
       sinon.assert.notCalled(resetAUT);
     });
   });
@@ -386,13 +403,16 @@ describe('commands/aut', function () {
     });
 
     it('does not start the app if the session is deleted while the app process is being checked', async function () {
-      driver.sessionStartup = new AbortController();
+      const startup = new AbortController();
       driver.opts.noReset = true;
       adb.processExists.callsFake(async () => {
-        driver.sessionStartup?.abort(new Error('deleted'));
+        startup.abort(new Error('deleted'));
         return false;
       });
-      await assert.rejects(driver.ensureAppStarts(), /deleted/);
+      await assert.rejects(
+        runSessionStartup(startup.signal, () => driver.ensureAppStarts()),
+        /deleted/,
+      );
       sinon.assert.notCalled(adb.startApp);
     });
 

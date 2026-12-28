@@ -4,6 +4,7 @@ import {SETTINGS_HELPER_ID} from 'io.appium.settings';
 
 import type {AndroidUiautomator2Driver} from '../driver.js';
 import {SUPPORTED_APP_EXTENSIONS} from '../extensions.js';
+import {throwIfStartupAborted} from '../session-startup.js';
 import {SERVER_PACKAGE_ID, SERVER_TEST_PACKAGE_ID} from '../uiautomator2-server/packages.js';
 import {resolveAppPath, signApp} from '../utils/index.js';
 
@@ -51,8 +52,6 @@ export async function checkAppPresent(this: AndroidUiautomator2Driver): Promise<
 
 /** Installs and prepares the application under test on the device. */
 export async function initAUT(this: AndroidUiautomator2Driver): Promise<void> {
-  // a newer session may already use the same app after the abort
-  const signal = this.sessionStartup?.signal;
   // Uninstall any uninstallOtherPackages which were specified in caps
   if (this.opts.uninstallOtherPackages) {
     await this.uninstallOtherPackages(utils.parseArray(this.opts.uninstallOtherPackages), [
@@ -71,7 +70,8 @@ export async function initAUT(this: AndroidUiautomator2Driver): Promise<void> {
       throw this.log.errorWithException(`Could not parse "otherApps" capability: ${(e as Error).message}`);
     }
     otherApps = await Promise.all(otherApps.map((app) => resolveAndConfigureApp(this, app)));
-    signal?.throwIfAborted();
+    // a newer session may already use the same app after the abort
+    throwIfStartupAborted();
     await this.installOtherApks(otherApps);
   }
 
@@ -87,10 +87,10 @@ export async function initAUT(this: AndroidUiautomator2Driver): Promise<void> {
       ) {
         await signApp(adb, this.opts.app);
       }
-      signal?.throwIfAborted();
+      throwIfStartupAborted();
       if (!this.opts.skipUninstall) {
         await adb.uninstallApk(appPackage);
-        signal?.throwIfAborted();
+        throwIfStartupAborted();
       }
       await this.installAUT();
     } else {
@@ -102,7 +102,7 @@ export async function initAUT(this: AndroidUiautomator2Driver): Promise<void> {
     }
     this.log.debug('No app capability. Assuming it is already on the device');
     if (this.opts.fastReset && this.opts.appPackage) {
-      signal?.throwIfAborted();
+      throwIfStartupAborted();
       await this.resetAUT();
     }
   }
@@ -131,7 +131,7 @@ export async function ensureAppStarts(this: AndroidUiautomator2Driver): Promise<
     );
     return;
   }
-  this.sessionStartup?.signal.throwIfAborted();
+  throwIfStartupAborted();
   await adb.startApp({
     pkg: appPackage,
     activity: appActivity,

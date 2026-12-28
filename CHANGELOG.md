@@ -1,3 +1,9 @@
+## [10.13.0](https://github.com/appium/appium-uiautomator2-driver/compare/v10.12.6...v10.13.0) (2026-12-28)
+
+### Features
+
+* add the webScreenshotMode setting with a full-page value ([#1147](https://github.com/appium/appium-uiautomator2-driver/issues/1147)) ([abd2682](https://github.com/appium/appium-uiautomator2-driver/commit/abd2682ae88c0d990104fe12a7df4c6c5d446f7d))
+
 ## [10.12.6](https://github.com/appium/appium-uiautomator2-driver/compare/v10.12.5...v10.12.6) (2026-12-28)
 
 ### Bug Fixes

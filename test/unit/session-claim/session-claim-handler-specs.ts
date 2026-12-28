@@ -6,13 +6,13 @@ import type {IAppiumIpc, IpcData, IpcMessage} from '@appium/types';
 import {node} from 'appium/support.js';
 import sinon from 'sinon';
 
-import type {AndroidUiautomator2Driver} from '../../lib/driver.js';
+import type {AndroidUiautomator2Driver} from '../../../lib/driver.js';
 import {
   resetDriverInstanceIpcForTesting,
   SessionClaimHandler,
   sessionClaimHandler,
   setSharedIpcForTesting,
-} from '../../lib/session-claim-handler.js';
+} from '../../../lib/session-claim/session-claim-handler.js';
 
 class MockIpcSubscription extends EventEmitter {
   isActive = true;

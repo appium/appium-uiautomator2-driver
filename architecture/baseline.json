@@ -64,7 +64,7 @@
         "reason": "Command functions take AndroidUiautomator2Driver as the type of this and augment it via declare module"
       },
       {
-        "cycle": ["lib/driver.ts", "lib/session-claim-handler.ts"],
+        "cycle": ["lib/driver.ts", "lib/session-claim/session-claim-handler.ts"],
         "reason": "The claim handler takes AndroidUiautomator2Driver as the type of its parameters"
       },
       {

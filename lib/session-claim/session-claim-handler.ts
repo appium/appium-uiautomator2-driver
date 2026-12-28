@@ -5,7 +5,7 @@ import {errors} from 'appium/driver.js';
 import {node, util} from 'appium/support.js';
 import {waitForCondition} from 'asyncbox';
 
-import type {AndroidUiautomator2Driver} from './driver.js';
+import type {AndroidUiautomator2Driver} from '../driver.js';
 
 export type SessionUdidIpcMessage = {
   udid: string;

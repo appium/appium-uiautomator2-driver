@@ -4,7 +4,7 @@ import {SETTINGS_HELPER_ID} from 'io.appium.settings';
 
 import type {AndroidUiautomator2Driver} from '../driver.js';
 import {SUPPORTED_APP_EXTENSIONS} from '../extensions.js';
-import {throwIfStartupAborted} from '../session-startup.js';
+import {throwIfStartupAborted} from '../session-claim/session-startup.js';
 import {SERVER_PACKAGE_ID, SERVER_TEST_PACKAGE_ID} from '../uiautomator2-server/packages.js';
 import {resolveAppPath, signApp} from '../utils/index.js';
 

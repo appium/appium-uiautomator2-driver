@@ -9,7 +9,7 @@ import {AndroidDriver} from 'appium-android-driver';
 import sinon from 'sinon';
 
 import {AndroidUiautomator2Driver} from '../../lib/driver.js';
-import {sessionClaimHandler} from '../../lib/session-claim-handler.js';
+import {sessionClaimHandler} from '../../lib/session-claim/session-claim-handler.js';
 import {UiAutomator2Server} from '../../lib/uiautomator2-server/core.js';
 import {MJpegStream} from '../../lib/utils/index.js';
 

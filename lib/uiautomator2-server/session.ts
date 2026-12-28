@@ -9,7 +9,7 @@ import {SETTINGS_HELPER_ID} from 'io.appium.settings';
 import type {ExecError} from 'teen_process';
 
 import type {AndroidUiautomator2Driver} from '../driver.js';
-import {isStartupAborted, throwIfStartupAborted} from '../session-startup.js';
+import {isStartupAborted, throwIfStartupAborted} from '../session-claim/session-startup.js';
 import type {
   EmptyObject,
   Uiautomator2DeviceDetails,

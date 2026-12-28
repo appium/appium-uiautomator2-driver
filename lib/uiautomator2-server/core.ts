@@ -11,7 +11,7 @@ import {sleep, waitForCondition} from 'asyncbox';
 import axios from 'axios';
 import type {SubProcess} from 'teen_process';
 
-import {isStartupAborted, throwIfStartupAborted} from '../session-startup.js';
+import {isStartupAborted, throwIfStartupAborted} from '../session-claim/session-startup.js';
 import {StartupOutput} from './instrumentation-output.js';
 import {SERVER_PACKAGE_ID, SERVER_TEST_PACKAGE_ID} from './packages.js';
 import {getStartupHint} from './startup-hints.js';

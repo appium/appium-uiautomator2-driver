@@ -93,8 +93,8 @@ import {mobileListWindows, mobileListDisplays} from './commands/windows.js';
 import UIAUTOMATOR2_CONSTRAINTS, {type Uiautomator2Constraints} from './constraints.js';
 import {executeMethodMap} from './execute-method-map.js';
 import {newMethodMap} from './method-map.js';
-import {sessionClaimHandler} from './session-claim-handler.js';
-import {runSessionStartup} from './session-startup.js';
+import {sessionClaimHandler} from './session-claim/session-claim-handler.js';
+import {runSessionStartup} from './session-claim/session-startup.js';
 import type {
   Uiautomator2Settings,
   Uiautomator2DeviceDetails,

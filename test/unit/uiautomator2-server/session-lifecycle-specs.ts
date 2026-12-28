@@ -4,7 +4,7 @@ import {describe, it, beforeEach, afterEach} from 'node:test';
 import sinon from 'sinon';
 
 import {AndroidUiautomator2Driver} from '../../../lib/driver.js';
-import {runSessionStartup} from '../../../lib/session-startup.js';
+import {runSessionStartup} from '../../../lib/session-claim/session-startup.js';
 import {UiAutomator2Server} from '../../../lib/uiautomator2-server/core.js';
 
 describe('uiautomator2-server/session lifecycle', function () {

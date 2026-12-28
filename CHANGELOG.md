@@ -1,3 +1,9 @@
+## [10.12.6](https://github.com/appium/appium-uiautomator2-driver/compare/v10.12.5...v10.12.6) (2026-12-28)
+
+### Bug Fixes
+
+* handle network connection commands in a web context ([#1151](https://github.com/appium/appium-uiautomator2-driver/issues/1151)) ([ae5c999](https://github.com/appium/appium-uiautomator2-driver/commit/ae5c9997c06a9b2bf85a842ac4d1b33fbadcc015))
+
 ## [10.12.5](https://github.com/appium/appium-uiautomator2-driver/compare/v10.12.4...v10.12.5) (2026-12-27)
 
 ### Bug Fixes

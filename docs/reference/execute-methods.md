@@ -741,8 +741,8 @@ for more details.
 
 |<div style="width:6em">Name</div>|Type|Description|
 |--|--|--|
-|`key?`|`string`|The unlock key. By default, set to the value of the [`appium:unlockKey`](./capabilities.md#unlockkey) capability. Must be provided together with `type`.|
-|`type?`|`string`|The unlock type. By default, set to the value of the [`appium:unlockType`](./capabilities.md#unlocktype) capability. Supported values are `pin`, `pinWithKeyEvent`, `password`, `pattern` and `fingerprint`. Must be provided together with `key`.|
+|`key?`|`string`|The unlock key. By default, set to the value of the [`appium:unlockKey`](./capabilities.md#unlockkey) capability. Must be provided if `type` is set to a different value than the `appium:unlockType` capability.|
+|`type?`|`string`|The unlock type. By default, set to the value of the [`appium:unlockType`](./capabilities.md#unlocktype) capability. Supported values are `pin`, `pinWithKeyEvent`, `password`, `pattern` and `fingerprint`.|
 |`strategy?`|`string`|Approach to use for unlocking. By default, set to the value of the [`appium:unlockStrategy`](./capabilities.md#unlockstrategy) capability. Ignored if `type` is set to `fingerprint`.|
 |`timeoutMs?`|`integer`|The unlock timeout. By default, set to the value of the [`appium:unlockSuccessTimeout`](./capabilities.md#unlocksuccesstimeout) capability.|
 
@@ -1185,8 +1185,8 @@ under the hood.
 |<div style="width:7em">Name</div>|Type|Description|
 |--|--|--|
 |`keycode`|`integer`|Code of the key to press. Must match the numerical value for a supported KeyEvent `KEYCODE_` constant.|
-|`metastate`|`integer`|One or more meta keys that should be simultaneously pressed. Must match the combined numerical value for one or more supported KeyEvent `META_` constants.|
-|`flags`|`integer`|Flags to apply during the press. Must match the combined numerical value for one or more supported KeyEvent `FLAG_` constants.|
+|`metastate?`|`integer`|One or more meta keys that should be simultaneously pressed. Must match the combined numerical value for one or more supported KeyEvent `META_` constants.|
+|`flags?`|`integer`|Flags to apply during the press. Must match the combined numerical value for one or more supported KeyEvent `FLAG_` constants.|
 |`isLongPress?`|`boolean`|Whether to emulate a long press. Set to `false` by default.|
 |`source?`|`integer`|Input device source. Must be set to the value of an [`InputDevice`](https://developer.android.com/reference/android/view/InputDevice) `SOURCE_` constant, or an bitwise OR combination of multiple such values. Set to `257` (`SOURCE_KEYBOARD`) by default.|
 
@@ -1540,7 +1540,7 @@ specified duration. The call is blocking.
 
 |Name|Type|Description|
 |--|--|--|
-|`seconds`|`float`|Number of seconds after which to restore the app to foreground. If set to `0` or a negative value, automatic restoration is skipped.|
+|`seconds?`|`float`|Number of seconds after which to restore the app to foreground. If omitted or set to a negative value, automatic restoration is skipped. If set to `0`, the app is restored immediately.|
 
 #### Response
 
@@ -1621,9 +1621,9 @@ Uninstalls the application with the specified package identifier from the device
 |<div style="width:10em">Name</div>|Type|Description|
 |--|--|--|
 |`appId`|`string`|Package identifier of the app to uninstall|
-|`timeout?`|`integer`|Number of milliseconds to wait until the app is terminated before uninstallation. Set to `20000` by default.|
+|`timeout?`|`integer`|Number of milliseconds to wait until the app is uninstalled. Set to `20000` by default, unless overridden using the [`appium:adbExecTimeout`](./capabilities.md#adbexectimeout) capability.|
 |`keepData?`|`boolean`|Whether to retain application data and cache after uninstall. Unset by default.|
-|`skipInstallCheck?`|`boolean`|Whether to check if the app is installed before uninstalling it. Set to `true` by default.|
+|`skipInstallCheck?`|`boolean`|Whether to skip checking if the app is installed before uninstalling it. Set to `false` by default.|
 
 #### Response
 
@@ -1674,7 +1674,7 @@ insecure feature to be enabled.
 |---|---|---|
 |`permissions`|`string` or `Array<string>`|One or more permissions to be changed. For `pm` mode, supported values can be found in the [Android Manifest documentation](https://developer.android.com/reference/android/Manifest.permission), and the `all` magic string is additionally supported. For `appops` mode, supported values can be found in the [Android AppOpsManager documentation](https://developer.android.com/reference/android/app/AppOpsManager). Full constant values must be used for both modes.|
 |`appPackage?`|`string`|Name of the application package to change. Set to the package of the app under test by default.|
-|`action`|`string`|Permission action to apply. Supported values are either `grant` or `revoke` (in `pm` mode), or `allow`, `ignore`, `deny` and `default` (in `appops` mode).|
+|`action?`|`string`|Permission action to apply. Supported values are either `grant` or `revoke` (in `pm` mode), or `allow`, `ignore`, `deny` and `default` (in `appops` mode). Set to `grant` (in `pm` mode) or `allow` (in `appops` mode) by default.|
 |`target?`|`string`|The mode to use. Supported values are `pm` and `appops`. Set to `pm` by default.|
 
 #### Response

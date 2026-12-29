@@ -1954,9 +1954,11 @@ the initial session capabilities.
 Retrieves the bounds of a webview element, as translated to native device screen coordinates.
 
 Unlike [the standard Get Element Rect endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#getelementrect),
-this method adjusts the result depending on the visible viewport, zoom level, iframes, scroll
-offsets, ancestor frame offsets, webview bounds, and the device pixel ratio. An error is thrown if
-the element is fully located outside of the visible viewport.
+this method accounts for scrolling, zoom, frame offsets, and the device pixel ratio. It clips the
+rectangle to each enclosing frame and the WebView, returning only the visible part. If the element
+has scrolled completely out of a frame or the WebView, the command throws `ElementNotInteractableError`.
+At a cross-origin boundary, clipping stops at the last accessible frame. Its offset in the parent
+page is unavailable.
 
 #### Parameters
 

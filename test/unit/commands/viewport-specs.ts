@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {describe, it, beforeEach, afterEach} from 'node:test';
 import vm from 'node:vm';
 
+import type {Rect} from '@appium/types';
 import {AndroidDriver} from 'appium-android-driver';
 import sinon from 'sinon';
 
@@ -88,8 +89,7 @@ describe('Viewport', function () {
     pixelRatio?: number;
     scrollX?: number;
     scrollY?: number;
-    frameOffsetX?: number;
-    frameOffsetY?: number;
+    frameRects?: Rect[];
     visualScale?: number;
     visualOffsetLeft?: number;
     visualOffsetTop?: number;
@@ -100,8 +100,7 @@ describe('Viewport', function () {
       pixelRatio: 2,
       scrollX: 0,
       scrollY: 0,
-      frameOffsetX: 0,
-      frameOffsetY: 0,
+      frameRects: [],
       visualScale: 1,
       visualOffsetLeft: 0,
       visualOffsetTop: 0,
@@ -157,21 +156,61 @@ describe('Viewport', function () {
       // rect is relative to the iframe's own document; the iframe itself sits at (50, 80)
       // within its parent's layout viewport
       mockDriver.expects('getElementRect').once().withArgs('el1').returns({x: 5, y: 5, width: 20, height: 20});
-      stubGeometryContext({frameOffsetX: 50, frameOffsetY: 80});
+      stubGeometryContext({frameRects: [{x: 50, y: 80, width: 200, height: 100}]});
       stubCdpWebviewRect({screenX: 0, screenY: 100, width: 1080, height: 1700});
 
       const result = await driver.execute('mobile: viewportElementRect', {elementId: 'el1'});
       assert.deepStrictEqual(result, {x: 110, y: 270, width: 40, height: 40});
     });
 
+    it('should clip to each enclosing frame before applying zoom and pixel ratio', async function () {
+      mockDriver.expects('isWebContext').once().returns(true);
+      mockDriver.expects('getElementRect').once().withArgs('el1').returns({x: 5, y: 25, width: 40, height: 30});
+      stubGeometryContext({
+        scrollX: 15,
+        frameRects: [
+          {x: 20, y: 10, width: 100, height: 80},
+          {x: 50, y: 80, width: 200, height: 50},
+        ],
+        visualScale: 2,
+        visualOffsetLeft: 10,
+      });
+      stubCdpWebviewRect({screenX: 0, screenY: 100, width: 1080, height: 1700});
+
+      const result = await driver.execute('mobile: viewportElementRect', {elementId: 'el1'});
+      // The inner frame clips 10px on the left, the outer one clips 15px at the bottom.
+      assert.deepStrictEqual(result, {x: 240, y: 560, width: 120, height: 60});
+    });
+
+    it('should keep fractional edges inside the frame after rounding to device pixels', async function () {
+      mockDriver.expects('isWebContext').once().returns(true);
+      mockDriver.expects('getElementRect').once().withArgs('el1').returns({x: 99.25, y: 79.25, width: 10, height: 10});
+      stubGeometryContext({frameRects: [{x: 0, y: 0, width: 100, height: 80}], pixelRatio: 2});
+      stubCdpWebviewRect({screenX: 0, screenY: 100, width: 1080, height: 1700});
+
+      const result = await driver.execute('mobile: viewportElementRect', {elementId: 'el1'});
+      assert.deepStrictEqual(result, {x: 199, y: 259, width: 1, height: 1});
+    });
+
+    it('should reject a rect scrolled out of its frame but still inside the WebView', async function () {
+      mockDriver.expects('isWebContext').once().returns(true);
+      mockDriver.expects('getElementRect').once().withArgs('el1').returns({x: 5, y: 20, width: 20, height: 20});
+      stubGeometryContext({scrollY: 50, frameRects: [{x: 50, y: 80, width: 200, height: 100}]});
+      stubCdpWebviewRect({screenX: 0, screenY: 100, width: 1080, height: 1700});
+
+      await assert.rejects(driver.execute('mobile: viewportElementRect', {elementId: 'el1'}), /not visible/i);
+    });
+
     describe('geometry script', function () {
       interface FakeWindow {
         parent: FakeWindow;
         frameElement?: unknown;
+        innerWidth?: number;
+        innerHeight?: number;
         devicePixelRatio?: number;
         scrollX?: number;
         scrollY?: number;
-        visualViewport?: {scale: number; offsetLeft: number; offsetTop: number};
+        visualViewport?: {width: number; height: number; scale: number; offsetLeft: number; offsetTop: number};
       }
 
       /** Runs the script that is sent to Chromedriver against a fake window, the way the page would. */
@@ -186,7 +225,9 @@ describe('Viewport', function () {
       }
 
       function topWindow(): FakeWindow {
-        const win = {visualViewport: {scale: 1, offsetLeft: 0, offsetTop: 0}} as FakeWindow;
+        const win = {
+          visualViewport: {width: 800, height: 600, scale: 1, offsetLeft: 0, offsetTop: 0},
+        } as FakeWindow;
         win.parent = win;
         return win;
       }
@@ -200,7 +241,7 @@ describe('Viewport', function () {
           getBoundingClientRect: () => rect,
           ownerDocument: {defaultView: {getComputedStyle: () => style}},
         };
-        return {parent, frameElement, devicePixelRatio: 2, scrollX: 0, scrollY: 0};
+        return {parent, frameElement, devicePixelRatio: 2, scrollX: 0, scrollY: 0, innerWidth: 200, innerHeight: 100};
       }
 
       it('should measure each ancestor frame to the inside of its border and padding', async function () {
@@ -209,6 +250,7 @@ describe('Viewport', function () {
           {left: 50, top: 80},
           {borderLeftWidth: '2px', borderTopWidth: '2px', paddingLeft: '0px', paddingTop: '0px'},
         );
+        outer.visualViewport = {width: 175.5, height: 85, scale: 1, offsetLeft: 0, offsetTop: 0};
         const inner = frameWindow(
           outer,
           {left: 10, top: 20},
@@ -216,13 +258,14 @@ describe('Viewport', function () {
         );
 
         const geometry = await runGeometryScript(inner);
-        assert.equal(geometry.frameOffsetX, 50 + 2 + 10 + 1 + 4);
-        assert.equal(geometry.frameOffsetY, 80 + 2 + 20 + 3 + 5.5);
+        assert.deepStrictEqual(structuredClone(geometry.frameRects), [
+          {x: 10 + 1 + 4, y: 20 + 3 + 5.5, width: 200, height: 100},
+          {x: 50 + 2, y: 80 + 2, width: 175.5, height: 85},
+        ]);
       });
 
-      it('should stop at an ancestor frame whose element it cannot reach', async function () {
-        // the frameElement of a window inside a cross-origin parent is null
-        const crossOrigin = {parent: topWindow(), frameElement: null} as FakeWindow;
+      it('should clip to the last reachable viewport when the parent is cross-origin', async function () {
+        const crossOrigin = {parent: topWindow(), frameElement: null, innerWidth: 120, innerHeight: 80};
         const inner = frameWindow(
           crossOrigin,
           {left: 10, top: 20},
@@ -230,8 +273,10 @@ describe('Viewport', function () {
         );
 
         const geometry = await runGeometryScript(inner);
-        assert.equal(geometry.frameOffsetX, 10);
-        assert.equal(geometry.frameOffsetY, 20);
+        assert.deepStrictEqual(structuredClone(geometry.frameRects), [
+          {x: 10, y: 20, width: 200, height: 100},
+          {x: 0, y: 0, width: 120, height: 80},
+        ]);
       });
     });
 

@@ -11326,12 +11326,12 @@ for more details.</p>
 <tr>
 <td><code>key?</code></td>
 <td><code>string</code></td>
-<td>The unlock key. By default, set to the value of the <a href="../capabilities/#unlockkey"><code>appium:unlockKey</code></a> capability. Must be provided together with <code>type</code>.</td>
+<td>The unlock key. By default, set to the value of the <a href="../capabilities/#unlockkey"><code>appium:unlockKey</code></a> capability. Must be provided if <code>type</code> is set to a different value than the <code>appium:unlockType</code> capability.</td>
 </tr>
 <tr>
 <td><code>type?</code></td>
 <td><code>string</code></td>
-<td>The unlock type. By default, set to the value of the <a href="../capabilities/#unlocktype"><code>appium:unlockType</code></a> capability. Supported values are <code>pin</code>, <code>pinWithKeyEvent</code>, <code>password</code>, <code>pattern</code> and <code>fingerprint</code>. Must be provided together with <code>key</code>.</td>
+<td>The unlock type. By default, set to the value of the <a href="../capabilities/#unlocktype"><code>appium:unlockType</code></a> capability. Supported values are <code>pin</code>, <code>pinWithKeyEvent</code>, <code>password</code>, <code>pattern</code> and <code>fingerprint</code>.</td>
 </tr>
 <tr>
 <td><code>strategy?</code></td>
@@ -11941,12 +11941,12 @@ under the hood.</p>
 <td>Code of the key to press. Must match the numerical value for a supported KeyEvent <code>KEYCODE_</code> constant.</td>
 </tr>
 <tr>
-<td><code>metastate</code></td>
+<td><code>metastate?</code></td>
 <td><code>integer</code></td>
 <td>One or more meta keys that should be simultaneously pressed. Must match the combined numerical value for one or more supported KeyEvent <code>META_</code> constants.</td>
 </tr>
 <tr>
-<td><code>flags</code></td>
+<td><code>flags?</code></td>
 <td><code>integer</code></td>
 <td>Flags to apply during the press. Must match the combined numerical value for one or more supported KeyEvent <code>FLAG_</code> constants.</td>
 </tr>
@@ -12479,9 +12479,9 @@ specified duration. The call is blocking.</p>
 </thead>
 <tbody>
 <tr>
-<td><code>seconds</code></td>
+<td><code>seconds?</code></td>
 <td><code>float</code></td>
-<td>Number of seconds after which to restore the app to foreground. If set to <code>0</code> or a negative value, automatic restoration is skipped.</td>
+<td>Number of seconds after which to restore the app to foreground. If omitted or set to a negative value, automatic restoration is skipped. If set to <code>0</code>, the app is restored immediately.</td>
 </tr>
 </tbody>
 </table>
@@ -12656,7 +12656,7 @@ cache, and settings. Calls <code>adb shell pm clear &lt;appId&gt;</code> under t
 <tr>
 <td><code>timeout?</code></td>
 <td><code>integer</code></td>
-<td>Number of milliseconds to wait until the app is terminated before uninstallation. Set to <code>20000</code> by default.</td>
+<td>Number of milliseconds to wait until the app is uninstalled. Set to <code>20000</code> by default, unless overridden using the <a href="../capabilities/#adbexectimeout"><code>appium:adbExecTimeout</code></a> capability.</td>
 </tr>
 <tr>
 <td><code>keepData?</code></td>
@@ -12666,7 +12666,7 @@ cache, and settings. Calls <code>adb shell pm clear &lt;appId&gt;</code> under t
 <tr>
 <td><code>skipInstallCheck?</code></td>
 <td><code>boolean</code></td>
-<td>Whether to check if the app is installed before uninstalling it. Set to <code>true</code> by default.</td>
+<td>Whether to skip checking if the app is installed before uninstalling it. Set to <code>false</code> by default.</td>
 </tr>
 </tbody>
 </table>
@@ -12751,9 +12751,9 @@ insecure feature to be enabled.</p>
 <td>Name of the application package to change. Set to the package of the app under test by default.</td>
 </tr>
 <tr>
-<td><code>action</code></td>
+<td><code>action?</code></td>
 <td><code>string</code></td>
-<td>Permission action to apply. Supported values are either <code>grant</code> or <code>revoke</code> (in <code>pm</code> mode), or <code>allow</code>, <code>ignore</code>, <code>deny</code> and <code>default</code> (in <code>appops</code> mode).</td>
+<td>Permission action to apply. Supported values are either <code>grant</code> or <code>revoke</code> (in <code>pm</code> mode), or <code>allow</code>, <code>ignore</code>, <code>deny</code> and <code>default</code> (in <code>appops</code> mode). Set to <code>grant</code> (in <code>pm</code> mode) or <code>allow</code> (in <code>appops</code> mode) by default.</td>
 </tr>
 <tr>
 <td><code>target?</code></td>
@@ -14017,7 +14017,7 @@ should look like within the accessibility representation.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 26, 2026 09:25:31 UTC"><span class="timeago" datetime="2026-12-26T09:25:31+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 26, 2026 09:25:31 UTC">2026-12-26</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 29, 2026 15:16:40 UTC"><span class="timeago" datetime="2026-12-29T15:16:40+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 29, 2026 15:16:40 UTC">2026-12-29</span>
   </span>
 
     

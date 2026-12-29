@@ -666,7 +666,8 @@ An object with the following properties:
 Starts recording the device screen and audio using Android's [Media Projection](https://developer.android.com/reference/android/media/projection/MediaProjection)
 API. Only supported since Android 10 (Q / API level 29). Recording can be stopped using the
 [`mobile: stopMediaProjectionRecording`](#mobile-stopmediaprojectionrecording)
-execute method.
+execute method. If the session ends first, the recording is stopped, and its file stays on the device
+until the next recording starts.
 
 #### Parameters
 

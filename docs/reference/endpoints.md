@@ -332,7 +332,7 @@ POST /session/:sessionId/appium/start_recording_screen
 Starts recording the device screen using Android's `screenrecord` tool. On emulators this
 functionality is only supported starting from Android 8 (Oreo / API level 27). The recording can be
 stopped either using the [stopRecordingScreen](#stoprecordingscreen) endpoint, or by stopping the
-session itself.
+session itself. In the latter case the recorded video is deleted from the device.
 
 #### Parameters
 

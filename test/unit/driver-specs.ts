@@ -706,6 +706,55 @@ describe('driver.js', function () {
       sinon.assert.notCalled(shutdown);
     });
 
+    it('should stop an active screen recording and delete it without pulling it from the device', async function () {
+      const records = ['/sdcard/first.mp4', '/sdcard/second.mp4'];
+      const recordingProcess = {isRunning: true, stop: sandbox.stub().resolves()};
+      driver._screenRecordingProperties = {
+        records,
+        recordingProcess,
+        stopped: false,
+      } as unknown as typeof driver._screenRecordingProperties;
+      let isRecording = true;
+      const deleted: string[] = [];
+      sandbox.stub(driver, 'mobileIsMediaProjectionRecordingRunning').resolves(false);
+      sandbox.stub(driver.adb, 'getApiLevel').resolves(27);
+      sandbox.stub(driver.adb, 'getProcessIdsByName').callsFake(async () => (isRecording ? [42] : []));
+      const pull = sandbox.stub(driver.adb, 'pull').resolves();
+      sandbox.stub(driver.adb, 'shell').callsFake(async (cmd) => {
+        if (cmd[0] === 'kill') {
+          isRecording = false;
+        } else if (cmd[0] === 'rm') {
+          deleted.push(...records.filter((record) => cmd.includes(record)));
+        }
+        return '';
+      });
+
+      await driver.deleteSession();
+      assert.equal(isRecording, false);
+      sinon.assert.calledOnce(recordingProcess.stop);
+      assert.deepEqual(deleted, records);
+      sinon.assert.notCalled(pull);
+    });
+
+    it('should stop a media projection recording without pulling it from the device', async function () {
+      let isRunning = true;
+      sandbox.stub(driver.adb, 'getApiLevel').resolves(29);
+      sandbox.stub(driver.adb, 'setDefaultHiddenApiPolicy').resolves();
+      sandbox.stub(driver.adb, 'ls').resolves(['recording.mp4']);
+      const pull = sandbox.stub(driver.adb, 'pull').resolves();
+      sandbox.stub(driver.adb, 'shell').callsFake(async (cmd) => {
+        if (cmd[0] === 'am') {
+          isRunning = false;
+        }
+        // The output of dumpsys includes the name of the service if it is running
+        return cmd[0] === 'dumpsys' && isRunning ? cmd.at(-1)! : '';
+      });
+
+      await driver.deleteSession();
+      assert.equal(isRunning, false);
+      sinon.assert.notCalled(pull);
+    });
+
     it('should call setDefaultHiddenApiPolicy', async function () {
       sandbox.stub(driver.adb, 'getApiLevel').resolves(28);
       const setDefaultHiddenApiPolicyStub = sandbox.stub(driver.adb, 'setDefaultHiddenApiPolicy');

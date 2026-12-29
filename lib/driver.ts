@@ -548,16 +548,14 @@ class AndroidUiautomator2Driver
     }
   }
 
+  // The screenrecord based recording is discarded by the parent class
   private async stopRecordingsAndStreams(): Promise<void> {
     const stopTasks = [
       async () => {
-        if (this._screenRecordingProperties) {
-          await this.stopRecordingScreen();
-        }
-      },
-      async () => {
         if (await this.mobileIsMediaProjectionRecordingRunning()) {
-          await this.mobileStopMediaProjectionRecording();
+          // The video stays on the device until the next recording starts, there is no need to pull it here
+          await this.settingsApp.makeMediaProjectionRecorder().stop();
+          this.log.info('The media projection recording has been stopped');
         }
       },
       async () => {

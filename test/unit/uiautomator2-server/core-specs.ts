@@ -215,6 +215,24 @@ describe('UiAutomator2Server', function () {
       sinon.assert.calledOnce(adb.createSubProcess);
     });
 
+    it('defaults to no touch release support until the server is ready', function () {
+      assert.equal(server.supportsTouchRelease, false);
+    });
+
+    it('detects touch release support from the running server', async function () {
+      command.withArgs('/status').resolves({ready: true, supportsTouchRelease: true});
+      await server.startSession({});
+      assert.equal(server.supportsTouchRelease, true);
+    });
+
+    it('ignores touch release support advertised before the server is ready', async function () {
+      const status = command.withArgs('/status');
+      status.onFirstCall().resolves({ready: false, supportsTouchRelease: true});
+      status.onSecondCall().resolves({ready: true});
+      await settle(server.startSession({skipServerInstallation: true}));
+      assert.equal(server.supportsTouchRelease, false);
+    });
+
     it('reports the running version once the server is ready', async function () {
       const status = command.withArgs('/status');
       status.onFirstCall().resolves({ready: false, build: {version: 'pending'}});
@@ -572,6 +590,28 @@ describe('UiAutomator2Server', function () {
         uninstallApk: sinon.stub().resolves(true),
         install: sinon.stub().resolves(),
       });
+    });
+
+    it('waits for both server APK installs even if one fails', async function () {
+      const pending = Promise.withResolvers<void>();
+      adb.install.onFirstCall().rejects(new Error('install failed'));
+      adb.install.onSecondCall().returns(pending.promise);
+      let settled = false;
+      const result = assert.rejects(server.installServerApk(), /install failed/).then(() => (settled = true));
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(adb.install.callCount, 2);
+      assert.equal(settled, false);
+      pending.resolve();
+      await result;
+    });
+
+    it('preserves the first install error and logs the other failure', async function () {
+      const first = new Error('server APK failed');
+      adb.install.onFirstCall().rejects(first);
+      adb.install.onSecondCall().rejects(new Error('test APK failed'));
+
+      await assert.rejects(server.installServerApk(), (err) => err === first);
+      sinon.assert.calledOnceWithMatch(warn, /test APK failed/);
     });
 
     it('reinstalls the servers with the given timeout if the installed one is newer', async function () {

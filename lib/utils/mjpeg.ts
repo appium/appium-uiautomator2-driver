@@ -322,11 +322,7 @@ export class MJpegStream extends Writable {
     }
   }
 
-  private async waitForFirstFrame(
-    responseStream: Readable,
-    serverTimeout: number,
-    generation: number,
-  ): Promise<void> {
+  private async waitForFirstFrame(responseStream: Readable, serverTimeout: number, generation: number): Promise<void> {
     const url = this.url;
     const consumer = new MjpegFrameParser();
     this.consumer = consumer;

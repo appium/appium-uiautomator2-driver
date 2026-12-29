@@ -1,3 +1,9 @@
+## [10.13.3](https://github.com/appium/appium-uiautomator2-driver/compare/v10.13.2...v10.13.3) (2026-12-29)
+
+### Bug Fixes
+
+* clip viewportElementRect to each enclosing frame ([#1146](https://github.com/appium/appium-uiautomator2-driver/issues/1146)) ([d6dd125](https://github.com/appium/appium-uiautomator2-driver/commit/d6dd12571c68aba14032a191129ba7a9ebe5123b))
+
 ## [10.13.2](https://github.com/appium/appium-uiautomator2-driver/compare/v10.13.1...v10.13.2) (2026-12-29)
 
 ### Bug Fixes

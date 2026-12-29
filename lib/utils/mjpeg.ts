@@ -234,11 +234,63 @@ export class MJpegStream extends Writable {
     this.updateCount = 0;
   }
 
+  /**
+   * Connects to the MJPEG stream and resolves once the first frame arrives.
+   * Any previous in-flight `start()` is superseded and rejected. Calling `stop()`
+   * while `start()` is pending also causes `start()` to reject.
+   *
+   * @param serverTimeout - Maximum time in milliseconds to wait for the connection
+   *   and for the first frame.
+   * @throws {Error} If connecting fails, the stream closes or times out before the
+   *   first frame, or `stop()` / a newer `start()` cancels this startup.
+   */
   async start(serverTimeout = DEFAULT_SERVER_TIMEOUT_MS): Promise<void> {
     this.stop();
 
     const generation = this.startGeneration;
-    const consumer = new MjpegFrameParser();
+    const responseStream = await this.openResponseStream(serverTimeout, generation);
+    if (this.startGeneration !== generation) {
+      responseStream.destroy();
+      throw this.stoppedError();
+    }
+
+    await this.waitForFirstFrame(responseStream, serverTimeout, generation);
+  }
+
+  /**
+   * Stops the active MJPEG stream and cancels any pending `start()` call, causing
+   * that pending `start()` promise to reject.
+   */
+  stop(): void {
+    this.startGeneration++;
+    const connectController = this.connectController;
+    const registerStartFailure = this.registerStartFailure;
+    const consumer = this.consumer;
+    const responseStream = this.responseStream;
+    this.clear();
+
+    connectController?.abort();
+    if (consumer) {
+      consumer.unpipe(this);
+      consumer.destroy();
+    }
+    if (responseStream) {
+      if (consumer) {
+        responseStream.unpipe(consumer);
+      }
+      responseStream.destroy();
+    }
+    registerStartFailure?.(this.stoppedError());
+  }
+
+  private stoppedError(cause?: unknown): Error {
+    return new Error(
+      `The MJPEG stream at ${this.url} was stopped before any frame was received`,
+      cause === undefined ? undefined : {cause},
+    );
+  }
+
+  private async openResponseStream(serverTimeout: number, generation: number): Promise<Readable> {
     const url = this.url;
     // Bound only the connect phase with an abort signal; axios's own `timeout` option would
     // otherwise keep ticking for the whole request lifetime and race with the "first frame"
@@ -246,39 +298,37 @@ export class MJpegStream extends Writable {
     const connectController = new AbortController();
     this.connectController = connectController;
     const connectTimeoutId = setTimeout(() => connectController.abort(), serverTimeout);
-    let responseStream: Readable;
     try {
-      try {
-        responseStream = (
-          await axios({
-            url,
-            responseType: 'stream',
-            signal: connectController.signal,
-          })
-        ).data as Readable;
-      } catch (e) {
-        destroyErrorResponseStream(e);
-        if (this.startGeneration !== generation) {
-          throw new Error(`The MJPEG stream at ${url} was stopped before any frame was received`, {
-            cause: e,
-          });
-        }
-        throw new Error(`Cannot connect to the MJPEG stream at ${url}. Original error: ${formatConnectError(e)}`, {
-          cause: e,
-        });
+      return (
+        await axios({
+          url,
+          responseType: 'stream',
+          signal: connectController.signal,
+        })
+      ).data as Readable;
+    } catch (e) {
+      destroyErrorResponseStream(e);
+      if (this.startGeneration !== generation) {
+        throw this.stoppedError(e);
       }
+      throw new Error(`Cannot connect to the MJPEG stream at ${url}. Original error: ${formatConnectError(e)}`, {
+        cause: e,
+      });
     } finally {
       clearTimeout(connectTimeoutId);
       if (this.connectController === connectController) {
         this.connectController = null;
       }
     }
+  }
 
-    if (this.startGeneration !== generation) {
-      responseStream.destroy();
-      throw new Error(`The MJPEG stream at ${url} was stopped before any frame was received`);
-    }
-
+  private async waitForFirstFrame(
+    responseStream: Readable,
+    serverTimeout: number,
+    generation: number,
+  ): Promise<void> {
+    const url = this.url;
+    const consumer = new MjpegFrameParser();
     this.consumer = consumer;
     this.responseStream = responseStream;
 
@@ -331,28 +381,6 @@ export class MJpegStream extends Writable {
     } finally {
       clearTimeout(timeoutId);
     }
-  }
-
-  stop(): void {
-    this.startGeneration++;
-    const connectController = this.connectController;
-    const registerStartFailure = this.registerStartFailure;
-    const consumer = this.consumer;
-    const responseStream = this.responseStream;
-    this.clear();
-
-    connectController?.abort();
-    if (consumer) {
-      consumer.unpipe(this);
-      consumer.destroy();
-    }
-    if (responseStream) {
-      if (consumer) {
-        responseStream.unpipe(consumer);
-      }
-      responseStream.destroy();
-    }
-    registerStartFailure?.(new Error(`The MJPEG stream at ${this.url} was stopped before any frame was received`));
   }
 
   /* eslint-disable promise/prefer-await-to-callbacks -- Writable._write is callback-based */

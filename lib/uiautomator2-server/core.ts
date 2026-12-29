@@ -85,11 +85,11 @@ class UIA2Proxy extends WebDriverProxy {
 }
 
 export class UiAutomator2Server {
-  public supportsTouchRelease = false;
   public readonly jwproxy: UIA2Proxy;
   public readonly proxyReqRes: typeof UIA2Proxy.prototype.proxyReqRes;
   public readonly proxyCommand: typeof UIA2Proxy.prototype.command;
 
+  private touchReleaseSupported = false;
   private startupHint?: string;
   private readonly host!: string;
   private readonly systemPort!: number;
@@ -100,6 +100,10 @@ export class UiAutomator2Server {
   private instrumentationClosed?: Promise<void>;
   private startupOutput: StartupOutput | null = null;
   private instrumentationProcess: SubProcess | null = null;
+
+  get supportsTouchRelease(): boolean {
+    return this.touchReleaseSupported;
+  }
 
   constructor(log: AppiumLogger, opts: UiAutomator2ServerOptions) {
     // Validate and assign required properties from UiAutomator2ServerOptions
@@ -267,7 +271,7 @@ export class UiAutomator2Server {
           );
         }
         if (status && !this.jwproxy.didInstrumentationExit) {
-          this.supportsTouchRelease = status.supportsTouchRelease === true;
+          this.touchReleaseSupported = status.supportsTouchRelease === true;
           this.logServerVersion(status);
         }
       }

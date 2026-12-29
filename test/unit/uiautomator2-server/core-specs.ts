@@ -587,6 +587,15 @@ describe('UiAutomator2Server', function () {
       await result;
     });
 
+    it('preserves the first install error and logs the other failure', async function () {
+      const first = new Error('server APK failed');
+      adb.install.onFirstCall().rejects(first);
+      adb.install.onSecondCall().rejects(new Error('test APK failed'));
+
+      await assert.rejects(server.installServerApk(), (err) => err === first);
+      sinon.assert.calledOnceWithMatch(warn, /test APK failed/);
+    });
+
     it('reinstalls the servers with the given timeout if the installed one is newer', async function () {
       await settle(server.installServerApk(777));
       assert.equal(adb.uninstallApk.callCount, 2);

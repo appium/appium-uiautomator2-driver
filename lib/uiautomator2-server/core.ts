@@ -178,9 +178,14 @@ export class UiAutomator2Server {
       };
       // Both installs must settle before a failed startup can hand off the device.
       const installs = packagesInfo.map(({appPath}) => installPkg(appPath));
-      const failure = (await Promise.allSettled(installs)).find((result) => result.status === 'rejected');
-      if (failure) {
-        throw failure.reason;
+      const [firstFailure, ...otherFailures] = (await Promise.allSettled(installs)).filter(
+        (result) => result.status === 'rejected',
+      );
+      for (const {reason} of otherFailures) {
+        this.log.warn(`Additional server APK installation failure: ${String(reason)}`);
+      }
+      if (firstFailure) {
+        throw firstFailure.reason;
       }
     }
 

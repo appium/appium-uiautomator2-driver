@@ -176,7 +176,12 @@ export class UiAutomator2Server {
           timeoutCapName: 'uiautomator2ServerInstallTimeout',
         });
       };
-      await Promise.all(packagesInfo.map(({appPath}) => installPkg(appPath)));
+      // Both installs must settle before a failed startup can hand off the device.
+      const installs = packagesInfo.map(({appPath}) => installPkg(appPath));
+      const failure = (await Promise.allSettled(installs)).find((result) => result.status === 'rejected');
+      if (failure) {
+        throw failure.reason;
+      }
     }
 
     await this.verifyServicesAvailability();
@@ -324,9 +329,7 @@ export class UiAutomator2Server {
       this.log.warn(`Could not stop the instrumentation process. Original error: ${err.message}`);
     }
 
-    try {
-      await Promise.all([this.adb.forceStop(SERVER_PACKAGE_ID), this.adb.forceStop(SERVER_TEST_PACKAGE_ID)]);
-    } catch {}
+    await Promise.allSettled([this.adb.forceStop(SERVER_PACKAGE_ID), this.adb.forceStop(SERVER_TEST_PACKAGE_ID)]);
   }
 
   private readonly captureStartupHint = (line: string): void => {
@@ -527,9 +530,7 @@ export class UiAutomator2Server {
       this.log.debug(`No obsolete sessions have been detected (${e.message})`);
     }
 
-    try {
-      await Promise.all([this.adb.forceStop(SERVER_PACKAGE_ID), this.adb.forceStop(SERVER_TEST_PACKAGE_ID)]);
-    } catch {}
+    await Promise.allSettled([this.adb.forceStop(SERVER_PACKAGE_ID), this.adb.forceStop(SERVER_TEST_PACKAGE_ID)]);
     if (strictCleanup) {
       // https://github.com/appium/appium/issues/10749
       try {

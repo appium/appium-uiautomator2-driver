@@ -23,10 +23,31 @@ export class SessionClaimHandler {
   private static readonly CONTENTION_PROBE_MS = 10;
   private static readonly RELEASE_WAIT_MS = 15000;
 
+  private readonly startups = new WeakMap<AndroidUiautomator2Driver, {replaced: boolean; finished: Promise<void>}>();
   private readonly pendingTeardownsByUdid = new Map<string, Set<Promise<void>>>();
   private readonly subscriptionsBySessionId = new Map<string, IIpcSubscription<SessionUdidIpcMessage>>();
 
   constructor(private readonly getIpc: IpcProvider) {}
+
+  /** A replaced createSession owns its cleanup until it settles. Running sessions use unexpected shutdown. */
+  beginStartup(driver: AndroidUiautomator2Driver) {
+    const {promise, resolve} = Promise.withResolvers<void>();
+    const startup = {replaced: false, finished: promise};
+    this.startups.set(driver, startup);
+    return {
+      throwIfReplaced: () => {
+        if (startup.replaced) {
+          throw new errors.SessionNotCreatedError(
+            `This session was replaced by a newer one on the same device (udid '${driver.opts.udid}')`,
+          );
+        }
+      },
+      finish: () => {
+        this.startups.delete(driver);
+        resolve();
+      },
+    };
+  }
 
   /** Subscribe the current session to udid claim messages from other sessions. */
   async registerActiveSession(driver: AndroidUiautomator2Driver): Promise<void> {
@@ -37,16 +58,7 @@ export class SessionClaimHandler {
       return;
     }
 
-    this.unregisterActiveSession(driver);
-
-    const subscription = ipc.subscribe<SessionUdidIpcMessage>(
-      SessionClaimHandler.CLAIMED_TOPIC,
-      this.getPublisherId(driver),
-    );
-    subscription.on('message', (message) => {
-      void this.dispatchSessionUdidMessage(driver, udid, sessionId, message);
-    });
-    this.subscriptionsBySessionId.set(sessionId, subscription);
+    this.subscribeToClaims(driver, ipc, udid, sessionId);
   }
 
   /** Unsubscribe the current session from udid claim messages. */
@@ -64,7 +76,7 @@ export class SessionClaimHandler {
   async claimSessionUdid(driver: AndroidUiautomator2Driver): Promise<void> {
     await this.requestRelease(driver);
     const udid = driver.opts.udid;
-    if (udid) {
+    if (udid && !this.startups.get(driver)?.replaced) {
       await this.waitForPendingTeardowns(driver, udid);
     }
   }
@@ -97,6 +109,19 @@ export class SessionClaimHandler {
     }
   }
 
+  private subscribeToClaims(driver: AndroidUiautomator2Driver, ipc: IAppiumIpc, udid: string, sessionId: string): void {
+    this.unregisterActiveSession(driver);
+
+    const subscription = ipc.subscribe<SessionUdidIpcMessage>(
+      SessionClaimHandler.CLAIMED_TOPIC,
+      this.getPublisherId(driver),
+    );
+    subscription.on('message', (message) => {
+      void this.dispatchSessionUdidMessage(driver, udid, sessionId, message);
+    });
+    this.subscriptionsBySessionId.set(sessionId, subscription);
+  }
+
   private async waitForPendingTeardowns(driver: AndroidUiautomator2Driver, udid: string): Promise<void> {
     const pending = this.pendingTeardownsByUdid.get(udid.toLowerCase());
     if (!pending?.size) {
@@ -115,9 +140,9 @@ export class SessionClaimHandler {
     })();
     try {
       if ((await Promise.race([Promise.all(pending), timeout])) === timedOut) {
-        driver.log.warn(
+        throw new errors.SessionNotCreatedError(
           `Timed out after ${SessionClaimHandler.RELEASE_WAIT_MS}ms waiting for the previous session ` +
-            `to finish quitting. Proceeding with session startup.`,
+            `on udid '${udid}' to finish quitting.`,
         );
       }
     } finally {
@@ -165,32 +190,41 @@ export class SessionClaimHandler {
         }
       });
 
+      // Subscribe and publish in the same turn so two concurrent startups cannot claim each other.
+      this.subscribeToClaims(driver, ipc, udid, sessionId);
       await ipc.publish<SessionUdidIpcMessage>(SessionClaimHandler.CLAIMED_TOPIC, this.getPublisherId(driver), {
         udid,
         sessionId,
       });
       await delay(SessionClaimHandler.CONTENTION_PROBE_MS);
 
+      const startup = this.startups.get(driver);
       if (contendingSessionIds.size === 0) {
         return;
       }
 
       try {
-        await waitForCondition(() => [...contendingSessionIds].every((id) => releasedSessionIds.has(id)), {
-          waitMs: SessionClaimHandler.RELEASE_WAIT_MS,
-          intervalMs: 50,
-        });
+        // A later claimant may itself be waiting for us. Leave the wait as soon as we are replaced.
+        await waitForCondition(
+          () => startup?.replaced || [...contendingSessionIds].every((id) => releasedSessionIds.has(id)),
+          {
+            waitMs: SessionClaimHandler.RELEASE_WAIT_MS,
+            intervalMs: 50,
+          },
+        );
+        if (startup?.replaced) {
+          return;
+        }
         driver.log.debug(
           `Received release confirmation from ` +
             `${util.pluralize('session', contendingSessionIds.size, true)} for udid '${udid}'`,
         );
       } catch {
         const pendingSessionIds = [...contendingSessionIds].filter((id) => !releasedSessionIds.has(id));
-        driver.log.warn(
+        throw new errors.SessionNotCreatedError(
           `Timed out after ${SessionClaimHandler.RELEASE_WAIT_MS}ms waiting for ` +
             `${util.pluralize('session', pendingSessionIds.length, true)} ` +
-            `[${pendingSessionIds.join(', ')}] to release udid '${udid}'. ` +
-            `Proceeding with session startup.`,
+            `[${pendingSessionIds.join(', ')}] to release udid '${udid}'.`,
         );
       }
     } finally {
@@ -214,7 +248,7 @@ export class SessionClaimHandler {
     message: IpcMessage<SessionUdidIpcMessage>,
   ): Promise<void> {
     try {
-      await this.handleSessionUdidMessage(driver, udid, message);
+      await this.handleSessionUdidMessage(driver, udid, sessionId, message);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       driver.log.warn(`Could not handle udid claim IPC message for session '${sessionId}': ${msg}`);
@@ -224,32 +258,46 @@ export class SessionClaimHandler {
   private async handleSessionUdidMessage(
     driver: AndroidUiautomator2Driver,
     udid: string,
+    sessionId: string,
     message: IpcMessage<SessionUdidIpcMessage>,
   ): Promise<void> {
-    if (!this.isMatchingSessionUdidMessage(message, udid, driver.sessionId ?? undefined)) {
+    if (!this.isMatchingSessionUdidMessage(message, udid, sessionId)) {
       return;
     }
 
+    // Mark the startup before yielding to IPC. It may finish while we publish the contention.
+    const startup = this.startups.get(driver);
+    if (startup) {
+      startup.replaced = true;
+    }
     try {
-      await this.publishSessionUdidContended(driver, udid);
+      await this.publishSessionUdidContended(driver, udid, sessionId);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      driver.log.warn(`Could not publish udid contention message for session '${driver.sessionId}': ${msg}`);
+      driver.log.warn(`Could not publish udid contention message for session '${sessionId}': ${msg}`);
     }
 
     driver.log.warn(
       `Session '${message.data.sessionId}' is starting on udid '${udid}', which is already in use ` +
-        `by another session identified by ${driver.sessionId}. Running multiple parallel sessions on the same ` +
+        `by another session identified by ${sessionId}. Running multiple parallel sessions on the same ` +
         `device is highly discouraged. Consider enabling the Appium server's '--session-override' flag ` +
         `and make sure to properly quit the previous session before starting a new one. ` +
         `Terminating the obsolete session.`,
     );
+    if (startup) {
+      await startup.finished;
+      await this.publishSessionUdidReleased(driver.log, udid, sessionId, this.getPublisherId(driver));
+      return;
+    }
     await this.terminateSessionOnRequest(driver, udid);
   }
 
-  private async publishSessionUdidContended(driver: AndroidUiautomator2Driver, udid: string): Promise<void> {
+  private async publishSessionUdidContended(
+    driver: AndroidUiautomator2Driver,
+    udid: string,
+    sessionId: string,
+  ): Promise<void> {
     const ipc = await this.getIpc();
-    const sessionId = driver.sessionId ?? undefined;
     if (!ipc || !udid || !sessionId) {
       return;
     }

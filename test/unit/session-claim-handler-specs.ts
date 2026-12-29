@@ -6,7 +6,7 @@ import type {IAppiumIpc, IpcData, IpcMessage} from '@appium/types';
 import {node} from 'appium/support.js';
 import sinon from 'sinon';
 
-import type {AndroidUiautomator2Driver} from '../../lib/driver.js';
+import {AndroidUiautomator2Driver} from '../../lib/driver.js';
 import {
   resetDriverInstanceIpcForTesting,
   SessionClaimHandler,
@@ -97,6 +97,104 @@ describe('SessionClaimHandler', function () {
       ...overrides,
     } as unknown as AndroidUiautomator2Driver;
   }
+
+  const caps = {firstMatch: [{}], alwaysMatch: {'appium:udid': 'device-1'}};
+
+  function makeStartingDriver() {
+    const driver = new AndroidUiautomator2Driver({} as any, false);
+    sandbox.stub(driver, 'getDeviceInfoFromCaps').resolves({udid: 'device-1', emPort: false} as any);
+    sandbox.stub(driver, 'createADB').resolves({stopLogcat: sandbox.stub().resolves()} as any);
+    sandbox.stub(driver, 'prepareSessionApp').resolves();
+    return driver;
+  }
+
+  it('only starts the last claimant when three requests arrive together', async function () {
+    const drivers = [makeStartingDriver(), makeStartingDriver(), makeStartingDriver()];
+    const starts = drivers.map((driver) => sandbox.stub(driver, 'startUiAutomator2Session').resolves({} as any));
+    const [first, second, third] = drivers.map((driver) => driver.createSession(caps));
+    await Promise.all([assert.rejects(first, /replaced/), assert.rejects(second, /replaced/), third]);
+    sinon.assert.notCalled(starts[0]);
+    sinon.assert.notCalled(starts[1]);
+    sinon.assert.calledOnce(starts[2]);
+  });
+
+  it('lets a replaced startup finish and clean up once before the next driver touches the device', async function () {
+    const oldDriver = makeStartingDriver();
+    const newDriver = makeStartingDriver();
+    const started = Promise.withResolvers<void>();
+    const finish = Promise.withResolvers<void>();
+    const contended = Promise.withResolvers<void>();
+    const events: string[] = [];
+    mockIpc.subscribe(SessionClaimHandler.CONTENDED_TOPIC, 'test').once('message', () => contended.resolve());
+    sandbox.stub(oldDriver, 'startUiAutomator2Session').callsFake(async () => {
+      started.resolve();
+      await finish.promise;
+      events.push('old startup finished');
+      return {} as any;
+    });
+    sandbox.stub(oldDriver as any, 'cleanupDeviceSession').callsFake(async () => {
+      events.push('old cleanup');
+    });
+    sandbox.stub(newDriver, 'startUiAutomator2Session').callsFake(async () => {
+      events.push('new startup');
+      return {} as any;
+    });
+
+    const first = assert.rejects(oldDriver.createSession(caps), /replaced by a newer one/);
+    await started.promise;
+    const second = newDriver.createSession(caps);
+    await contended.promise;
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(events, []);
+    finish.resolve();
+    const [, [sessionId]] = await Promise.all([first, second]);
+    assert.equal(sessionId, newDriver.sessionId);
+    assert.equal(oldDriver.sessionId, null);
+    assert.deepEqual(events, ['old startup finished', 'old cleanup', 'new startup']);
+  });
+
+  it('stops waiting for an earlier startup when replaced during the release wait', async function () {
+    sandbox.replace(SessionClaimHandler as any, 'RELEASE_WAIT_MS', 500);
+    const first = makeDriver({sessionId: 'first'});
+    const startup = sessionClaimHandler.beginStartup(first);
+    await sessionClaimHandler.registerActiveSession(first);
+    const middle = makeStartingDriver();
+    const claim = assert.rejects(middle.createSession(caps), /replaced/);
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      await mockIpc.publish(SessionClaimHandler.CLAIMED_TOPIC, 'last', {udid: 'device-1', sessionId: 'last'});
+      await claim;
+      sinon.assert.notCalled(middle.createADB as sinon.SinonStub);
+    } finally {
+      startup.finish();
+    }
+  });
+
+  it('rejects a claim if the previous startup has not released the device in time', async function () {
+    sandbox.replace(SessionClaimHandler as any, 'RELEASE_WAIT_MS', 25);
+    const oldDriver = makeDriver({sessionId: 'old-session'});
+    const startup = sessionClaimHandler.beginStartup(oldDriver);
+    await sessionClaimHandler.registerActiveSession(oldDriver);
+    try {
+      await assert.rejects(sessionClaimHandler.claimSessionUdid(makeDriver()), /Timed out.*old-session/);
+      assert.throws(startup.throwIfReplaced, /replaced/);
+      sinon.assert.notCalled(oldDriver.startUnexpectedShutdown as sinon.SinonStub);
+    } finally {
+      startup.finish();
+    }
+  });
+
+  it('rejects a claim when a previous teardown is still pending at the deadline', async function () {
+    sandbox.replace(SessionClaimHandler as any, 'RELEASE_WAIT_MS', 25);
+    const done = Promise.withResolvers<void>();
+    const teardown = sessionClaimHandler.trackTeardown(makeDriver({sessionId: 'old-session'}), () => done.promise);
+    try {
+      await assert.rejects(sessionClaimHandler.claimSessionUdid(makeDriver()), /Timed out.*finish quitting/);
+    } finally {
+      done.resolve();
+      await teardown;
+    }
+  });
 
   it('should terminate an existing session when another session publishes the same udid', async function () {
     const oldDriver = makeDriver({

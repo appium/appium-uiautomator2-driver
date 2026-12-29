@@ -184,6 +184,39 @@ describe('SessionClaimHandler', function () {
     }
   });
 
+  it('releases a replaced waiter while the latest claimant still waits for the original teardown', async function () {
+    sandbox.replace(SessionClaimHandler as any, 'RELEASE_WAIT_MS', 500);
+    const done = Promise.withResolvers<void>();
+    const teardown = sessionClaimHandler.trackTeardown(makeDriver({sessionId: 'first'}), () => done.promise);
+    const middle = makeStartingDriver();
+    const last = makeStartingDriver();
+    sandbox.stub(last, 'startUiAutomator2Session').resolves({} as any);
+    const waitForTeardown = (driver: AndroidUiautomator2Driver) => {
+      const waiting = Promise.withResolvers<void>();
+      sandbox
+        .stub(driver.log, 'debug')
+        .withArgs(sinon.match(/to finish quitting/))
+        .callsFake(() => waiting.resolve());
+      return waiting.promise;
+    };
+    const middleWaiting = waitForTeardown(middle);
+    const lastWaiting = waitForTeardown(last);
+    const replaced = assert.rejects(middle.createSession(caps), /replaced by a newer one/);
+    await middleWaiting;
+    const latest = last.createSession(caps);
+    try {
+      await replaced;
+      await lastWaiting;
+      sinon.assert.notCalled(middle.createADB as sinon.SinonStub);
+      sinon.assert.notCalled(last.createADB as sinon.SinonStub);
+    } finally {
+      done.resolve();
+      await teardown;
+      await latest;
+    }
+    sinon.assert.calledOnce(last.createADB as sinon.SinonStub);
+  });
+
   it('rejects a claim when a previous teardown is still pending at the deadline', async function () {
     sandbox.replace(SessionClaimHandler as any, 'RELEASE_WAIT_MS', 25);
     const done = Promise.withResolvers<void>();

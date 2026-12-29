@@ -23,7 +23,10 @@ export class SessionClaimHandler {
   private static readonly CONTENTION_PROBE_MS = 10;
   private static readonly RELEASE_WAIT_MS = 15000;
 
-  private readonly startups = new WeakMap<AndroidUiautomator2Driver, {replaced: boolean; finished: Promise<void>}>();
+  private readonly startups = new WeakMap<
+    AndroidUiautomator2Driver,
+    {replacement: AbortController; finished: Promise<void>}
+  >();
   private readonly pendingTeardownsByUdid = new Map<string, Set<Promise<void>>>();
   private readonly subscriptionsBySessionId = new Map<string, IIpcSubscription<SessionUdidIpcMessage>>();
 
@@ -32,11 +35,11 @@ export class SessionClaimHandler {
   /** A replaced createSession owns its cleanup until it settles. Running sessions use unexpected shutdown. */
   beginStartup(driver: AndroidUiautomator2Driver) {
     const {promise, resolve} = Promise.withResolvers<void>();
-    const startup = {replaced: false, finished: promise};
+    const startup = {replacement: new AbortController(), finished: promise};
     this.startups.set(driver, startup);
     return {
       throwIfReplaced: () => {
-        if (startup.replaced) {
+        if (startup.replacement.signal.aborted) {
           throw new errors.SessionNotCreatedError(
             `This session was replaced by a newer one on the same device (udid '${driver.opts.udid}')`,
           );
@@ -76,7 +79,7 @@ export class SessionClaimHandler {
   async claimSessionUdid(driver: AndroidUiautomator2Driver): Promise<void> {
     await this.requestRelease(driver);
     const udid = driver.opts.udid;
-    if (udid && !this.startups.get(driver)?.replaced) {
+    if (udid && !this.startups.get(driver)?.replacement.signal.aborted) {
       await this.waitForPendingTeardowns(driver, udid);
     }
   }
@@ -130,10 +133,13 @@ export class SessionClaimHandler {
 
     driver.log.debug(`Waiting for ${util.pluralize('session', pending.size, true)} to finish quitting`);
     const timer = new AbortController();
+    // Stop only this claimant's wait. The next claimant still needs the original teardown.
+    const replacement = this.startups.get(driver)?.replacement.signal;
+    const signal = replacement ? AbortSignal.any([timer.signal, replacement]) : timer.signal;
     const timedOut = Symbol('timedOut');
     const timeout = (async () => {
       try {
-        return await delay(SessionClaimHandler.RELEASE_WAIT_MS, timedOut, {signal: timer.signal});
+        return await delay(SessionClaimHandler.RELEASE_WAIT_MS, timedOut, {signal});
       } catch {
         return undefined; // aborted
       }
@@ -206,13 +212,14 @@ export class SessionClaimHandler {
       try {
         // A later claimant may itself be waiting for us. Leave the wait as soon as we are replaced.
         await waitForCondition(
-          () => startup?.replaced || [...contendingSessionIds].every((id) => releasedSessionIds.has(id)),
+          () =>
+            startup?.replacement.signal.aborted || [...contendingSessionIds].every((id) => releasedSessionIds.has(id)),
           {
             waitMs: SessionClaimHandler.RELEASE_WAIT_MS,
             intervalMs: 50,
           },
         );
-        if (startup?.replaced) {
+        if (startup?.replacement.signal.aborted) {
           return;
         }
         driver.log.debug(
@@ -267,9 +274,7 @@ export class SessionClaimHandler {
 
     // Mark the startup before yielding to IPC. It may finish while we publish the contention.
     const startup = this.startups.get(driver);
-    if (startup) {
-      startup.replaced = true;
-    }
+    startup?.replacement.abort();
     try {
       await this.publishSessionUdidContended(driver, udid, sessionId);
     } catch (err) {

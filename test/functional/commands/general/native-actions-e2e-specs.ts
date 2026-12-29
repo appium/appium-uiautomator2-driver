@@ -17,6 +17,7 @@ interface Report {
     source: number;
     actionIndex: number;
     downTime: number;
+    eventTime: number;
     pointers: {id: number; toolType: number; x: number; y: number}[];
   }[];
 }
@@ -93,6 +94,37 @@ describe(
         {...touch, id: 'first', actions: [await point('input_check'), down]},
         {...touch, id: 'second', actions: [await point('input_pad'), down]},
       ]);
+    }
+
+    for (const [count, gap] of [
+      [10, 0],
+      [3, 100],
+    ] as const) {
+      it(`delivers ${count} taps with a ${gap}ms pause and no stuck contact`, async function () {
+        const target = await point('input_check');
+        const taps = Array.from({length: count}, (_, i) => [
+          ...(i && gap ? [{type: 'pause' as const, duration: gap}] : []),
+          down,
+          up,
+        ]).flat();
+        await driver.performActions([{...touch, id: 'repeat', actions: [target, ...taps]}]);
+
+        const {events, clicks, activePointers} = await updateReport('input_read');
+        assert.equal(clicks, count);
+        assert.equal(activePointers, 0);
+        assert.equal(events.length, count * 2);
+        for (let i = 0; i < events.length; i += 2) {
+          const press = events[i];
+          const lift = events[i + 1];
+          assert.equal(press.action, 'ACTION_DOWN');
+          assert.equal(lift.action, 'ACTION_UP');
+          assert.equal(press.downTime, lift.downTime);
+          if (i && gap) {
+            const elapsed = press.eventTime - events[i - 1].eventTime;
+            assert.ok(elapsed >= gap, `Tap ${i / 2 + 1} followed the release after ${elapsed}ms`);
+          }
+        }
+      });
     }
 
     it('keeps the source ID when converting mouse input to native touch', async function () {

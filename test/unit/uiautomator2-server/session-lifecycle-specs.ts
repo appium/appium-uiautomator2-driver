@@ -63,6 +63,22 @@ describe('uiautomator2-server/session lifecycle', function () {
     });
   });
 
+  it('waits for the app installation if server setup fails before releasing the device', async function () {
+    const pending = Promise.withResolvers<void>();
+    sinon.stub(driver, 'allocateSystemPort').resolves();
+    sinon.stub(driver, 'initUiAutomator2Server').rejects(new Error('server setup failed'));
+    const install = sinon.stub(driver, 'initAUT').returns(pending.promise);
+    let settled = false;
+    const result = assert
+      .rejects(driver.performSessionExecution({}), /server setup failed/)
+      .then(() => (settled = true));
+    await new Promise((resolve) => setImmediate(resolve));
+    sinon.assert.calledOnce(install);
+    assert.equal(settled, false);
+    pending.resolve();
+    await result;
+  });
+
   describe('performSessionExecution animation handling', function () {
     let server: sinon.SinonStubbedInstance<UiAutomator2Server>;
     let setAnimationState: sinon.SinonStub;

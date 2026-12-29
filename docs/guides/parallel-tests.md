@@ -14,6 +14,11 @@ two ways:
 
 Note that a single device under test should only be used in one session at a time.
 
+If another session claims the same device through Appium driver IPC during startup, the older
+request fails after its startup work and cleanup finish. The new request waits for the device
+to be released. If a release wait times out (15 seconds), the new request also fails. Let the
+previous request finish before retrying, especially when installing large apps.
+
 !!! tip
 
     If testing in parallel is _not_ required, consider enabling the [`--session-override`](https://appium.io/docs/en/latest/reference/cli/server/)

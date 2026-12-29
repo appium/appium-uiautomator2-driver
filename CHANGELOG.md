@@ -1,3 +1,9 @@
+## [10.13.2](https://github.com/appium/appium-uiautomator2-driver/compare/v10.13.1...v10.13.2) (2026-12-29)
+
+### Bug Fixes
+
+* wait for a replaced session to finish startup and cleanup ([#1156](https://github.com/appium/appium-uiautomator2-driver/issues/1156)) ([eee1d07](https://github.com/appium/appium-uiautomator2-driver/commit/eee1d078922ce8e47fc37adf08487cf7ccfa4e1e))
+
 ## [10.13.1](https://github.com/appium/appium-uiautomator2-driver/compare/v10.13.0...v10.13.1) (2026-12-29)
 
 ### Bug Fixes

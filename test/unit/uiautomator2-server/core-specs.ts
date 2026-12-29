@@ -215,6 +215,24 @@ describe('UiAutomator2Server', function () {
       sinon.assert.calledOnce(adb.createSubProcess);
     });
 
+    it('defaults to no touch release support until the server is ready', function () {
+      assert.equal(server.supportsTouchRelease, false);
+    });
+
+    it('detects touch release support from the running server', async function () {
+      command.withArgs('/status').resolves({ready: true, supportsTouchRelease: true});
+      await server.startSession({});
+      assert.equal(server.supportsTouchRelease, true);
+    });
+
+    it('ignores touch release support advertised before the server is ready', async function () {
+      const status = command.withArgs('/status');
+      status.onFirstCall().resolves({ready: false, supportsTouchRelease: true});
+      status.onSecondCall().resolves({ready: true});
+      await settle(server.startSession({skipServerInstallation: true}));
+      assert.equal(server.supportsTouchRelease, false);
+    });
+
     it('reports the running version once the server is ready', async function () {
       const status = command.withArgs('/status');
       status.onFirstCall().resolves({ready: false, build: {version: 'pending'}});

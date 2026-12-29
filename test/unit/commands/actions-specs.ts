@@ -38,8 +38,19 @@ describe('Actions commands', function () {
     });
   });
 
-  it('should treat releaseActions as a no-op', async function () {
-    sinon.stub(driver.log, 'info');
+  it('should release touches on the session server', async function () {
+    driver.uiautomator2 = {jwproxy: {command}, supportsTouchRelease: true} as any;
+    await driver.releaseActions();
+    sinon.assert.calledOnceWithExactly(command, '/actions', 'DELETE');
+  });
+
+  it('should propagate touch release failures', async function () {
+    driver.uiautomator2 = {jwproxy: {command}, supportsTouchRelease: true} as any;
+    command.rejects(new Error('Could not lift pointer'));
+    await assert.rejects(driver.releaseActions(), /Could not lift pointer/);
+  });
+
+  it('should skip release on legacy servers', async function () {
     await driver.releaseActions();
     sinon.assert.notCalled(command);
   });

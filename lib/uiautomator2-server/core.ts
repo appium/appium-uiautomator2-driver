@@ -46,6 +46,7 @@ type RequiredKeysOf<T> = {
 
 interface ServerStatus {
   ready?: boolean;
+  supportsTouchRelease?: boolean;
   build?: {version?: string};
 }
 
@@ -88,6 +89,7 @@ export class UiAutomator2Server {
   public readonly proxyReqRes: typeof UIA2Proxy.prototype.proxyReqRes;
   public readonly proxyCommand: typeof UIA2Proxy.prototype.command;
 
+  private touchReleaseSupported = false;
   private startupHint?: string;
   private readonly host!: string;
   private readonly systemPort!: number;
@@ -98,6 +100,10 @@ export class UiAutomator2Server {
   private instrumentationClosed?: Promise<void>;
   private startupOutput: StartupOutput | null = null;
   private instrumentationProcess: SubProcess | null = null;
+
+  get supportsTouchRelease(): boolean {
+    return this.touchReleaseSupported;
+  }
 
   constructor(log: AppiumLogger, opts: UiAutomator2ServerOptions) {
     // Validate and assign required properties from UiAutomator2ServerOptions
@@ -265,6 +271,7 @@ export class UiAutomator2Server {
           );
         }
         if (status && !this.jwproxy.didInstrumentationExit) {
+          this.touchReleaseSupported = status.supportsTouchRelease === true;
           this.logServerVersion(status);
         }
       }

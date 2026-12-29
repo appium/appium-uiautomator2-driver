@@ -182,6 +182,16 @@ describe('Viewport', function () {
       assert.deepStrictEqual(result, {x: 240, y: 560, width: 120, height: 60});
     });
 
+    it('should keep fractional edges inside the frame after rounding to device pixels', async function () {
+      mockDriver.expects('isWebContext').once().returns(true);
+      mockDriver.expects('getElementRect').once().withArgs('el1').returns({x: 99.25, y: 79.25, width: 10, height: 10});
+      stubGeometryContext({frameRects: [{x: 0, y: 0, width: 100, height: 80}], pixelRatio: 2});
+      stubCdpWebviewRect({screenX: 0, screenY: 100, width: 1080, height: 1700});
+
+      const result = await driver.execute('mobile: viewportElementRect', {elementId: 'el1'});
+      assert.deepStrictEqual(result, {x: 199, y: 259, width: 1, height: 1});
+    });
+
     it('should reject a rect scrolled out of its frame but still inside the WebView', async function () {
       mockDriver.expects('isWebContext').once().returns(true);
       mockDriver.expects('getElementRect').once().withArgs('el1').returns({x: 5, y: 20, width: 20, height: 20});
@@ -215,7 +225,9 @@ describe('Viewport', function () {
       }
 
       function topWindow(): FakeWindow {
-        const win = {visualViewport: {width: 800, height: 600, scale: 1, offsetLeft: 0, offsetTop: 0}} as FakeWindow;
+        const win = {
+          visualViewport: {width: 800, height: 600, scale: 1, offsetLeft: 0, offsetTop: 0},
+        } as FakeWindow;
         win.parent = win;
         return win;
       }

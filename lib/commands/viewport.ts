@@ -121,17 +121,15 @@ export async function mobileViewportElementRect(this: AndroidUiautomator2Driver,
   }
   // Then account for the page's visual viewport (pinch zoom / auto input zoom),
   // which the layout viewport and devicePixelRatio alone don't reflect
-  const visualX = (rect.x - geometry.visualOffsetLeft) * geometry.visualScale;
-  const visualY = (rect.y - geometry.visualOffsetTop) * geometry.visualScale;
   const scale = geometry.visualScale * geometry.pixelRatio;
-
-  const translated = {
-    x: Math.round(webViewRect.x + visualX * geometry.pixelRatio),
-    y: Math.round(webViewRect.y + visualY * geometry.pixelRatio),
-    width: Math.round(rect.width * scale),
-    height: Math.round(rect.height * scale),
-  };
-  const clamped = clampRectToBounds(translated, webViewRect);
+  const left = webViewRect.x + (rect.x - geometry.visualOffsetLeft) * scale;
+  const top = webViewRect.y + (rect.y - geometry.visualOffsetTop) * scale;
+  // Round both edges so the last visible pixel stays inside the frame.
+  const x = Math.round(left);
+  const y = Math.round(top);
+  const width = Math.round(left + rect.width * scale) - x;
+  const height = Math.round(top + rect.height * scale) - y;
+  const clamped = clampRectToBounds({x, y, width, height}, webViewRect);
   if (clamped.width === 0 || clamped.height === 0) {
     throw new errors.ElementNotInteractableError(
       `The element is not visible: its rectangle is outside the visible bounds of a frame or the WebView`,

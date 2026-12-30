@@ -10,7 +10,8 @@ const uiautomator2ServerInstallTimeout = process.env.CI ? 120000 : 20000;
 const ADB_EXEC_TIMEOUT = process.env.CI ? 60000 : 20000;
 
 // ApiDemos APK URL from GitHub releases
-const API_DEMOS_APK_URL = 'https://github.com/appium/android-apidemos/releases/download/v6.0.2/ApiDemos-debug.apk';
+const API_DEMOS_APK_URL =
+  'https://github.com/appium/appium-android/releases/download/android-apidemos@6.2.0/ApiDemos-debug.apk';
 
 // ApiDemos package and activity constants
 export const APIDEMOS_PACKAGE = 'io.appium.android.apis';

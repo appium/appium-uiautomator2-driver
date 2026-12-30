@@ -24,7 +24,7 @@ describe('Find - xpath', function () {
     assert.strictEqual(await driver.$(`//${atv}[@text='Accessibility']`).getText(), 'Accessibility');
   });
   it('should find element by attribute', async function () {
-    const els = await driver.$$(`//*[@enabled='true' and @focused='true']`);
+    const els = await driver.$$(`//*[@enabled='true' and @resource-id='android:id/list']`);
     assert.strictEqual(await els.length, 1);
   });
   it('should find element by index and embedded desc', async function () {

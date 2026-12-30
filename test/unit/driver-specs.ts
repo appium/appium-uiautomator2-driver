@@ -755,6 +755,28 @@ describe('driver.js', function () {
       sinon.assert.notCalled(pull);
     });
 
+    it('should log if a media projection recording cannot be stopped', async function () {
+      sandbox.stub(driver, 'mobileIsMediaProjectionRecordingRunning').resolves(true);
+      sandbox.stub(driver.settingsApp, 'makeMediaProjectionRecorder').returns({
+        stop: sandbox.stub().rejects(new Error('still running')),
+      } as unknown as ReturnType<typeof driver.settingsApp.makeMediaProjectionRecorder>);
+      sandbox.stub(driver.adb, 'getApiLevel').resolves(29);
+      sandbox.stub(driver.adb, 'setDefaultHiddenApiPolicy').resolves();
+      const warn = sandbox.spy(driver.log, 'warn');
+
+      await driver.deleteSession();
+      sinon.assert.calledWithMatch(warn, /still running/);
+    });
+
+    it('should not log a warning if the device does not support media projection recordings', async function () {
+      sandbox.stub(driver.adb, 'getApiLevel').resolves(28);
+      sandbox.stub(driver.adb, 'setDefaultHiddenApiPolicy').resolves();
+      const warn = sandbox.spy(driver.log, 'warn');
+
+      await driver.deleteSession();
+      sinon.assert.notCalled(warn);
+    });
+
     it('should call setDefaultHiddenApiPolicy', async function () {
       sandbox.stub(driver.adb, 'getApiLevel').resolves(28);
       const setDefaultHiddenApiPolicyStub = sandbox.stub(driver.adb, 'setDefaultHiddenApiPolicy');

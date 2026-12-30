@@ -552,7 +552,8 @@ class AndroidUiautomator2Driver
   private async stopRecordingsAndStreams(): Promise<void> {
     const stopTasks = [
       async () => {
-        if (await this.mobileIsMediaProjectionRecordingRunning()) {
+        const isSupported = (await this.adb.getApiLevel()) >= 29;
+        if (isSupported && (await this.mobileIsMediaProjectionRecordingRunning())) {
           // The video stays on the device until the next recording starts, there is no need to pull it here
           await this.settingsApp.makeMediaProjectionRecorder().stop();
           this.log.info('The media projection recording has been stopped');
@@ -569,7 +570,9 @@ class AndroidUiautomator2Driver
         (async () => {
           try {
             await task();
-          } catch {}
+          } catch (err) {
+            this.log.warn(`Unable to stop a recording or stream: ${(err as Error).message}`);
+          }
         })(),
       ),
     );

@@ -239,8 +239,8 @@ export class MJpegStream extends Writable {
    * Any previous in-flight `start()` is superseded and rejected. Calling `stop()`
    * while `start()` is pending also causes `start()` to reject.
    *
-   * @param serverTimeout - Maximum time in milliseconds to wait for the connection
-   *   and for the first frame.
+   * @param serverTimeout - Maximum time in milliseconds, applied separately to
+   *   connecting and to waiting for the first frame.
    * @throws {Error} If connecting fails, the stream closes or times out before the
    *   first frame, or `stop()` / a newer `start()` cancels this startup.
    */
@@ -282,6 +282,19 @@ export class MJpegStream extends Writable {
     }
     registerStartFailure?.(this.stoppedError());
   }
+
+  /* eslint-disable promise/prefer-await-to-callbacks -- Writable._write is callback-based */
+  override _write(chunk: Buffer | string, _encoding: BufferEncoding, callback: (error?: Error | null) => void): void {
+    this.lastChunk = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    this.updateCount++;
+    if (this.registerStartSuccess) {
+      this.registerStartSuccess();
+      this.registerStartSuccess = null;
+      this.registerStartFailure = null;
+    }
+    callback();
+  }
+  /* eslint-enable promise/prefer-await-to-callbacks */
 
   private stoppedError(cause?: unknown): Error {
     return new Error(
@@ -378,19 +391,6 @@ export class MJpegStream extends Writable {
       clearTimeout(timeoutId);
     }
   }
-
-  /* eslint-disable promise/prefer-await-to-callbacks -- Writable._write is callback-based */
-  override _write(chunk: Buffer | string, _encoding: BufferEncoding, callback: (error?: Error | null) => void): void {
-    this.lastChunk = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-    this.updateCount++;
-    if (this.registerStartSuccess) {
-      this.registerStartSuccess();
-      this.registerStartSuccess = null;
-      this.registerStartFailure = null;
-    }
-    callback();
-  }
-  /* eslint-enable promise/prefer-await-to-callbacks */
 }
 
 function destroyErrorResponseStream(err: unknown): void {

@@ -170,9 +170,16 @@ describe('MJpegStream', function () {
   });
 
   it('should report HTTP error responses without throwing circular JSON errors', async function () {
+    const serverResponses: http.ServerResponse[] = [];
+    let resolveClosed: (() => void) | undefined;
+    const responseClosed = new Promise<void>((resolve) => {
+      resolveClosed = resolve;
+    });
     const errorServer = http.createServer((_req, res) => {
+      serverResponses.push(res);
+      res.once('close', () => resolveClosed?.());
       res.writeHead(503, 'Service Unavailable', {'Content-Type': 'text/plain'});
-      res.end('MJPEG server busy');
+      res.flushHeaders();
     });
     await new Promise<void>((resolve) => errorServer.listen(0, '127.0.0.1', resolve));
     try {
@@ -180,7 +187,24 @@ describe('MJpegStream', function () {
       const port = typeof address === 'object' && address ? address.port : 0;
       stream = new MJpegStream(`http://127.0.0.1:${port}`);
       await assert.rejects(stream.start(5000), /Cannot connect to the MJPEG stream.*HTTP 503 Service Unavailable/);
+      let closeTimeoutId: NodeJS.Timeout | undefined;
+      try {
+        await Promise.race([
+          responseClosed,
+          new Promise<never>((_, reject) => {
+            closeTimeoutId = setTimeout(
+              () => reject(new Error('Expected HTTP error response stream to be closed by client')),
+              5000,
+            );
+          }),
+        ]);
+      } finally {
+        clearTimeout(closeTimeoutId);
+      }
     } finally {
+      for (const res of serverResponses) {
+        res.destroy();
+      }
       await new Promise<void>((resolve) => errorServer.close(() => resolve()));
     }
   });
@@ -223,12 +247,18 @@ describe('MJpegStream', function () {
   it('should let a newer start() supersede an in-flight start() without tearing down the new stream', async function () {
     let requestCount = 0;
     const responses: http.ServerResponse[] = [];
+    let resolveFirstRequest: (() => void) | undefined;
+    const firstRequestReceived = new Promise<void>((resolve) => {
+      resolveFirstRequest = resolve;
+    });
     const multiServer = http.createServer((_req, res) => {
       requestCount++;
       responses.push(res);
       res.writeHead(200, {'Content-Type': 'multipart/x-mixed-replace; boundary=frame'});
       res.flushHeaders();
-      if (requestCount === 2) {
+      if (requestCount === 1) {
+        resolveFirstRequest?.();
+      } else if (requestCount === 2) {
         setTimeout(() => {
           if (!res.destroyed) {
             res.write(buildMultipartFrame(jpeg2));
@@ -242,7 +272,7 @@ describe('MJpegStream', function () {
       const port = typeof address === 'object' && address ? address.port : 0;
       stream = new MJpegStream(`http://127.0.0.1:${port}`);
       const firstStart = stream.start(20000);
-      await new Promise((resolve) => setTimeout(resolve, 30));
+      await firstRequestReceived;
       const secondStart = stream.start(20000);
       await assert.rejects(firstStart, /was stopped before any frame was received/);
       await secondStart;

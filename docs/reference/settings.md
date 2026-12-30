@@ -89,7 +89,9 @@ allows setting an arbitrary string without the prefix rule.
 also explains how to set it.
 
 By default, the driver adds the above prefix automatically to all unprefixed `resource-id` locators,
-but this setting allows disabling this behavior.
+but this setting allows disabling this behavior. This includes identifiers in CSS selectors: if the
+setting is enabled, `#submit` only matches the identifier `submit`, and an element with the prefix
+needs the full identifier, for example `[id="com.example.app:id/submit"]`.
 
 ## `elementResponseAttributes`
 

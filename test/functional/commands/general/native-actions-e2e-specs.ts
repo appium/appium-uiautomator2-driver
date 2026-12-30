@@ -16,8 +16,9 @@ interface Report {
     action: string;
     source: number;
     actionIndex: number;
+    buttonState: number;
     downTime: number;
-    pointers: {id: number; toolType: number; x: number; y: number}[];
+    pointers: {id: number; toolType: number; pressure: number; x: number; y: number}[];
   }[];
 }
 
@@ -104,19 +105,31 @@ describe(
       await assertNativeTap(move);
     });
 
-    async function assertNativeTap({x, y}: {x: number; y: number}) {
+    it('delivers an explicit pen as a stylus across commands', async function () {
+      const move = await point('input_check');
+      const pen = {type: 'pointer', id: 'stylus', parameters: {pointerType: 'pen'}} as const;
+      await driver.performActions([{...pen, actions: [move, {...down, pressure: 0.5}]}]);
+      await driver.performActions([{...pen, actions: [up]}]);
+      await assertNativeTap(move, 'pen');
+    });
+
+    async function assertNativeTap({x, y}: {x: number; y: number}, type: 'touch' | 'pen' = 'touch') {
       const {events, clicks, activePointers} = await updateReport('input_read');
       assert.deepEqual(
         events.map((e) => e.action),
         ['ACTION_DOWN', 'ACTION_UP'],
       );
       for (const event of events) {
-        assert.equal(event.source, 0x1002); // SOURCE_TOUCHSCREEN
+        assert.equal(event.source, type === 'pen' ? 0x4002 : 0x1002); // SOURCE_STYLUS or SOURCE_TOUCHSCREEN
         const [pointer] = event.pointers;
-        assert.equal(pointer.toolType, 1); // TOOL_TYPE_FINGER
+        assert.equal(pointer.toolType, type === 'pen' ? 2 : 1); // TOOL_TYPE_STYLUS or TOOL_TYPE_FINGER
         assert.equal(pointer.id, events[0].pointers[0].id);
         assert.equal(pointer.x, x);
         assert.equal(pointer.y, y);
+      }
+      if (type === 'pen') {
+        assert.equal(events[0].pointers[0].pressure, 0.5);
+        assert.equal(events[1].buttonState, 0);
       }
       assert.equal(activePointers, 0);
       assert.equal(events[0].downTime, events[1].downTime);

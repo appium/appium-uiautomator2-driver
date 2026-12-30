@@ -21,14 +21,37 @@ describe('Actions commands', function () {
   });
 
   describe('performActions', function () {
-    it('should force the touch pointer type on pointer actions only', async function () {
-      const keyAction = {type: 'key', id: 'k', actions: []};
-      const pointerAction = {type: 'pointer', id: 'p', parameters: {pointerType: 'mouse'}, actions: []};
-      await driver.performActions([keyAction, pointerAction]);
-      const [endpoint, method, payload] = command.firstCall.args;
-      assert.equal(endpoint, '/actions');
-      assert.equal(method, 'POST');
-      assert.deepEqual(payload.actions, [keyAction, {...pointerAction, parameters: {pointerType: 'touch'}}]);
+    it('keeps omitted, empty, touch and mouse pointer types touch-based', async function () {
+      const key = {type: 'key', id: 'k', actions: []};
+      const pointers = [
+        {type: 'pointer', id: 'default', actions: []},
+        {type: 'pointer', id: 'empty', parameters: {}, actions: []},
+        {type: 'pointer', id: 'finger', parameters: {pointerType: 'touch'}, actions: []},
+        {type: 'pointer', id: 'mouse', parameters: {pointerType: 'mouse'}, actions: []},
+      ];
+      await driver.performActions([key, ...pointers]);
+      const touch = pointers.map(({type, id, actions}) => ({type, id, parameters: {pointerType: 'touch'}, actions}));
+      assert.deepEqual(command.firstCall.args, ['/actions', 'POST', {actions: [key, ...touch]}]);
+    });
+
+    it('preserves an explicit pen and its properties across requests', async function () {
+      const pen = {type: 'pointer', id: 'stylus', parameters: {pointerType: 'pen'}};
+      const press = {
+        ...pen,
+        actions: [
+          {type: 'pointerMove', x: 20, y: 30, duration: 0},
+          {type: 'pointerDown', button: 0, pressure: 0.5, tiltX: 20},
+        ],
+      };
+      const release = {...pen, actions: [{type: 'pointerUp', button: 0}]};
+      const original = structuredClone([press, release]);
+      await driver.performActions([press]);
+      await driver.performActions([release]);
+      assert.deepEqual([press, release], original);
+      assert.deepEqual(
+        command.args,
+        original.map((source) => ['/actions', 'POST', {actions: [source]}]),
+      );
     });
 
     it('should not modify the actions of the caller', async function () {

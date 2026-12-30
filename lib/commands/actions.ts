@@ -70,19 +70,21 @@ export async function mobileUnscheduleAction(this: AndroidUiautomator2Driver, na
 
 /**
  * Performs a sequence of actions.
- * @param actions - Array of action objects to perform. Pointer actions are automatically converted to touch type.
+ * @param actions - Array of action objects to perform. Only explicit pen sources use stylus input.
  */
 export async function performActions(this: AndroidUiautomator2Driver, actions: StringRecord[]): Promise<void> {
-  // Selenium defaults to mouse. Keep the source ID so a later request can continue the touch.
+  // Some clients default to mouse for finger gestures. Only an explicit pen opts into stylus input.
   const normalizedActions = actions.map((action) =>
-    action.type === 'pointer' ? {...action, parameters: {pointerType: 'touch'}} : action,
+    action?.type === 'pointer' && action.parameters?.pointerType !== 'pen'
+      ? {...action, parameters: {pointerType: 'touch'}}
+      : action,
   );
   this.log.debug(`Preprocessed actions: ${JSON.stringify(normalizedActions, null, '  ')}`);
   await this.uiautomator2.jwproxy.command('/actions', 'POST', {actions: normalizedActions});
 }
 
 /**
- * Lift any fingers left down by earlier W3C actions.
+ * Release pointers held by earlier W3C actions.
  */
 export async function releaseActions(this: AndroidUiautomator2Driver): Promise<void> {
   // Older servers have no DELETE /actions route, including devices with a preinstalled server.

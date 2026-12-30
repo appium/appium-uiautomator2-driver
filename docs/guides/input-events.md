@@ -27,6 +27,15 @@ Each input device has a set of actions whose property ranges and sequences are a
 in the operating system. These are actions such as "tap", "swipe", "double tap", etc. The properties
 of each action could be found either in the Android documentation or in the OS source code.
 
+## Pointer types in native W3C actions
+
+Use `parameters.pointerType: "pen"` for stylus input. Keep the same source ID and
+repeat `"pen"` in each request, including the release. Android apps can distinguish
+the stylus via `MotionEvent.TOOL_TYPE_STYLUS`.
+
+For finger gestures, use `"touch"`. The driver also converts `"mouse"` and omitted
+pointer types to touch for clients that default to a mouse. Wheel input is unchanged.
+
 ## Simulating a Single Tap
 
 In order to perform a sequence of events recognized as single tap, it is necessary to generate the

@@ -1,6 +1,6 @@
 {
   "name": "appium-uiautomator2-driver",
-  "version": "10.13.0",
+  "version": "10.13.3",
   "description": "UiAutomator2 integration for Appium",
   "keywords": [
     "android",
@@ -69,7 +69,7 @@
   "dependencies": {
     "@appium/css-locator-to-native": "^2.0.1",
     "appium-adb": "^18.0.0",
-    "appium-android-driver": "^17.0.0",
+    "appium-android-driver": "^17.0.18",
     "appium-uiautomator2-server": "^11.10.5",
     "asyncbox": "^7.0.0",
     "axios": "^1.18.0",

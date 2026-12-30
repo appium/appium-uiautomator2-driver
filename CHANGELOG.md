@@ -1,3 +1,21 @@
+## [10.13.3](https://github.com/appium/appium-uiautomator2-driver/compare/v10.13.2...v10.13.3) (2026-12-29)
+
+### Bug Fixes
+
+* clip viewportElementRect to each enclosing frame ([#1146](https://github.com/appium/appium-uiautomator2-driver/issues/1146)) ([d6dd125](https://github.com/appium/appium-uiautomator2-driver/commit/d6dd12571c68aba14032a191129ba7a9ebe5123b))
+
+## [10.13.2](https://github.com/appium/appium-uiautomator2-driver/compare/v10.13.1...v10.13.2) (2026-12-29)
+
+### Bug Fixes
+
+* wait for a replaced session to finish startup and cleanup ([#1156](https://github.com/appium/appium-uiautomator2-driver/issues/1156)) ([eee1d07](https://github.com/appium/appium-uiautomator2-driver/commit/eee1d078922ce8e47fc37adf08487cf7ccfa4e1e))
+
+## [10.13.1](https://github.com/appium/appium-uiautomator2-driver/compare/v10.13.0...v10.13.1) (2026-12-29)
+
+### Bug Fixes
+
+* release W3C touches when supported by the device server ([#1148](https://github.com/appium/appium-uiautomator2-driver/issues/1148)) ([3cc6d63](https://github.com/appium/appium-uiautomator2-driver/commit/3cc6d633dfaa82e8abf8b20e6e7774dc3b3f976f))
+
 ## [10.13.0](https://github.com/appium/appium-uiautomator2-driver/compare/v10.12.6...v10.13.0) (2026-12-28)
 
 ### Features

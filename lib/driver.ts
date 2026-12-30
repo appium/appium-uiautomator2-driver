@@ -324,6 +324,7 @@ class AndroidUiautomator2Driver
   }
 
   override async createSession(w3cCapabilities: W3CUiautomator2DriverCaps): Promise<any> {
+    const startup = sessionClaimHandler.beginStartup(this);
     try {
       const [sessionId, caps] = (await BaseDriver.prototype.createSession.call(
         this,
@@ -365,8 +366,8 @@ class AndroidUiautomator2Driver
       // @ts-expect-error do not put random stuff on opts
       this.opts.emPort = emPort;
 
-      await sessionClaimHandler.registerActiveSession(this);
       await sessionClaimHandler.claimSessionUdid(this);
+      startup.throwIfReplaced();
 
       // now that we know our java version and device info, we can create our
       // ADB instance
@@ -395,10 +396,13 @@ class AndroidUiautomator2Driver
         this.mjpegStream = new MJpegStream(this.opts.mjpegScreenshotUrl);
         await this.mjpegStream.start();
       }
+      startup.throwIfReplaced();
       return [sessionId, result];
     } catch (e) {
       await this.deleteSession();
       throw e;
+    } finally {
+      startup.finish();
     }
   }
 

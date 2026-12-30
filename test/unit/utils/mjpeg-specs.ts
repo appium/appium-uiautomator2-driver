@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {once} from 'node:events';
 import http, {type Server} from 'node:http';
 import {describe, it, before, beforeEach, afterEach} from 'node:test';
 
@@ -247,18 +248,12 @@ describe('MJpegStream', function () {
   it('should let a newer start() supersede an in-flight start() without tearing down the new stream', async function () {
     let requestCount = 0;
     const responses: http.ServerResponse[] = [];
-    let resolveFirstRequest: (() => void) | undefined;
-    const firstRequestReceived = new Promise<void>((resolve) => {
-      resolveFirstRequest = resolve;
-    });
     const multiServer = http.createServer((_req, res) => {
       requestCount++;
       responses.push(res);
       res.writeHead(200, {'Content-Type': 'multipart/x-mixed-replace; boundary=frame'});
       res.flushHeaders();
-      if (requestCount === 1) {
-        resolveFirstRequest?.();
-      } else if (requestCount === 2) {
+      if (requestCount === 2) {
         setTimeout(() => {
           if (!res.destroyed) {
             res.write(buildMultipartFrame(jpeg2));
@@ -271,8 +266,9 @@ describe('MJpegStream', function () {
       const address = multiServer.address();
       const port = typeof address === 'object' && address ? address.port : 0;
       stream = new MJpegStream(`http://127.0.0.1:${port}`);
+      const piped = once(stream, 'pipe', {signal: AbortSignal.timeout(5000)});
       const firstStart = stream.start(20000);
-      await firstRequestReceived;
+      await piped;
       const secondStart = stream.start(20000);
       await assert.rejects(firstStart, /was stopped before any frame was received/);
       await secondStart;

@@ -13880,9 +13880,14 @@ framework. Locate the elements using other strategies.</p>
 <p><code>null</code></p>
 <h3 id="mobile-type"><code>mobile: type</code><a class="headerlink" href="#mobile-type" title="Permanent link">&para;</a></h3>
 <p>Types the given string in the currently focused input field element.</p>
-<p>Unlike <a href="https://appium.io/docs/en/latest/reference/api/webdriver/#setvalue">the standard Element Send Keys endpoint</a>,
-this method emulates 'true' typing equivalent to an on-screen keyboard, and properly supports
-Unicode input characters.</p>
+<p>The standard <a href="https://appium.io/docs/en/latest/reference/api/webdriver/#setvalue">Element Send Keys endpoint</a>
+targets an element by ID. <code>mobile: type</code> emulates keyboard input in the focused field
+and supports Unicode characters.</p>
+<p>The command temporarily switches to the Appium Settings Unicode IME, sends the text
+via <code>adb</code> and restores the previous keyboard. This can help if a slow keyboard such
+as Gboard causes repeated characters.</p>
+<p>Check the field value before retrying. <code>adb</code> can report success even if the field
+receives no text.</p>
 <h4 id="parameters_78">Parameters<a class="headerlink" href="#parameters_78" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
@@ -13901,7 +13906,7 @@ Unicode input characters.</p>
 </tbody>
 </table>
 <h4 id="response_106">Response<a class="headerlink" href="#response_106" title="Permanent link">&para;</a></h4>
-<p><code>boolean</code> - <code>true</code> if text was successfully sent to <code>adb</code>, otherwise <code>false</code></p>
+<p><code>boolean</code> - <code>true</code> if the text was sent to <code>adb</code>, <code>false</code> for an empty string</p>
 <h3 id="mobile-replaceelementvalue"><code>mobile: replaceElementValue</code><a class="headerlink" href="#mobile-replaceelementvalue" title="Permanent link">&para;</a></h3>
 <p>Sets the value of a given element, replacing its existing value.</p>
 <h4 id="parameters_79">Parameters<a class="headerlink" href="#parameters_79" title="Permanent link">&para;</a></h4>
@@ -14019,7 +14024,7 @@ should look like within the accessibility representation.</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 29, 2026 21:11:58 UTC"><span class="timeago" datetime="2026-12-29T21:11:58+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 29, 2026 21:11:58 UTC">2026-12-29</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 31, 2026 12:22:39 UTC"><span class="timeago" datetime="2026-12-31T12:22:39+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 31, 2026 12:22:39 UTC">2026-12-31</span>
   </span>
 
     

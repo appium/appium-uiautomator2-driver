@@ -2220,19 +2220,9 @@ Use [`mobile: scroll`](#mobile-scroll) to scroll in an explicit direction.
 
 ### `mobile: type`
 
-Types Unicode text into the currently focused input field. Focus the field first
-and place the cursor where you want to insert the text.
-
-If you see repeated characters during key-by-key input with a slow keyboard such as
-Gboard, try `mobile: type` when the test only needs the resulting text. UiAutomator2
-temporarily selects the Appium Settings Unicode IME, sends the encoded text through
-ADB and then restores the previous input method. This lets you enter text without
-depending on the original keyboard to process each key.
-
-Switching input methods can affect keyboard visibility. Use
-[Element Send Keys](https://appium.io/docs/en/latest/reference/api/webdriver/#setvalue)
-to address a specific element without switching keyboards. Use the actual keyboard
-when testing its suggestions, composition or key handling.
+Types Unicode text into the focused input field. If a slow keyboard such as Gboard
+causes repeated characters, try this command. It temporarily switches to the Appium
+Settings Unicode IME and restores the previous keyboard afterward.
 
 #### Parameters
 
@@ -2243,8 +2233,7 @@ when testing its suggestions, composition or key handling.
 #### Response
 
 `boolean` - `true` if the text was sent to ADB, `false` for an empty string.
-Delivery to ADB does not guarantee insertion. Check the field value before retrying
-to avoid entering the same text twice.
+Check the field value before retrying. ADB can succeed even if the field receives no text.
 
 ### `mobile: replaceElementValue`
 

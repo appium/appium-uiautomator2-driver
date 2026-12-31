@@ -177,7 +177,7 @@ service is not enabled.
 
 | Name | Type | Default |
 | -- | -- | -- |
-| `appium:disableWindowAnimation` | `boolean` | `false` |
+| `appium:disableWindowAnimation` | `boolean` | Not specified |
 
 Whether to disable window animations. [Google recommends disabling animations when running automated tests](https://developer.android.com/training/testing/espresso/setup#set-up-environment),
 in order to avoid flakiness. The animation state is automatically restored after the session is

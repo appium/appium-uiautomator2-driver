@@ -2229,10 +2229,6 @@ temporarily selects the Appium Settings Unicode IME, sends the encoded text thro
 ADB and then restores the previous input method. This lets you enter text without
 depending on the original keyboard to process each key.
 
-```javascript
-await driver.execute('mobile: type', {text: 'helloテスト'});
-```
-
 Switching input methods can affect keyboard visibility. Use
 [Element Send Keys](https://appium.io/docs/en/latest/reference/api/webdriver/#setvalue)
 to address a specific element without switching keyboards. Use the actual keyboard

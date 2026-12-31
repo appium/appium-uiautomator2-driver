@@ -29,12 +29,17 @@ const getTransformCss = util.memoize(async function loadTransformCss(): Promise<
  *
  * @param css - CSS selector to transform
  * @param appPackage - Optional application package used to qualify resource ids
+ * @param disableIdAutocompletion - Whether to leave resource ids without a package as they are
  * @returns Native locator strategy name and selector string
  */
-export async function cssToNativeLocator(css: string, appPackage?: string | null): Promise<NativeLocator> {
+export async function cssToNativeLocator(
+  css: string,
+  appPackage?: string | null,
+  disableIdAutocompletion = false,
+): Promise<NativeLocator> {
   try {
     const transformCss = await getTransformCss();
-    return transformCss(css, {appPackage});
+    return transformCss(css, {appPackage, disableIdAutocompletion});
   } catch (err) {
     throw mapCssError(err, css);
   }

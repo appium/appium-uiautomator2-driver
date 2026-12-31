@@ -2223,9 +2223,16 @@ Use [`mobile: scroll`](#mobile-scroll) to scroll in an explicit direction.
 
 Types the given string in the currently focused input field element.
 
-Unlike [the standard Element Send Keys endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#setvalue),
-this method emulates 'true' typing equivalent to an on-screen keyboard, and properly supports
-Unicode input characters.
+The standard [Element Send Keys endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#setvalue)
+targets an element by ID. `mobile: type` emulates keyboard input in the focused field
+and supports Unicode characters.
+
+The command temporarily switches to the Appium Settings Unicode IME, sends the text
+via `adb` and restores the previous keyboard. This can help if a slow keyboard such
+as Gboard causes repeated characters.
+
+Check the field value before retrying. `adb` can report success even if the field
+receives no text.
 
 #### Parameters
 
@@ -2235,7 +2242,7 @@ Unicode input characters.
 
 #### Response
 
-`boolean` - `true` if text was successfully sent to `adb`, otherwise `false`
+`boolean` - `true` if the text was sent to `adb`, `false` for an empty string
 
 ### `mobile: replaceElementValue`
 

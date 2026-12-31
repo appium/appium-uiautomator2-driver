@@ -1,4 +1,4 @@
-import type {Element as AppiumElement} from '@appium/types';
+import type {Element as AppiumElement, StringRecord} from '@appium/types';
 import type {FindElementOpts} from 'appium-android-driver';
 
 import {cssToNativeLocator} from '../css/index.js';
@@ -49,9 +49,12 @@ export async function doFindElementOrEls(
     params.selector = MAGIC_SCROLLABLE_BY;
   }
   if (params.strategy === 'css selector') {
+    // The server applies this setting only to the 'id' strategy
+    const {disableIdLocatorAutocompletion} = this.settings.getSettings() as StringRecord;
     ({strategy: params.strategy, selector: params.selector} = await cssToNativeLocator(
       params.selector,
       this.opts.appPackage,
+      disableIdLocatorAutocompletion === true,
     ));
   }
   warnIfUiScrollableLocator(this, params.strategy, params.selector);

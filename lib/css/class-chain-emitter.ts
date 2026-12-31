@@ -33,6 +33,8 @@ const ID_LOCATOR_PATTERN = /^[a-zA-Z_][a-zA-Z0-9._]*:id\/[\S]+$/;
 
 export interface ClassChainEmitterContext {
   appPackage?: string | null;
+  /** Whether to use ids without a package as they are, instead of adding the app package to them. */
+  disableIdAutocompletion?: boolean;
 }
 
 /** Converts parsed CSS selectors into class chain strings. */
@@ -57,7 +59,7 @@ export class ClassChainEmitter implements StrategyEmitter<ClassChainEmitterConte
     let position: number | undefined;
 
     if (rule.id) {
-      predicates.push(`resource-id == ${quote(this.formatIdLocator(rule.id, ctx?.appPackage))}`);
+      predicates.push(`resource-id == ${quote(this.formatIdLocator(rule.id, ctx))}`);
     }
     for (const attr of [...rule.attributes, ...rule.pseudos]) {
       if (attr.name === 'instance') {
@@ -126,7 +128,7 @@ export class ClassChainEmitter implements StrategyEmitter<ClassChainEmitterConte
     let value = attr.value ?? '';
     // Only an exact id is qualified, substring operators get the fragment as is
     if (attr.name === 'resource-id' && (attr.operator === '=' || attr.operator === undefined)) {
-      value = this.formatIdLocator(value, ctx?.appPackage);
+      value = this.formatIdLocator(value, ctx);
     }
     const modifier = CASE_INSENSITIVE_ATTRS.has(attr.name) ? '[c]' : '';
     switch (attr.operator) {
@@ -147,8 +149,10 @@ export class ClassChainEmitter implements StrategyEmitter<ClassChainEmitterConte
     }
   }
 
-  private formatIdLocator(locator: string, appPackage?: string | null): string {
-    return ID_LOCATOR_PATTERN.test(locator) ? locator : `${appPackage || 'android'}:id/${locator}`;
+  private formatIdLocator(locator: string, ctx?: ClassChainEmitterContext): string {
+    return ctx?.disableIdAutocompletion || ID_LOCATOR_PATTERN.test(locator)
+      ? locator
+      : `${ctx?.appPackage || 'android'}:id/${locator}`;
   }
 }
 

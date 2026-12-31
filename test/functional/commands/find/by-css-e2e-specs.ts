@@ -26,8 +26,8 @@ describe('Find - CSS', function () {
     }
   });
   it('should find all the descendants matching nested selectors', async function () {
-    // A descendant combinator selects every match below the focused list, not just the first one
-    const els = await driver.$$('*[focused=true] *[clickable=true]');
+    // Match multiple rows regardless of which view has focus on launch.
+    const els = await driver.$$('*[resource-id="android:id/list"] *[resource-id="android:id/text1"]');
     assert.ok((await els.length) > 1);
   });
   it('should find an element by a unicode text', async function () {

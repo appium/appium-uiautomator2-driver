@@ -1,3 +1,9 @@
+## [10.13.4](https://github.com/appium/appium-uiautomator2-driver/compare/v10.13.3...v10.13.4) (2026-12-30)
+
+### Bug Fixes
+
+* respect disableIdLocatorAutocompletion in CSS selectors ([#1159](https://github.com/appium/appium-uiautomator2-driver/issues/1159)) ([0b23867](https://github.com/appium/appium-uiautomator2-driver/commit/0b23867a17aed2e563b15c0366848b3fde43d43f))
+
 ## [10.13.3](https://github.com/appium/appium-uiautomator2-driver/compare/v10.13.2...v10.13.3) (2026-12-29)
 
 ### Bug Fixes

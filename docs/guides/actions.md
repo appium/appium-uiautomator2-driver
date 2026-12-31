@@ -40,20 +40,26 @@ For example, tap a point inside the app. Use a different source ID for each fing
 Reuse the same ID and pointer type across requests to continue a gesture. A
 `pointerUp` with another ID cannot release the original contact.
 
-| Requested `pointerType` | WebDriver | Native Appium session | Direct Android server request |
-| --- | --- | --- | --- |
-| Omitted | Mouse | Finger | Finger |
-| `touch` | Touch | Finger | Finger |
-| `mouse` | Mouse | Finger | Mouse |
-| `pen` | Pen | Stylus | Stylus |
+Some clients send `mouse` for finger gestures. To keep these gestures working,
+the driver converts all pointer sources to touch by default. Set
+[`appium:useNativePointerTypes`](../reference/capabilities.md#usenativepointertypes)
+to `true` when creating the session to use an Android mouse or stylus.
 
-Some clients default to `mouse` for finger gestures. The driver keeps those
-gestures working by converting them to touch before forwarding the request.
-A direct request to the device server bypasses this conversion. A `wheel`
-source is independent of this mapping.
+| Requested `pointerType` | WebDriver | Appium default | Appium with capability enabled | Direct Android server request |
+| --- | --- | --- | --- | --- |
+| Omitted | Mouse | Touch | Touch | Touch |
+| `touch` | Touch | Touch | Touch | Touch |
+| `mouse` | Mouse | Touch | Mouse | Mouse |
+| `pen` | Pen | Touch | Stylus | Stylus |
 
-Use one pointer type per request. For stylus contact, repeat
-`parameters.pointerType: "pen"` on each request, including the release.
+If a client fills in `mouse`, the driver treats it as an explicit mouse request.
+With the capability enabled, malformed `parameters` or an unsupported
+`pointerType` produce an `invalid argument` error before any input is sent.
+Direct server requests bypass the driver. The capability does not affect
+`wheel` sources or WebView actions.
+
+Use one pointer type per request. Only touch supports multiple simultaneous
+pointers. Repeat the explicit mouse or pen type on each request, including the release.
 Apps can identify a stylus via `MotionEvent.TOOL_TYPE_STYLUS`.
 
 Use `button: 0` for the pen tip. Android reports contact through the motion action

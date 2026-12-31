@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {describe, it, beforeEach, afterEach} from 'node:test';
 
+import {errors} from 'appium/driver.js';
 import sinon from 'sinon';
 
 import {AndroidUiautomator2Driver} from '../../../lib/driver.js';
@@ -21,21 +22,48 @@ describe('Actions commands', function () {
   });
 
   describe('performActions', function () {
-    it('keeps omitted, empty, touch and mouse pointer types touch-based', async function () {
-      const key = {type: 'key', id: 'k', actions: []};
-      const pointers = [
-        {type: 'pointer', id: 'default', actions: []},
-        {type: 'pointer', id: 'empty', parameters: {}, actions: []},
-        {type: 'pointer', id: 'finger', parameters: {pointerType: 'touch'}, actions: []},
-        {type: 'pointer', id: 'mouse', parameters: {pointerType: 'mouse'}, actions: []},
-      ];
-      await driver.performActions([key, ...pointers]);
-      const touch = pointers.map(({type, id, actions}) => ({type, id, parameters: {pointerType: 'touch'}, actions}));
-      assert.deepEqual(command.firstCall.args, ['/actions', 'POST', {actions: [key, ...touch]}]);
+    for (const enabled of [undefined, false, true]) {
+      it(`maps pointer types with useNativePointerTypes=${enabled}`, async function () {
+        if (enabled !== undefined) {
+          driver.opts.useNativePointerTypes = enabled;
+        }
+        const key = {type: 'key', id: 'k', actions: []};
+        const wheel = {type: 'wheel', id: 'w', actions: []};
+        const pointers = [
+          {type: 'pointer', id: 'default', actions: []},
+          {type: 'pointer', id: 'empty', parameters: {}, actions: []},
+          ...['touch', 'mouse', 'pen'].map((id) => ({type: 'pointer', id, parameters: {pointerType: id}, actions: []})),
+        ];
+        const original = structuredClone(pointers);
+        await driver.performActions([key, wheel, ...pointers]);
+        const types = enabled ? ['touch', 'touch', 'touch', 'mouse', 'pen'] : Array(5).fill('touch');
+        const expected = pointers.map(({type, id, actions}, i) => ({
+          type,
+          id,
+          parameters: {pointerType: types[i]},
+          actions,
+        }));
+        assert.deepEqual(command.firstCall.args, ['/actions', 'POST', {actions: [key, wheel, ...expected]}]);
+        assert.deepEqual(pointers, original);
+      });
+    }
+
+    it('rejects invalid pointer parameters only when native types are enabled', async function () {
+      const invalid = [null, [], 'pen', {pointerType: null}, {pointerType: 'stylus'}];
+      const pointers = invalid.map((parameters, i) => ({type: 'pointer', id: String(i), parameters, actions: []}));
+      await driver.performActions(pointers);
+      const expected = pointers.map((source) => ({...source, parameters: {pointerType: 'touch'}}));
+      assert.deepEqual(command.firstCall.args, ['/actions', 'POST', {actions: expected}]);
+      driver.opts.useNativePointerTypes = true;
+      for (const pointer of pointers) {
+        await assert.rejects(driver.performActions([pointer]), errors.InvalidArgumentError);
+      }
+      sinon.assert.calledOnce(command);
     });
 
     it('preserves an explicit pen and its properties across requests', async function () {
-      const pen = {type: 'pointer', id: 'stylus', parameters: {pointerType: 'pen'}};
+      driver.opts.useNativePointerTypes = true;
+      const pen = {type: 'pointer', id: 'stylus', parameters: {pointerType: 'pen', extra: true}};
       const press = {
         ...pen,
         actions: [
@@ -52,12 +80,6 @@ describe('Actions commands', function () {
         command.args,
         original.map((source) => ['/actions', 'POST', {actions: [source]}]),
       );
-    });
-
-    it('should not modify the actions of the caller', async function () {
-      const pointerAction = {type: 'pointer', id: 'p', parameters: {pointerType: 'mouse'}, actions: []};
-      await driver.performActions([pointerAction]);
-      assert.equal(pointerAction.parameters.pointerType, 'mouse');
     });
   });
 

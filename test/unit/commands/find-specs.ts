@@ -129,6 +129,29 @@ describe('Find', function () {
       assert.equal(proxyCall()[2].selector, '/*[@firstVisible="true"]');
     });
 
+    it('should keep whole-selector descendant and relative firstVisible XPath forms with a context', async function () {
+      for (const selector of ['//*[@firstVisible="true"]', './*[@firstVisible="true"]', './/*[@firstVisible="true"]']) {
+        await driver.doFindElementOrEls({
+          strategy: 'xpath',
+          selector,
+          context: 'el1',
+          multiple: false,
+        });
+        assert.equal(proxyCall()[0], '/appium/element/el1/first_visible');
+        assert.equal(proxyCall()[1], 'GET');
+
+        await driver.doFindElementOrEls({
+          strategy: 'xpath',
+          selector,
+          context: '',
+          multiple: false,
+        });
+        assert.equal(proxyCall()[0], '/element');
+        assert.equal(proxyCall()[1], 'POST');
+        assert.equal(proxyCall()[2].selector, selector);
+      }
+    });
+
     it('should turn the exact scrollable selector into a predicate string', async function () {
       await driver.doFindElementOrEls({
         strategy: 'xpath',

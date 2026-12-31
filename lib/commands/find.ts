@@ -6,9 +6,10 @@ import type {AndroidUiautomator2Driver} from '../driver.js';
 import {warnIfUiScrollableLocator} from '../utils/deprecation.js';
 
 // we override the xpath search for this first-visible-child selector, which
-// looks like /*[@firstVisible="true"]. Only the whole selector matches, and only
-// with a context element, since the server route requires :id.
-const MAGIC_FIRST_VIS_CHILD_SEL = /^\/\*\[@firstVisible ?= ?('|")true\1\]$/;
+// looks like /*[@firstVisible="true"], //*[@firstVisible="true"], or
+// ./*[@firstVisible="true"]. Only the whole selector matches, and only with a
+// context element, since the server route requires :id.
+const MAGIC_FIRST_VIS_CHILD_SEL = /^\.?\/{1,2}\*\[@firstVisible ?= ?('|")true\1\]$/;
 
 // Only the whole selector is replaced: in a longer expression, such as
 // (//*[@scrollable="true"])[2] or //*[@scrollable="true"]//*[@text="A"],

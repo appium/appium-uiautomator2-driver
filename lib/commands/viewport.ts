@@ -91,14 +91,12 @@ export function clampRectToBounds(rect: Rect, bounds: Rect): Rect {
  * relative to the element's own (possibly nested-frame) document and ignores
  * scroll/zoom, so this corrects for scroll offset, ancestor frame offsets,
  * and the visual viewport (pinch/input zoom) before applying the device
- * pixel ratio and the hosting WebView's on-screen bounds (see
- * `getWebviewGeometryContext`). The result is clamped to those bounds.
+ * pixel ratio. The result is clipped to each same-origin frame and the hosting WebView.
  *
  * @param elementId - ID of an element found in the current web view context.
  * @returns The element rectangle (x, y, width, height) in native screen coordinates.
  * @throws {errors.InvalidContextError} If the current context is not a web view.
- * @throws {errors.ElementNotInteractableError} If the element is not visible/is entirely
- * offscreen, i.e. outside the WebView's own on-screen bounds, once clamped.
+ * @throws {errors.ElementNotInteractableError} If the element lies outside a frame or the WebView.
  */
 export async function mobileViewportElementRect(this: AndroidUiautomator2Driver, elementId: string): Promise<Rect> {
   if (!this.isWebContext()) {
@@ -113,26 +111,28 @@ export async function mobileViewportElementRect(this: AndroidUiautomator2Driver,
     getNativeWebViewRect(this),
   ]);
 
-  // getElementRect's x/y are relative to the current frame's own document; convert
-  // to layout-viewport-relative coordinates of the top-level page
-  const layoutX = webRect.x - geometry.scrollX + geometry.frameOffsetX;
-  const layoutY = webRect.y - geometry.scrollY + geometry.frameOffsetY;
-  // then account for the page's visual viewport (pinch zoom / auto input zoom),
+  // Start in the current frame's viewport. Only the part visible through each frame
+  // can be tapped in its parent, even when the WebView itself is much larger.
+  let rect = {...webRect, x: webRect.x - geometry.scrollX, y: webRect.y - geometry.scrollY};
+  for (const frame of geometry.frameRects) {
+    rect.x += frame.x;
+    rect.y += frame.y;
+    rect = clampRectToBounds(rect, frame);
+  }
+  // Then account for the page's visual viewport (pinch zoom / auto input zoom),
   // which the layout viewport and devicePixelRatio alone don't reflect
-  const visualX = (layoutX - geometry.visualOffsetLeft) * geometry.visualScale;
-  const visualY = (layoutY - geometry.visualOffsetTop) * geometry.visualScale;
   const scale = geometry.visualScale * geometry.pixelRatio;
-
-  const translated = {
-    x: Math.round(webViewRect.x + visualX * geometry.pixelRatio),
-    y: Math.round(webViewRect.y + visualY * geometry.pixelRatio),
-    width: Math.round(webRect.width * scale),
-    height: Math.round(webRect.height * scale),
-  };
-  const clamped = clampRectToBounds(translated, webViewRect);
+  const left = webViewRect.x + (rect.x - geometry.visualOffsetLeft) * scale;
+  const top = webViewRect.y + (rect.y - geometry.visualOffsetTop) * scale;
+  // Round both edges so the last visible pixel stays inside the frame.
+  const x = Math.round(left);
+  const y = Math.round(top);
+  const width = Math.round(left + rect.width * scale) - x;
+  const height = Math.round(top + rect.height * scale) - y;
+  const clamped = clampRectToBounds({x, y, width, height}, webViewRect);
   if (clamped.width === 0 || clamped.height === 0) {
     throw new errors.ElementNotInteractableError(
-      `The element is not visible: its translated rectangle does not overlap the WebView's on-screen bounds`,
+      `The element is not visible: its rectangle is outside the visible bounds of a frame or the WebView`,
     );
   }
   return clamped;
@@ -348,13 +348,8 @@ interface WebviewGeometryContext {
   scrollX: number;
   /** The current frame's own vertical scroll offset, in its own document's CSS pixels. */
   scrollY: number;
-  /**
-   * Sum of each ancestor frame's on-screen horizontal offset within its own parent, up to the first cross-origin
-   * ancestor. Measured to the frame's content box, where its document starts, i.e. inside its border and padding.
-   */
-  frameOffsetX: number;
-  /** Same as `frameOffsetX`, vertically. */
-  frameOffsetY: number;
+  /** Frame viewports in parent CSS pixels, innermost first, up to the first cross-origin ancestor. */
+  frameRects: Rect[];
   /** The page's visual viewport scale, i.e. the current pinch zoom / auto input zoom level. `1` if unzoomed or unsupported. */
   visualScale: number;
   /** The visual viewport's horizontal pan offset from the layout viewport, in CSS pixels. */
@@ -363,22 +358,30 @@ interface WebviewGeometryContext {
   visualOffsetTop: number;
 }
 
-// Walks up window.parent to accumulate same-origin ancestor frame offsets (stopping at the
-// first cross-origin one, which can't be measured from script), then reads devicePixelRatio,
-// the current frame's own scroll, and the outermost reachable window's visual viewport state.
+// At a cross-origin boundary we can still clip to the current window's viewport,
+// but we cannot measure its offset in the parent.
 // getBoundingClientRect() returns a frame's border box, while its document starts inside the
 // border and the padding (an iframe has a 2px border by default), so those are added too.
 const GET_WEBVIEW_GEOMETRY_CONTEXT_SCRIPT = `
 var win = window;
-var frameOffsetX = 0;
-var frameOffsetY = 0;
+var frameRects = [];
 try {
   while (win !== win.parent) {
+    var bounds = {
+      x: 0,
+      y: 0,
+      width: win.visualViewport ? win.visualViewport.width : win.innerWidth,
+      height: win.visualViewport ? win.visualViewport.height : win.innerHeight,
+    };
+    frameRects.push(bounds);
     var frame = win.frameElement;
+    if (!frame) {
+      break;
+    }
     var frameRect = frame.getBoundingClientRect();
     var frameStyle = frame.ownerDocument.defaultView.getComputedStyle(frame);
-    frameOffsetX += frameRect.left + parseFloat(frameStyle.borderLeftWidth) + parseFloat(frameStyle.paddingLeft);
-    frameOffsetY += frameRect.top + parseFloat(frameStyle.borderTopWidth) + parseFloat(frameStyle.paddingTop);
+    bounds.x = frameRect.left + parseFloat(frameStyle.borderLeftWidth) + parseFloat(frameStyle.paddingLeft);
+    bounds.y = frameRect.top + parseFloat(frameStyle.borderTopWidth) + parseFloat(frameStyle.paddingTop);
     win = win.parent;
   }
 } catch (e) {
@@ -389,8 +392,7 @@ return {
   pixelRatio: window.devicePixelRatio,
   scrollX: window.scrollX,
   scrollY: window.scrollY,
-  frameOffsetX: frameOffsetX,
-  frameOffsetY: frameOffsetY,
+  frameRects: frameRects,
   visualScale: visualViewport ? visualViewport.scale : 1,
   visualOffsetLeft: visualViewport ? visualViewport.offsetLeft : 0,
   visualOffsetTop: visualViewport ? visualViewport.offsetTop : 0,

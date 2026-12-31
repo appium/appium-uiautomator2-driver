@@ -123,5 +123,19 @@ describe('Find', function () {
       assert.equal(lastParams().selector, "**/*[`text == 'a'`]/android.widget.Button");
       assert.equal(warnStub.callCount, 0);
     });
+
+    it('should respect the disableIdLocatorAutocompletion setting in CSS selectors', async function () {
+      driver.opts.appPackage = 'com.example';
+      await find('css selector', '#submit');
+      assert.equal(lastParams().selector, "resource-id == 'com.example:id/submit'");
+
+      await driver.updateSettings({disableIdLocatorAutocompletion: true} as any);
+      await find('css selector', '#submit');
+      assert.equal(lastParams().selector, "resource-id == 'submit'");
+
+      await driver.updateSettings({disableIdLocatorAutocompletion: false} as any);
+      await find('css selector', '#submit');
+      assert.equal(lastParams().selector, "resource-id == 'com.example:id/submit'");
+    });
   });
 });

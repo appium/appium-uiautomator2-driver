@@ -39,13 +39,13 @@ describe('Actions commands', function () {
   });
 
   it('should release touches on the session server', async function () {
-    driver.uiautomator2.supportsTouchRelease = true;
+    driver.uiautomator2 = {jwproxy: {command}, supportsTouchRelease: true} as any;
     await driver.releaseActions();
     sinon.assert.calledOnceWithExactly(command, '/actions', 'DELETE');
   });
 
   it('should propagate touch release failures', async function () {
-    driver.uiautomator2.supportsTouchRelease = true;
+    driver.uiautomator2 = {jwproxy: {command}, supportsTouchRelease: true} as any;
     command.rejects(new Error('Could not lift pointer'));
     await assert.rejects(driver.releaseActions(), /Could not lift pointer/);
   });

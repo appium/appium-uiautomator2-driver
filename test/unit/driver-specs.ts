@@ -203,6 +203,8 @@ describe('driver.js', function () {
         ['GET', 'ime/activated'],
         ['POST', 'ime/activate'],
         ['POST', 'ime/deactivate'],
+        ['GET', 'network_connection'],
+        ['POST', 'network_connection'],
       ] as const;
 
       beforeEach(function () {
@@ -237,6 +239,29 @@ describe('driver.js', function () {
           driver.getProxyAvoidList();
         });
       });
+      describe('webScreenshotMode', function () {
+        const isScreenshotAvoided = () =>
+          driver.getProxyAvoidList().some(([method, re]) => method === 'GET' && re.test('/session/xxx/screenshot'));
+
+        beforeEach(function () {
+          driver = new AndroidUiautomator2Driver({} as any, false);
+          driver.chromedriver = true as any;
+        });
+        it('should proxy screenshots to chromedriver by default', function () {
+          assert.strictEqual(isScreenshotAvoided(), false);
+        });
+        it('should not proxy screenshots in the full-page mode', async function () {
+          await driver.settings.update({webScreenshotMode: 'full-page'} as any);
+          assert.strictEqual(isScreenshotAvoided(), true);
+        });
+        it('should warn about an unknown value', async function () {
+          const warn = sandbox.stub(driver.log, 'warn');
+          await driver.settings.update({webScreenshotMode: 'page'} as any);
+          sinon.assert.calledOnce(warn);
+          assert.strictEqual(isScreenshotAvoided(), false);
+        });
+      });
+
       describe('nativeWebScreenshot', function () {
         let proxyAvoidList: Array<[string, RegExp]>;
         const nativeWebScreenshotFilter = (item: [string, RegExp]) =>

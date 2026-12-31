@@ -77,6 +77,10 @@ import {
   mobileViewportScreenshot,
   getScreenshot,
   getViewportScreenshot,
+  isFullPageWebScreenshot,
+  validateWebScreenshotMode,
+  DEFAULT_WEB_SCREENSHOT_MODE,
+  WEB_SCREENSHOT_MODE_SETTING,
 } from './commands/screenshot.js';
 import {
   enrichWebviewsMappingWithRects,
@@ -216,11 +220,13 @@ const CHROME_NO_PROXY: RouteMatcher[] = [
   ['GET', new RegExp('^/session/[^/]+/context')],
   ['GET', new RegExp('^/session/[^/]+/element/[^/]+/rect')],
   ['GET', new RegExp('^/session/[^/]+/ime/[^/]+')],
+  ['GET', new RegExp('^/session/[^/]+/network_connection')],
   ['GET', new RegExp('^/session/[^/]+/orientation')],
   ['GET', new RegExp('^/session/[^/]+/rotation')],
   ['POST', new RegExp('^/session/[^/]+/appium')],
   ['POST', new RegExp('^/session/[^/]+/context')],
   ['POST', new RegExp('^/session/[^/]+/ime/[^/]+')],
+  ['POST', new RegExp('^/session/[^/]+/network_connection')],
   ['POST', new RegExp('^/session/[^/]+/orientation')],
   ['POST', new RegExp('^/session/[^/]+/rotation')],
 
@@ -291,7 +297,11 @@ class AndroidUiautomator2Driver
     this._uiScrollableWarningShown = false;
 
     this.settings = new DeviceSettings(
-      {ignoreUnimportantViews: false, allowInvisibleElements: false},
+      {
+        ignoreUnimportantViews: false,
+        allowInvisibleElements: false,
+        [WEB_SCREENSHOT_MODE_SETTING]: DEFAULT_WEB_SCREENSHOT_MODE,
+      },
       this.onSettingsUpdate.bind(this),
     );
     // handle webview mechanics from AndroidDriver
@@ -314,6 +324,7 @@ class AndroidUiautomator2Driver
   }
 
   override async createSession(w3cCapabilities: W3CUiautomator2DriverCaps): Promise<any> {
+    const startup = sessionClaimHandler.beginStartup(this);
     try {
       const [sessionId, caps] = (await BaseDriver.prototype.createSession.call(
         this,
@@ -355,8 +366,8 @@ class AndroidUiautomator2Driver
       // @ts-expect-error do not put random stuff on opts
       this.opts.emPort = emPort;
 
-      await sessionClaimHandler.registerActiveSession(this);
       await sessionClaimHandler.claimSessionUdid(this);
+      startup.throwIfReplaced();
 
       // now that we know our java version and device info, we can create our
       // ADB instance
@@ -385,10 +396,13 @@ class AndroidUiautomator2Driver
         this.mjpegStream = new MJpegStream(this.opts.mjpegScreenshotUrl);
         await this.mjpegStream.start();
       }
+      startup.throwIfReplaced();
       return [sessionId, result];
     } catch (e) {
       await this.deleteSession();
       throw e;
+    } finally {
+      startup.finish();
     }
   }
 
@@ -423,9 +437,11 @@ class AndroidUiautomator2Driver
     await sessionClaimHandler.trackTeardown(this, async () => await this.teardownSession());
   }
 
-  async onSettingsUpdate() {
-    // intentionally do nothing here, since commands.updateSettings proxies
-    // settings to the uiauto2 server already
+  async onSettingsUpdate(name?: string, value?: unknown) {
+    // Settings are not applied here, since commands.updateSettings proxies them to the server already
+    if (name === WEB_SCREENSHOT_MODE_SETTING) {
+      validateWebScreenshotMode(value, this.log);
+    }
   }
 
   override proxyActive(_sessionId: string): boolean {
@@ -447,7 +463,7 @@ class AndroidUiautomator2Driver
     } else {
       this.jwpProxyAvoid = NO_PROXY;
     }
-    if (this.opts.nativeWebScreenshot) {
+    if (this.opts.nativeWebScreenshot || isFullPageWebScreenshot(this)) {
       this.jwpProxyAvoid = [...this.jwpProxyAvoid, ['GET', new RegExp('^/session/[^/]+/screenshot')]];
     }
 

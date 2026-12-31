@@ -85,11 +85,11 @@ class UIA2Proxy extends WebDriverProxy {
 }
 
 export class UiAutomator2Server {
-  public supportsTouchRelease = false;
   public readonly jwproxy: UIA2Proxy;
   public readonly proxyReqRes: typeof UIA2Proxy.prototype.proxyReqRes;
   public readonly proxyCommand: typeof UIA2Proxy.prototype.command;
 
+  private touchReleaseSupported = false;
   private startupHint?: string;
   private readonly host!: string;
   private readonly systemPort!: number;
@@ -100,6 +100,10 @@ export class UiAutomator2Server {
   private instrumentationClosed?: Promise<void>;
   private startupOutput: StartupOutput | null = null;
   private instrumentationProcess: SubProcess | null = null;
+
+  get supportsTouchRelease(): boolean {
+    return this.touchReleaseSupported;
+  }
 
   constructor(log: AppiumLogger, opts: UiAutomator2ServerOptions) {
     // Validate and assign required properties from UiAutomator2ServerOptions
@@ -178,7 +182,17 @@ export class UiAutomator2Server {
           timeoutCapName: 'uiautomator2ServerInstallTimeout',
         });
       };
-      await Promise.all(packagesInfo.map(({appPath}) => installPkg(appPath)));
+      // Both installs must settle before a failed startup can hand off the device.
+      const installs = packagesInfo.map(({appPath}) => installPkg(appPath));
+      const [firstFailure, ...otherFailures] = (await Promise.allSettled(installs)).filter(
+        (result) => result.status === 'rejected',
+      );
+      for (const {reason} of otherFailures) {
+        this.log.warn(`Additional server APK installation failure: ${String(reason)}`);
+      }
+      if (firstFailure) {
+        throw firstFailure.reason;
+      }
     }
 
     await this.verifyServicesAvailability();
@@ -267,7 +281,7 @@ export class UiAutomator2Server {
           );
         }
         if (status && !this.jwproxy.didInstrumentationExit) {
-          this.supportsTouchRelease = status.supportsTouchRelease === true;
+          this.touchReleaseSupported = status.supportsTouchRelease === true;
           this.logServerVersion(status);
         }
       }
@@ -327,9 +341,7 @@ export class UiAutomator2Server {
       this.log.warn(`Could not stop the instrumentation process. Original error: ${err.message}`);
     }
 
-    try {
-      await Promise.all([this.adb.forceStop(SERVER_PACKAGE_ID), this.adb.forceStop(SERVER_TEST_PACKAGE_ID)]);
-    } catch {}
+    await Promise.allSettled([this.adb.forceStop(SERVER_PACKAGE_ID), this.adb.forceStop(SERVER_TEST_PACKAGE_ID)]);
   }
 
   private readonly captureStartupHint = (line: string): void => {
@@ -530,9 +542,7 @@ export class UiAutomator2Server {
       this.log.debug(`No obsolete sessions have been detected (${e.message})`);
     }
 
-    try {
-      await Promise.all([this.adb.forceStop(SERVER_PACKAGE_ID), this.adb.forceStop(SERVER_TEST_PACKAGE_ID)]);
-    } catch {}
+    await Promise.allSettled([this.adb.forceStop(SERVER_PACKAGE_ID), this.adb.forceStop(SERVER_TEST_PACKAGE_ID)]);
     if (strictCleanup) {
       // https://github.com/appium/appium/issues/10749
       try {

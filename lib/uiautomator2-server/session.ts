@@ -239,7 +239,7 @@ export async function performExecution(
   await this.allocateSystemPort();
   await this.allocateMjpegServerPort();
 
-  const [uiautomator2] = await Promise.all([
+  const steps = [
     // set up the modified UiAutomator2 server etc
     this.initUiAutomator2Server(),
     (async () => {
@@ -261,7 +261,10 @@ export async function performExecution(
     // set up app under test
     // prepare our actual AUT, get it on the device, etc...
     this.initAUT(),
-  ]);
+  ] as const;
+  // A failed initializer must not release the device while its sibling is still installing an app.
+  await Promise.allSettled(steps);
+  const [uiautomator2] = await Promise.all(steps);
 
   // launch UiAutomator2 and wait till its online and we have a session
   await uiautomator2.startSession(capsWithSessionInfo);

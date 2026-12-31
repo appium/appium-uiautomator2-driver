@@ -126,7 +126,7 @@ Sends a sequence of key strokes to the active element.
 
 |Name|Type|Description|
 |--|--|--|
-|`value`|`string`|Keys to be sent|
+|`value`|`string` or `string[]`|Keys to be sent. The items of an array are joined into a single string.|
 
 #### Response
 
@@ -160,7 +160,8 @@ GET /session/:sessionId/element/:elementId/location_in_view
 
 > JSONWP documentation: [/session/:sessionId/element/:elementId/location_in_view](https://www.selenium.dev/documentation/legacy/json_wire_protocol/#sessionsessionidelementidlocation_in_view)
 
-Returns the element's location on the page screen once it has been scrolled into view.
+Returns the element's location on the page. The element is not scrolled into view, so the result is
+the same as for the [getLocation](#getlocation) endpoint.
 
 !!! warning "Deprecated"
 
@@ -216,13 +217,14 @@ The `location` parameter is an object with the following properties:
 
 |Name|Type|Description|
 |--|--|--|
-|`altitude`|`float`|Altitude of the device location|
+|`altitude?`|`float`|Altitude of the device location|
 |`latitude`|`float`|Latitude of the device location|
 |`longitude`|`float`|Longitude of the device location|
 
 #### Response
 
-`null`
+`Record<string, float>` - object containing the current `latitude`, `longitude` and `altitude` of the
+device
 
 ### getLog
 
@@ -367,7 +369,7 @@ POST /session/:sessionId/appium/stop_recording_screen
 
 Stops the active screen recording process started by [startRecordingScreen](#startrecordingscreen),
 either returning its payload or uploading it to a remote location. On emulators this functionality
-is only supported starting from Android 9 (Pie / API level 28).
+is only supported starting from Android 8 (Oreo / API level 27).
 
 #### Parameters
 
@@ -505,7 +507,7 @@ specified duration. The call is blocking.
 
 |Name|Type|Description|
 |--|--|--|
-|`seconds`|`float`|Number of seconds after which to restore the app to foreground. If set to `0` or a negative value, automatic restoration is skipped.|
+|`seconds`|`float`|Number of seconds after which to restore the app to foreground. If set to a negative value, automatic restoration is skipped. If set to `0`, the app is restored immediately.|
 
 #### Response
 
@@ -821,7 +823,7 @@ under the hood.
 POST /session/:sessionId/appium/element/:elementId/value
 ```
 
-Sets the value of an element using `adb`.
+Sends text to an element, without replacing its existing text.
 
 !!! warning "Deprecated"
 
@@ -844,12 +846,12 @@ Sets the value of an element using `adb`.
 POST /session/:sessionId/appium/element/:elementId/replace_value
 ```
 
-Replaces the value of an element using `adb`.
+Replaces the value of an element.
 
 !!! warning "Deprecated"
 
-    Please use the standard [Element Send Keys](https://appium.io/docs/en/latest/reference/api/webdriver/#setvalue)
-    endpoint instead
+    Please use the [`mobile: replaceElementValue`](./execute-methods.md#mobile-replaceelementvalue)
+    execute method instead
 
 #### Parameters
 

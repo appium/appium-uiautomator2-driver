@@ -224,7 +224,8 @@ The `location` parameter is an object with the following properties:
 #### Response
 
 `Record<string, float>` - object containing the current `latitude`, `longitude` and `altitude` of the
-device
+device. If the driver cannot read back the location, it returns near-zero values for all three
+coordinates.
 
 ### getLog
 
@@ -823,7 +824,7 @@ under the hood.
 POST /session/:sessionId/appium/element/:elementId/value
 ```
 
-Sends text to an element, without replacing its existing text.
+Sends text to an element, the same way as the standard Element Send Keys endpoint.
 
 !!! warning "Deprecated"
 

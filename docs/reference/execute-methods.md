@@ -2220,9 +2220,18 @@ Use [`mobile: scroll`](#mobile-scroll) to scroll in an explicit direction.
 
 ### `mobile: type`
 
-Types Unicode text into the focused input field. If a slow keyboard such as Gboard
-causes repeated characters, try this command. It temporarily switches to the Appium
-Settings Unicode IME and restores the previous keyboard afterward.
+Types the given string in the currently focused input field element.
+
+The standard [Element Send Keys endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#setvalue)
+targets an element by ID. `mobile: type` emulates keyboard input in the focused field
+and supports Unicode characters.
+
+The command temporarily switches to the Appium Settings Unicode IME, sends the text
+via `adb` and restores the previous keyboard. This can help if a slow keyboard such
+as Gboard causes repeated characters.
+
+Check the field value before retrying. `adb` can report success even if the field
+receives no text.
 
 #### Parameters
 
@@ -2232,8 +2241,7 @@ Settings Unicode IME and restores the previous keyboard afterward.
 
 #### Response
 
-`boolean` - `true` if the text was sent to ADB, `false` for an empty string.
-Check the field value before retrying. ADB can succeed even if the field receives no text.
+`boolean` - `true` if the text was sent to `adb`, `false` for an empty string
 
 ### `mobile: replaceElementValue`
 

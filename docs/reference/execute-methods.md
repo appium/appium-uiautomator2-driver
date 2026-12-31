@@ -2220,11 +2220,23 @@ Use [`mobile: scroll`](#mobile-scroll) to scroll in an explicit direction.
 
 ### `mobile: type`
 
-Types the given string in the currently focused input field element.
+Types Unicode text into the currently focused input field. Focus the field first
+and place the cursor where you want to insert the text.
 
-Unlike [the standard Element Send Keys endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#setvalue),
-this method emulates 'true' typing equivalent to an on-screen keyboard, and properly supports
-Unicode input characters.
+If you see repeated characters during key-by-key input with a slow keyboard such as
+Gboard, try `mobile: type` when the test only needs the resulting text. UiAutomator2
+temporarily selects the Appium Settings Unicode IME, sends the encoded text through
+ADB and then restores the previous input method. This lets you enter text without
+depending on the original keyboard to process each key.
+
+```javascript
+await driver.execute('mobile: type', {text: 'helloテスト'});
+```
+
+Switching input methods can affect keyboard visibility. Use
+[Element Send Keys](https://appium.io/docs/en/latest/reference/api/webdriver/#setvalue)
+to address a specific element without switching keyboards. Use the actual keyboard
+when testing its suggestions, composition or key handling.
 
 #### Parameters
 
@@ -2234,7 +2246,9 @@ Unicode input characters.
 
 #### Response
 
-`boolean` - `true` if text was successfully sent to `adb`, otherwise `false`
+`boolean` - `true` if the text was sent to ADB, `false` for an empty string.
+Delivery to ADB does not guarantee insertion. Check the field value before retrying
+to avoid entering the same text twice.
 
 ### `mobile: replaceElementValue`
 

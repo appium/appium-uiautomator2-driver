@@ -333,7 +333,7 @@ POST /session/:sessionId/appium/start_recording_screen
 ```
 
 Starts recording the device screen using Android's `screenrecord` tool. On emulators this
-functionality is only supported starting from Android 8 (Oreo / API level 27). The recording can be
+functionality is only supported starting from Android 8.1 (Oreo / API level 27). The recording can be
 stopped either using the [stopRecordingScreen](#stoprecordingscreen) endpoint, or by stopping the
 session itself.
 
@@ -370,7 +370,7 @@ POST /session/:sessionId/appium/stop_recording_screen
 
 Stops the active screen recording process started by [startRecordingScreen](#startrecordingscreen),
 either returning its payload or uploading it to a remote location. On emulators this functionality
-is only supported starting from Android 8 (Oreo / API level 27).
+is only supported starting from Android 8.1 (Oreo / API level 27).
 
 #### Parameters
 
@@ -824,7 +824,8 @@ under the hood.
 POST /session/:sessionId/appium/element/:elementId/value
 ```
 
-Sends text to an element, the same way as the standard Element Send Keys endpoint.
+Sends text to an element. In the native context, this works the same way as the standard Element Send
+Keys endpoint.
 
 !!! warning "Deprecated"
 
@@ -835,7 +836,7 @@ Sends text to an element, the same way as the standard Element Send Keys endpoin
 
 |Name|Type|Description|
 |--|--|--|
-|`text`|`string`|Text to send to an element|
+|`text`|`string` or `string[]`|Text to send to an element. The items of an array are joined into a single string.|
 
 #### Response
 
@@ -858,7 +859,7 @@ Replaces the value of an element.
 
 |Name|Type|Description|
 |--|--|--|
-|`text`|`string`|Text to send to an element, replacing existing text|
+|`text`|`string` or `string[]`|Text to send to an element, replacing existing text. The items of an array are joined into a single string.|
 
 #### Response
 

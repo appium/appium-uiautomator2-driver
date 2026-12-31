@@ -73,6 +73,62 @@ describe('Find', function () {
       assert.equal(proxyCall()[0], '/appium/element/el2/first_visible');
     });
 
+    it('should keep the first visible child selector when it is part of a longer expression', async function () {
+      for (const selector of [
+        '/*[@firstVisible="true"]/*[@text="Settings"]',
+        '//android.widget.ListView/*[@firstVisible="true"]',
+        '(/*[@firstVisible="true"])[1]',
+      ]) {
+        await driver.doFindElementOrEls({
+          strategy: 'xpath',
+          selector,
+          context: 'el1',
+          multiple: false,
+        });
+        assert.equal(proxyCall()[0], '/element');
+        assert.equal(proxyCall()[1], 'POST');
+        assert.equal(proxyCall()[2].context, 'el1');
+        assert.equal(proxyCall()[2].strategy, 'xpath');
+        assert.equal(proxyCall()[2].selector, selector);
+      }
+      await driver.doFindElementOrEls({
+        strategy: 'xpath',
+        selector: '/*[@firstVisible="true"]/*[@text="Settings"]',
+        context: 'el1',
+        multiple: true,
+      });
+      assert.equal(proxyCall()[0], '/elements');
+      assert.equal(proxyCall()[1], 'POST');
+      assert.equal(proxyCall()[2].context, 'el1');
+      assert.equal(proxyCall()[2].strategy, 'xpath');
+      assert.equal(proxyCall()[2].selector, '/*[@firstVisible="true"]/*[@text="Settings"]');
+    });
+
+    it('should not use the first visible child endpoint without a context element', async function () {
+      for (const context of ['', undefined as unknown as string]) {
+        await driver.doFindElementOrEls({
+          strategy: 'xpath',
+          selector: '/*[@firstVisible="true"]',
+          context,
+          multiple: false,
+        });
+        assert.equal(proxyCall()[0], '/element');
+        assert.equal(proxyCall()[1], 'POST');
+        assert.equal(proxyCall()[2].strategy, 'xpath');
+        assert.equal(proxyCall()[2].selector, '/*[@firstVisible="true"]');
+      }
+      await driver.doFindElementOrEls({
+        strategy: 'xpath',
+        selector: '/*[@firstVisible="true"]',
+        context: '',
+        multiple: true,
+      });
+      assert.equal(proxyCall()[0], '/elements');
+      assert.equal(proxyCall()[1], 'POST');
+      assert.equal(proxyCall()[2].strategy, 'xpath');
+      assert.equal(proxyCall()[2].selector, '/*[@firstVisible="true"]');
+    });
+
     it('should turn the exact scrollable selector into a predicate string', async function () {
       await driver.doFindElementOrEls({
         strategy: 'xpath',

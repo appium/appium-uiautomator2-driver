@@ -16,6 +16,7 @@ interface Report {
     actionIndex: number;
     buttonState: number;
     downTime: number;
+    eventTime: number;
     pointers: {id: number; toolType: number; pressure: number; x: number; y: number}[];
   }[];
 }
@@ -88,6 +89,26 @@ describe('native W3C pointer state', function () {
       {...touch, id: 'second', actions: [await point('input_pad'), down]},
     ]);
   }
+
+  it('delivers consecutive taps with and without a pause', async function () {
+    const move = await point('input_check');
+    const pause = {type: 'pause', duration: 100} as const;
+    await driver.performActions([{...touch, id: 'repeat', actions: [move, down, up, down, up, pause, down, up]}]);
+
+    const {events, clicks, activePointers} = await updateReport('input_read');
+    assert.equal(clicks, 3);
+    assert.equal(activePointers, 0);
+    assert.equal(events.length, 6);
+    for (let i = 0; i < events.length; i += 2) {
+      const press = events[i];
+      const lift = events[i + 1];
+      assert.equal(press.action, 'ACTION_DOWN');
+      assert.equal(lift.action, 'ACTION_UP');
+      assert.equal(press.downTime, lift.downTime);
+    }
+    const elapsed = events[4].eventTime - events[3].eventTime;
+    assert.ok(elapsed >= pause.duration, `Third tap followed the release after ${elapsed}ms`);
+  });
 
   it('keeps the source ID when converting mouse input to native touch', async function () {
     const move = await point('input_check');

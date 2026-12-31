@@ -115,6 +115,18 @@ describe('css-converter.js', function () {
         assert.deepStrictEqual(await cssToNativeLocator(cssSelector, appPackage), {strategy, selector});
       });
     }
+
+    const unqualifiedCases: Array<[string, string, string]> = [
+      ['#submit', PREDICATE_STRATEGY, "resource-id == 'submit'"],
+      ['*[id=submit]', PREDICATE_STRATEGY, "resource-id == 'submit'"],
+      ['#list > *[id=submit]', CLASS_CHAIN_STRATEGY, "**/*[`resource-id == 'list'`]/*[`resource-id == 'submit'`]"],
+      ['*[id="com.android.settings:id/title"]', PREDICATE_STRATEGY, "resource-id == 'com.android.settings:id/title'"],
+    ];
+    for (const [cssSelector, strategy, selector] of unqualifiedCases) {
+      it(`should convert '${cssSelector}' to '${selector}' if the id autocompletion is disabled`, async function () {
+        assert.deepStrictEqual(await cssToNativeLocator(cssSelector, appPackage, true), {strategy, selector});
+      });
+    }
   });
   describe('unsupported css', function () {
     const testCases: Array<[string, string]> = [

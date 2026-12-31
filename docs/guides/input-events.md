@@ -29,18 +29,8 @@ of each action could be found either in the Android documentation or in the OS s
 
 ## Pointer types in native W3C actions
 
-Use `parameters.pointerType: "pen"` for stylus input. Keep the same source ID and
-repeat `"pen"` in each request, including the release. Android apps can distinguish
-the stylus via `MotionEvent.TOOL_TYPE_STYLUS`.
-
-Use `button: 0` for the pen tip. Android reports contact through the motion action
-and leaves `buttonState` at zero. Use `button: 2` for the barrel button. While held,
-it sets [`BUTTON_STYLUS_PRIMARY`](https://developer.android.com/reference/android/view/MotionEvent#BUTTON_STYLUS_PRIMARY)
-(32). Use the same [button number](https://www.w3.org/TR/pointerevents/#the-button-property)
-for `pointerDown` and `pointerUp`.
-
-For finger gestures, use `"touch"`. The driver also converts `"mouse"` and omitted
-pointer types to touch for clients that default to a mouse. Wheel input is unchanged.
+See [W3C Actions in native Android contexts](actions.md#pointer-input-through-appium)
+for the pointer types sent through Appium, stylus buttons and direct server behavior.
 
 ## Simulating a Single Tap
 

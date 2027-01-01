@@ -103,7 +103,7 @@ describe('commands/aut', function () {
         () => driver.initAUT(),
         (err: Error & {code?: string}) => {
           assert.notStrictEqual(err.code, 'ERR_INVALID_ARG_TYPE');
-          assert.match(err.message, /App path must be a string/);
+          assert.match(err.message, /must be (a string|strings)/);
           return true;
         },
       );

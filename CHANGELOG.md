@@ -1,3 +1,13 @@
+## [10.13.5](https://github.com/appium/appium-uiautomator2-driver/compare/v10.13.4...v10.13.5) (2027-01-01)
+
+### Bug Fixes
+
+* do not pull a running recording from the device when the session ends ([#1157](https://github.com/appium/appium-uiautomator2-driver/issues/1157)) ([c68c965](https://github.com/appium/appium-uiautomator2-driver/commit/c68c965288c84b3240e13ae38d3d93b729c03a98))
+
+### Code Refactoring
+
+* gather the capability checks in lib/capabilities ([#1164](https://github.com/appium/appium-uiautomator2-driver/issues/1164)) ([c656c32](https://github.com/appium/appium-uiautomator2-driver/commit/c656c328eaae138714224e87f679c60cdd02a9aa))
+
 ## [10.13.4](https://github.com/appium/appium-uiautomator2-driver/compare/v10.13.3...v10.13.4) (2026-12-30)
 
 ### Bug Fixes

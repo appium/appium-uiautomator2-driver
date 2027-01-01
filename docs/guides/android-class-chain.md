@@ -213,14 +213,9 @@ To migrate existing XPath locators to `-android class chain`, you can use the th
 It needs no installation:
 
 ```bash
-# show the changes, write nothing
-npx xpath-to-android-class-chain ./tests
-
-# save only the exact conversions
-npx xpath-to-android-class-chain ./tests --write
-
-# also save the approximate ones, after reading their warnings
-npx xpath-to-android-class-chain ./tests --write --loose
+npx xpath-to-android-class-chain ./tests                  # show the changes, write nothing
+npx xpath-to-android-class-chain ./tests --write          # save only the exact conversions
+npx xpath-to-android-class-chain ./tests --write --loose  # also save the close ones, see their warnings
 ```
 
 Locators it cannot convert are left unchanged and reported with the reason.

@@ -206,4 +206,10 @@ the median times were about:
 So looking up a single element is about as fast as with [`-android uiautomator`](../reference/locator-strategies.md#uiautomator),
 and the lookups of multiple elements are faster than with both alternatives.
 
+## Migrating from XPath
+
+To migrate existing XPath locators to `-android class chain`, you can use the third-party
+[xpath-to-android-class-chain](https://github.com/domovou69/xpath-to-android-class-chain) converter,
+which flags locators it could only convert approximately and skips those it cannot convert.
+
 [^parent]: The element type is omitted for this axis, same as for its XPath equivalent

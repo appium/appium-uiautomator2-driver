@@ -209,7 +209,20 @@ and the lookups of multiple elements are faster than with both alternatives.
 ## Migrating from XPath
 
 To migrate existing XPath locators to `-android class chain`, you can use the third-party
-[xpath-to-android-class-chain](https://github.com/domovou69/xpath-to-android-class-chain) converter,
-which flags locators it could only convert approximately and skips those it cannot convert.
+[xpath-to-android-class-chain](https://github.com/domovou69/xpath-to-android-class-chain) converter.
+It needs no installation:
+
+```bash
+# show the changes, write nothing
+npx xpath-to-android-class-chain ./tests
+
+# save only the exact conversions
+npx xpath-to-android-class-chain ./tests --write
+
+# also save the approximate ones, after reading their warnings
+npx xpath-to-android-class-chain ./tests --write --loose
+```
+
+Locators it cannot convert are left unchanged and reported with the reason.
 
 [^parent]: The element type is omitted for this axis, same as for its XPath equivalent

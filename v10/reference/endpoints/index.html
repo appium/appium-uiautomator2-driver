@@ -4782,8 +4782,8 @@ window</p>
 <tbody>
 <tr>
 <td><code>value</code></td>
-<td><code>string</code></td>
-<td>Keys to be sent</td>
+<td><code>string</code> or <code>string[]</code></td>
+<td>Keys to be sent. The items of an array are joined into a single string.</td>
 </tr>
 </tbody>
 </table>
@@ -4810,7 +4810,8 @@ coordinates</p>
 <blockquote>
 <p>JSONWP documentation: <a href="https://www.selenium.dev/documentation/legacy/json_wire_protocol/#sessionsessionidelementidlocation_in_view">/session/:sessionId/element/:elementId/location_in_view</a></p>
 </blockquote>
-<p>Returns the element's location on the page screen once it has been scrolled into view.</p>
+<p>Returns the element's location on the page. The element is not scrolled into view, so the result is
+the same as for the <a href="#getlocation">getLocation</a> endpoint.</p>
 <div class="admonition warning">
 <p class="admonition-title">Deprecated</p>
 <p>Please use the standard <a href="https://appium.io/docs/en/latest/reference/api/webdriver/#getelementrect">Get Element Rect</a>
@@ -4873,7 +4874,7 @@ method instead</p>
 </thead>
 <tbody>
 <tr>
-<td><code>altitude</code></td>
+<td><code>altitude?</code></td>
 <td><code>float</code></td>
 <td>Altitude of the device location</td>
 </tr>
@@ -4890,7 +4891,9 @@ method instead</p>
 </tbody>
 </table>
 <h4 id="response_10">Response<a class="headerlink" href="#response_10" title="Permanent link">&para;</a></h4>
-<p><code>null</code></p>
+<p><code>Record&lt;string, float&gt;</code> - object containing the current <code>latitude</code>, <code>longitude</code> and <code>altitude</code> of the
+device. If the driver cannot read back the location, it returns near-zero values for all three
+coordinates.</p>
 <h3 id="getlog">getLog<a class="headerlink" href="#getlog" title="Permanent link">&para;</a></h3>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>POST /session/:sessionId/log
 </span></code></pre></div>
@@ -5047,7 +5050,7 @@ method instead</p>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-15-1"><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a>POST /session/:sessionId/appium/start_recording_screen
 </span></code></pre></div>
 <p>Starts recording the device screen using Android's <code>screenrecord</code> tool. On emulators this
-functionality is only supported starting from Android 8 (Oreo / API level 27). The recording can be
+functionality is only supported starting from Android 8.1 (Oreo / API level 27). The recording can be
 stopped either using the <a href="#stoprecordingscreen">stopRecordingScreen</a> endpoint, or by stopping the
 session itself.</p>
 <h4 id="parameters_5">Parameters<a class="headerlink" href="#parameters_5" title="Permanent link">&para;</a></h4>
@@ -5115,7 +5118,7 @@ currently running screenrecord process.</p>
 </span></code></pre></div>
 <p>Stops the active screen recording process started by <a href="#startrecordingscreen">startRecordingScreen</a>,
 either returning its payload or uploading it to a remote location. On emulators this functionality
-is only supported starting from Android 9 (Pie / API level 28).</p>
+is only supported starting from Android 8.1 (Oreo / API level 27).</p>
 <h4 id="parameters_6">Parameters<a class="headerlink" href="#parameters_6" title="Permanent link">&para;</a></h4>
 <table>
 <thead>
@@ -5350,7 +5353,7 @@ method instead</p>
 <tr>
 <td><code>seconds</code></td>
 <td><code>float</code></td>
-<td>Number of seconds after which to restore the app to foreground. If set to <code>0</code> or a negative value, automatic restoration is skipped.</td>
+<td>Number of seconds after which to restore the app to foreground. If set to a negative value, automatic restoration is skipped. If set to <code>0</code>, the app is restored immediately.</td>
 </tr>
 </tbody>
 </table>
@@ -5711,7 +5714,8 @@ instead</p>
 <h3 id="setvalueimmediate">setValueImmediate<a class="headerlink" href="#setvalueimmediate" title="Permanent link">&para;</a></h3>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-36-1"><a id="__codelineno-36-1" name="__codelineno-36-1" href="#__codelineno-36-1"></a>POST /session/:sessionId/appium/element/:elementId/value
 </span></code></pre></div>
-<p>Sets the value of an element using <code>adb</code>.</p>
+<p>Sends text to an element. In the native context, this works the same way as the standard Element Send
+Keys endpoint.</p>
 <div class="admonition warning">
 <p class="admonition-title">Deprecated</p>
 <p>Please use the standard <a href="https://appium.io/docs/en/latest/reference/api/webdriver/#setvalue">Element Send Keys</a>
@@ -5729,8 +5733,8 @@ endpoint instead</p>
 <tbody>
 <tr>
 <td><code>text</code></td>
-<td><code>string</code></td>
-<td>Text to send to an element</td>
+<td><code>string</code> or <code>string[]</code></td>
+<td>Text to send to an element. The items of an array are joined into a single string.</td>
 </tr>
 </tbody>
 </table>
@@ -5739,11 +5743,11 @@ endpoint instead</p>
 <h3 id="replacevalue">replaceValue<a class="headerlink" href="#replacevalue" title="Permanent link">&para;</a></h3>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-37-1"><a id="__codelineno-37-1" name="__codelineno-37-1" href="#__codelineno-37-1"></a>POST /session/:sessionId/appium/element/:elementId/replace_value
 </span></code></pre></div>
-<p>Replaces the value of an element using <code>adb</code>.</p>
+<p>Replaces the value of an element.</p>
 <div class="admonition warning">
 <p class="admonition-title">Deprecated</p>
-<p>Please use the standard <a href="https://appium.io/docs/en/latest/reference/api/webdriver/#setvalue">Element Send Keys</a>
-endpoint instead</p>
+<p>Please use the <a href="../execute-methods/#mobile-replaceelementvalue"><code>mobile: replaceElementValue</code></a>
+execute method instead</p>
 </div>
 <h4 id="parameters_18">Parameters<a class="headerlink" href="#parameters_18" title="Permanent link">&para;</a></h4>
 <table>
@@ -5757,8 +5761,8 @@ endpoint instead</p>
 <tbody>
 <tr>
 <td><code>text</code></td>
-<td><code>string</code></td>
-<td>Text to send to an element, replacing existing text</td>
+<td><code>string</code> or <code>string[]</code></td>
+<td>Text to send to an element, replacing existing text. The items of an array are joined into a single string.</td>
 </tr>
 </tbody>
 </table>
@@ -5784,7 +5788,7 @@ endpoint instead</p>
     <span class="md-icon" title="Last update">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M21 13.1c-.1 0-.3.1-.4.2l-1 1 2.1 2.1 1-1c.2-.2.2-.6 0-.8l-1.3-1.3c-.1-.1-.2-.2-.4-.2m-1.9 1.8-6.1 6V23h2.1l6.1-6.1zM12.5 7v5.2l4 2.4-1 1L11 13V7zM11 21.9c-5.1-.5-9-4.8-9-9.9C2 6.5 6.5 2 12 2c5.3 0 9.6 4.1 10 9.3-.3-.1-.6-.2-1-.2s-.7.1-1 .2C19.6 7.2 16.2 4 12 4c-4.4 0-8 3.6-8 8 0 4.1 3.1 7.5 7.1 7.9l-.1.2z"/></svg>
     </span>
-    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="December 20, 2026 18:33:12 UTC"><span class="timeago" datetime="2026-12-20T18:33:12+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="December 20, 2026 18:33:12 UTC">2026-12-20</span>
+    <span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-timeago" title="January 1, 2027 10:52:14 UTC"><span class="timeago" datetime="2027-01-01T10:52:14+00:00" locale="en"></span></span><span class="git-revision-date-localized-plugin git-revision-date-localized-plugin-iso_date" title="January 1, 2027 10:52:14 UTC">2027-01-01</span>
   </span>
 
     

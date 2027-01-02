@@ -65,6 +65,7 @@ nav:
           - guides/multiwindow.md
           - guides/unlock.md
           - guides/scheduled-actions.md
+          - guides/actions.md
           - guides/input-events.md
   - Troubleshooting: troubleshooting/index.md
   - contributing.md

@@ -34,9 +34,9 @@ model {
       description 'The BiDi events the driver can emit, declared for the Appium server.'
       metadata { paths 'lib/bidi-event-map.ts' }
     }
-    constraints = component 'constraints.ts' {
-      description 'Capability constraints of the driver and the types derived from them.'
-      metadata { paths 'lib/constraints.ts' }
+    capabilities = component 'capabilities' {
+      description 'Capability constraints and types, and the session capability checks. Knows nothing about the driver class or its commands.'
+      metadata { paths 'lib/capabilities/**' }
     }
     method-map = component 'method-map.ts' {
       description 'The WebDriver routes the driver adds on top of the base protocol.'
@@ -51,7 +51,7 @@ model {
       metadata { paths 'lib/extensions.ts' }
     }
     types = component 'types.ts' {
-      description 'Shared driver types (capabilities, options, session info).'
+      description 'Shared driver types (session info, device details, settings).'
       metadata { paths 'lib/types.ts' }
     }
     index = component 'index.ts' {
@@ -66,8 +66,8 @@ model {
   appium-uiautomator2-driver.commands -> appium-uiautomator2-driver.uiautomator2-server
   appium-uiautomator2-driver.commands -> appium-uiautomator2-driver.utils
   appium-uiautomator2-driver.driver -> appium-uiautomator2-driver.bidi-event-map
+  appium-uiautomator2-driver.driver -> appium-uiautomator2-driver.capabilities
   appium-uiautomator2-driver.driver -> appium-uiautomator2-driver.commands
-  appium-uiautomator2-driver.driver -> appium-uiautomator2-driver.constraints
   appium-uiautomator2-driver.driver -> appium-uiautomator2-driver.execute-method-map
   appium-uiautomator2-driver.driver -> appium-uiautomator2-driver.method-map
   appium-uiautomator2-driver.driver -> appium-uiautomator2-driver.session-claim-handler
@@ -76,8 +76,8 @@ model {
   appium-uiautomator2-driver.driver -> appium-uiautomator2-driver.utils
   appium-uiautomator2-driver.index -> appium-uiautomator2-driver.driver
   appium-uiautomator2-driver.session-claim-handler -> appium-uiautomator2-driver.driver
+  appium-uiautomator2-driver.types -> appium-uiautomator2-driver.capabilities
   appium-uiautomator2-driver.types -> appium-uiautomator2-driver.commands
-  appium-uiautomator2-driver.types -> appium-uiautomator2-driver.constraints
   appium-uiautomator2-driver.uiautomator2-server -> appium-uiautomator2-driver.driver
   appium-uiautomator2-driver.uiautomator2-server -> appium-uiautomator2-driver.types
   appium-uiautomator2-driver.utils -> appium-uiautomator2-driver.extensions

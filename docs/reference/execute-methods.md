@@ -666,7 +666,8 @@ An object with the following properties:
 Starts recording the device screen and audio using Android's [Media Projection](https://developer.android.com/reference/android/media/projection/MediaProjection)
 API. Only supported since Android 10 (Q / API level 29). Recording can be stopped using the
 [`mobile: stopMediaProjectionRecording`](#mobile-stopmediaprojectionrecording)
-execute method.
+execute method. If the session ends first, the recording is stopped, and its file stays on the device
+until the next recording starts.
 
 #### Parameters
 
@@ -1973,9 +1974,8 @@ device screen coordinates
 
 ## Gestures
 
-For information about automating more complicated gestures than the ones listed below, refer to the
-[Automating Complex Gestures with the W3C Actions API](https://www.headspin.io/blog/automating-complex-gestures-with-the-w3c-actions-api)
-and [Android Input Events](../guides/input-events.md) guides.
+For more complex gestures, see [W3C Actions](../guides/actions.md) and
+[Android Input Events](../guides/input-events.md).
 
 ### `mobile: clickGesture`
 
@@ -2222,9 +2222,16 @@ Use [`mobile: scroll`](#mobile-scroll) to scroll in an explicit direction.
 
 Types the given string in the currently focused input field element.
 
-Unlike [the standard Element Send Keys endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#setvalue),
-this method emulates 'true' typing equivalent to an on-screen keyboard, and properly supports
-Unicode input characters.
+The standard [Element Send Keys endpoint](https://appium.io/docs/en/latest/reference/api/webdriver/#setvalue)
+targets an element by ID. `mobile: type` emulates keyboard input in the focused field
+and supports Unicode characters.
+
+The command temporarily switches to the Appium Settings Unicode IME, sends the text
+via `adb` and restores the previous keyboard. This can help if a slow keyboard such
+as Gboard causes repeated characters.
+
+Check the field value before retrying. `adb` can report success even if the field
+receives no text.
 
 #### Parameters
 
@@ -2234,7 +2241,7 @@ Unicode input characters.
 
 #### Response
 
-`boolean` - `true` if text was successfully sent to `adb`, otherwise `false`
+`boolean` - `true` if the text was sent to `adb`, `false` for an empty string
 
 ### `mobile: replaceElementValue`
 

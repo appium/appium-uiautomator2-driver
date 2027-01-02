@@ -1,4 +1,6 @@
 import type {StringRecord} from '@appium/types';
+import {errors} from 'appium/driver.js';
+import {util} from 'appium/support.js';
 
 import type {AndroidUiautomator2Driver} from '../driver.js';
 import type {ActionResult} from './types.js';
@@ -70,19 +72,38 @@ export async function mobileUnscheduleAction(this: AndroidUiautomator2Driver, na
 
 /**
  * Performs a sequence of actions.
- * @param actions - Array of action objects to perform. Pointer actions are automatically converted to touch type.
+ * @param actions - The driver converts all pointer sources to touch unless
+ * `useNativePointerTypes` is enabled. An omitted pointer type always defaults to touch.
+ * @throws {errors.InvalidArgumentError} If native types are enabled and pointer
+ * parameters are malformed or the pointer type is unknown.
  */
 export async function performActions(this: AndroidUiautomator2Driver, actions: StringRecord[]): Promise<void> {
-  // Selenium defaults to mouse. Keep the source ID so a later request can continue the touch.
-  const normalizedActions = actions.map((action) =>
-    action.type === 'pointer' ? {...action, parameters: {pointerType: 'touch'}} : action,
-  );
-  this.log.debug(`Preprocessed actions: ${JSON.stringify(normalizedActions, null, '  ')}`);
+  const normalizedActions = actions.map((action) => {
+    if (action?.type !== 'pointer') {
+      return action;
+    }
+    // Some clients use mouse for finger gestures. Only opt-in sessions use the supplied type.
+    if (!this.opts.useNativePointerTypes) {
+      return {...action, parameters: {pointerType: 'touch'}};
+    }
+    const {parameters = {}} = action;
+    if (!util.isPlainObject(parameters)) {
+      throw new errors.InvalidArgumentError('Pointer parameters must be an object');
+    }
+    const {pointerType} = parameters;
+    if (pointerType === undefined) {
+      return {...action, parameters: {...parameters, pointerType: 'touch'}};
+    }
+    if (pointerType !== 'touch' && pointerType !== 'mouse' && pointerType !== 'pen') {
+      throw new errors.InvalidArgumentError('pointerType must be touch, mouse or pen');
+    }
+    return action;
+  });
   await this.uiautomator2.jwproxy.command('/actions', 'POST', {actions: normalizedActions});
 }
 
 /**
- * Lift any fingers left down by earlier W3C actions.
+ * Release pointers held by earlier W3C actions.
  */
 export async function releaseActions(this: AndroidUiautomator2Driver): Promise<void> {
   // Older servers have no DELETE /actions route, including devices with a preinstalled server.

@@ -1,17 +1,9 @@
-import type {DriverCaps, DriverOpts, W3CDriverCaps} from '@appium/types';
-
+import type {Uiautomator2DriverCaps} from './capabilities/types.js';
 import type {RelativeRect, WebScreenshotMode} from './commands/types.js';
-import type {Uiautomator2Constraints} from './constraints.js';
 
 declare const emptyObjectSymbol: unique symbol;
 
 export type EmptyObject = {[emptyObjectSymbol]?: never};
-
-export type Uiautomator2DriverOpts = DriverOpts<Uiautomator2Constraints>;
-
-export type Uiautomator2DriverCaps = DriverCaps<Uiautomator2Constraints>;
-
-export type W3CUiautomator2DriverCaps = W3CDriverCaps<Uiautomator2Constraints>;
 
 export interface Uiautomator2SessionInfo {
   deviceName: string;

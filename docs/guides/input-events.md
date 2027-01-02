@@ -117,9 +117,7 @@ The following items are supported:
 
 ## Further Reading
 
-Unfortunately, there is not much detailed information on this topic. The only reliable source of
-information is Android OS sources. Consider visiting the following resources:
-
+- [W3C Actions](actions.md) explains how to time gestures, select a pointer type and release held inputs.
 - <https://android.googlesource.com/platform/frameworks/base/+/master/core/java/android/view/ViewConfiguration.java>
 - <https://android.googlesource.com/platform/frameworks/uiautomator/+/refs/heads/master>
 - <https://github.com/appium/appium-android/tree/main/packages/uiautomator2-server/app/src/main/java/io/appium/uiautomator2/utils/w3c>

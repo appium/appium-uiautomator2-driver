@@ -247,7 +247,7 @@ The UiAutomator2 driver provides multiple options for automating touch gestures:
 - For simple gestures, like swipe, scroll, drag, double click, fling or pinch, use the supported
 [gesture execute methods](../reference/execute-methods.md#gestures)
 - Scrolling to an element can be automated with `mobile: scroll`, see [Migrating from UiScrollable and UiSelector](../guides/migrating-from-uiscrollable.md). The older [UiScrollable-based UiAutomator locators](../guides/uiautomator-locator-strategy.md) also work, but are going to be removed by Google
-- For more sophisticated gestures, consider using [W3C actions](https://w3c.github.io/webdriver/#actions)
+- For more sophisticated gestures, consider using [W3C Actions](../guides/actions.md)
 - To emulate a mouse wheel, use the `wheel` input source of W3C actions, see [Mouse Wheel Scrolling](../guides/input-events.md#mouse-wheel-scrolling)
 
 If the action code in the client source looks good and satisfies the above requirements, but its

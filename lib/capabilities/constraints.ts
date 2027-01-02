@@ -27,6 +27,9 @@ const UIAUTOMATOR2_CONSTRAINTS = {
   skipServerInstallation: {
     isBoolean: true,
   },
+  useNativePointerTypes: {
+    isBoolean: true,
+  },
   disableSuppressAccessibilityService: {
     isBoolean: true,
   },

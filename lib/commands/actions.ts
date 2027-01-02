@@ -1,5 +1,4 @@
 import type {StringRecord} from '@appium/types';
-import {errors} from 'appium/driver.js';
 
 import type {AndroidUiautomator2Driver} from '../driver.js';
 import type {ActionResult} from './types.js';
@@ -70,33 +69,14 @@ export async function mobileUnscheduleAction(this: AndroidUiautomator2Driver, na
 }
 
 /**
- * Performs a sequence of actions.
- * @param actions - Array of action objects to perform. Pointer actions are automatically converted to touch type.
+ * Performs a sequence of native actions on the device server.
+ * @param actions - Array of action sources to perform.
  */
 export async function performActions(this: AndroidUiautomator2Driver, actions: StringRecord[]): Promise<void> {
-  if (!Array.isArray(actions)) {
-    throw new errors.InvalidArgumentError('actions must be an array');
-  }
-  // Selenium defaults to mouse. Keep the source ID so a later request can continue the touch.
-  const normalizedActions = actions.map((action, index) => {
-    if (!action || typeof action !== 'object' || Array.isArray(action)) {
-      throw new errors.InvalidArgumentError(`actions[${index}] must be an object`);
-    }
-    if (action.type !== 'pointer') {
-      return action;
-    }
-    // Validate before the native touch conversion replaces the caller's parameters.
-    const {parameters = {}} = action;
-    if (!parameters || typeof parameters !== 'object' || Array.isArray(parameters)) {
-      throw new errors.InvalidArgumentError(`actions[${index}].parameters must be an object`);
-    }
-    if (Object.hasOwn(parameters, 'pointerType') && !['mouse', 'pen', 'touch'].includes(parameters.pointerType)) {
-      throw new errors.InvalidArgumentError(`actions[${index}].parameters.pointerType must be mouse, pen or touch`);
-    }
-    return {...action, parameters: {pointerType: 'touch'}};
+  const {supportsActionsPointerPolicy, jwproxy} = this.uiautomator2;
+  await jwproxy.command('/actions', 'POST', {
+    actions: supportsActionsPointerPolicy ? actions : toLegacyTouchActions(actions),
   });
-  this.log.debug(`Preprocessed actions: ${JSON.stringify(normalizedActions, null, '  ')}`);
-  await this.uiautomator2.jwproxy.command('/actions', 'POST', {actions: normalizedActions});
 }
 
 /**
@@ -107,4 +87,14 @@ export async function releaseActions(this: AndroidUiautomator2Driver): Promise<v
   if (this.uiautomator2.supportsTouchRelease) {
     await this.uiautomator2.jwproxy.command('/actions', 'DELETE');
   }
+}
+
+function toLegacyTouchActions(actions: StringRecord[]): StringRecord[] {
+  if (!Array.isArray(actions)) {
+    return actions;
+  }
+  // Older servers need pointer sources mapped to touch for clients that default to mouse.
+  return actions.map((action) =>
+    action?.type === 'pointer' ? {...action, parameters: {pointerType: 'touch'}} : action,
+  );
 }

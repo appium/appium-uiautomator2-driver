@@ -233,6 +233,45 @@ describe('UiAutomator2Server', function () {
       assert.equal(server.supportsTouchRelease, false);
     });
 
+    for (const useNativePointerTypes of [undefined, false, true]) {
+      it(`sends the negotiated pointer policy for useNativePointerTypes=${useNativePointerTypes}`, async function () {
+        const caps = useNativePointerTypes === undefined ? {} : {useNativePointerTypes};
+        command.withArgs('/status').resolves({ready: true, supportsActionsPointerPolicy: true});
+
+        assert.equal(server.supportsActionsPointerPolicy, false);
+        await server.startSession(caps);
+        assert.equal(server.supportsActionsPointerPolicy, true);
+        sinon.assert.calledWithExactly(command, '/session', 'POST', {
+          capabilities: {firstMatch: [{useNativePointerTypes: useNativePointerTypes === true}], alwaysMatch: {}},
+        });
+      });
+    }
+
+    it('does not send a pointer policy when the ready server does not advertise support', async function () {
+      const status = command.withArgs('/status');
+      status.onFirstCall().resolves({ready: false, supportsActionsPointerPolicy: true});
+      status.onSecondCall().resolves({ready: true});
+      await settle(server.startSession({skipServerInstallation: true, useNativePointerTypes: false}));
+
+      assert.equal(server.supportsActionsPointerPolicy, false);
+      sinon.assert.calledWithExactly(command, '/session', 'POST', {
+        capabilities: {firstMatch: [{skipServerInstallation: true}], alwaysMatch: {}},
+      });
+    });
+
+    it('cleans up if a preinstalled server cannot honor the pointer policy opt-in', async function () {
+      command.withArgs('/status').resolves({ready: true});
+      await assert.rejects(
+        server.startSession({skipServerInstallation: true, useNativePointerTypes: true}),
+        /appium:useNativePointerTypes requires a UiAutomator2 server that advertises supportsActionsPointerPolicy/,
+      );
+
+      sinon.assert.notCalled(command.withArgs('/session'));
+      sinon.assert.calledOnce(processes[0].stop);
+      sinon.assert.calledTwice(adb.forceStop.withArgs('io.appium.uiautomator2.server'));
+      sinon.assert.calledTwice(adb.forceStop.withArgs('io.appium.uiautomator2.server.test'));
+    });
+
     it('reports the running version once the server is ready', async function () {
       const status = command.withArgs('/status');
       status.onFirstCall().resolves({ready: false, build: {version: 'pending'}});

@@ -51,6 +51,18 @@ Do not set this capability in combination with either [`appium:app`](#app) or [`
 
 Specifies the Appium driver to use. Must be set to `UiAutomator2` (case-insensitive)
 
+### useNativePointerTypes
+
+| Name | Type | Default |
+| -- | -- | -- |
+| `appium:useNativePointerTypes` | `boolean` | `false` |
+
+Whether to use an Android mouse or stylus for W3C pointer sources that specify
+`mouse` or `pen`. By default, the driver converts all native pointer sources to touch.
+
+An omitted `pointerType` still uses touch. Wheel actions and WebView input are unaffected.
+See [W3C Pointer Types](../guides/actions.md#pointer-types) for details.
+
 ## Device Under Test
 
 ### deviceName

@@ -27,11 +27,6 @@ Each input device has a set of actions whose property ranges and sequences are a
 in the operating system. These are actions such as "tap", "swipe", "double tap", etc. The properties
 of each action could be found either in the Android documentation or in the OS source code.
 
-## Pointer types in native W3C actions
-
-See [W3C Actions in native Android contexts](actions.md#pointer-input-through-appium)
-for the pointer types sent through Appium, stylus buttons and direct server behavior.
-
 ## Simulating a Single Tap
 
 In order to perform a sequence of events recognized as single tap, it is necessary to generate the
@@ -121,6 +116,8 @@ The following items are supported:
     belongs to a scrollable view.
 
 ## Further Reading
+
+- [W3C Actions](actions.md) explains how to time gestures, select a pointer type and release held inputs.
 
 Unfortunately, there is not much detailed information on this topic. The only reliable source of
 information is Android OS sources. Consider visiting the following resources:

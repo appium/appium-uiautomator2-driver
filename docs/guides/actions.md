@@ -1,22 +1,29 @@
-# W3C Actions in native Android contexts
+---
+title: W3C Actions
+---
 
-Use [WebDriver Actions](https://www.w3.org/TR/webdriver2/#actions) to coordinate
-input devices in a native app. WebView actions follow the browser driver's rules.
+The UiAutomator2 driver implements the [W3C WebDriver Actions API](https://www.w3.org/TR/webdriver2/#actions)
+for Android. Use it to coordinate several fingers, combine key presses with
+pointer input or control how long a gesture lasts. For a single tap, swipe or
+pinch, see [Gestures](../reference/execute-methods.md#gestures).
 
-## Supported input sources
+## Input Sources
 
-Send an `actions` array to `POST /session/{sessionId}/actions`. Each source has a
-unique string `id`. Actions at the same index run in the same tick. Use `pause`
-to keep one source idle while another acts. Durations are in milliseconds.
+Send an `actions` array to `POST /session/{sessionId}/actions` in `NATIVE_APP`.
+Give each source a unique string `id`. Use one pointer source per finger.
+In a WebView, the browser driver handles actions.
 
-| Source | Actions | Android use |
+| Source | Actions | Native behavior |
 | --- | --- | --- |
-| `pointer` | `pointerMove`, `pointerDown`, `pointerUp`, `pointerCancel`, `pause` | Tap, drag, use a stylus or coordinate several fingers |
-| `key` | `keyDown`, `keyUp`, `pause` | Press keys and hold modifiers during a gesture |
-| `wheel` | `scroll`, `pause` | Scroll a view horizontally or vertically |
-| `none` | `pause` | Set the duration of a tick without sending an input event |
+| `pointer` | `pointerMove`, `pointerDown`, `pointerUp`, `pointerCancel`, `pause` | Tap, drag or coordinate multiple fingers. See [Pointer Types](#pointer-types) for mouse and stylus input. |
+| `key` | `keyDown`, `keyUp`, `pause` | Press keys or hold a modifier during a gesture. |
+| `none` | `pause` | Wait without sending an input event. |
+| `wheel` | `scroll`, `pause` | Scroll a view horizontally or vertically. Android sends `ACTION_SCROLL` and the view determines how far it moves. |
 
-For example, tap a point inside the app. Use a different source ID for each finger.
+## Timing a Press
+
+This request asks the driver to hold a finger at `(100, 200)` for 400 ms. Choose a point inside
+the target view.
 
 ```json
 {
@@ -26,8 +33,9 @@ For example, tap a point inside the app. Use a different source ID for each fing
       "id": "finger",
       "parameters": {"pointerType": "touch"},
       "actions": [
-        {"type": "pointerMove", "origin": "viewport", "x": 180, "y": 350, "duration": 0},
+        {"type": "pointerMove", "origin": "viewport", "x": 100, "y": 200, "duration": 0},
         {"type": "pointerDown", "button": 0},
+        {"type": "pause", "duration": 400},
         {"type": "pointerUp", "button": 0}
       ]
     }
@@ -35,83 +43,103 @@ For example, tap a point inside the app. Use a different source ID for each fing
 }
 ```
 
-## Pointer input through Appium
+### Shared Ticks
 
-Reuse the same ID and pointer type across requests to continue a gesture. A
-`pointerUp` with another ID cannot release the original contact.
+Actions at the same index in each source share a tick. The longest pause,
+move or scroll sets its duration. A move or scroll with no duration inherits
+the tick duration. Use `duration: 0` to move immediately. Specify durations
+in whole, nonnegative milliseconds. Actual event times can vary.
 
-Some clients send `mouse` for finger gestures. To keep these gestures working,
-the driver converts all pointer sources to touch by default. Set
+You can move the 400 ms wait to a separate `none` source. Each column is one tick.
+
+| Source | Tick 1 | Tick 2 | Tick 3 | Tick 4 |
+| --- | --- | --- | --- | --- |
+| `finger` | Move to target | Press | Pause 0 ms | Lift |
+| `clock` (`none`) | Pause 0 ms | Pause 0 ms | Pause 400 ms | — |
+
+Keep the zero-duration pause on the finger. Without it, the finger lifts at
+the start of tick 3, before the wait.
+
+## Pointer Types
+
+Some clients send `mouse` for finger gestures. By default, the driver converts
+all native pointer sources to touch. Set
 [`appium:useNativePointerTypes`](../reference/capabilities.md#usenativepointertypes)
 to `true` when creating the session to use an Android mouse or stylus.
 
-| Requested `pointerType` | WebDriver | Appium default | Appium with capability enabled | Direct Android server request |
+| Requested `parameters.pointerType` | WebDriver | Driver default | Driver with opt-in | Directly to UiAutomator2 server |
 | --- | --- | --- | --- | --- |
 | Omitted | Mouse | Touch | Touch | Touch |
 | `touch` | Touch | Touch | Touch | Touch |
 | `mouse` | Mouse | Touch | Mouse | Mouse |
 | `pen` | Pen | Touch | Stylus | Stylus |
 
-If a client fills in `mouse`, the driver treats it as an explicit mouse request.
-With the capability enabled, malformed `parameters` or an unsupported
-`pointerType` produce an `invalid argument` error before any input is sent.
-Direct server requests bypass the driver. The capability does not affect
-`wheel` sources or WebView actions.
+The driver treats a client-supplied `mouse` as explicit. With the capability
+enabled, malformed `parameters` or an unsupported `pointerType` produce an
+`invalid argument` error before dispatch. Direct server requests bypass the
+driver. The capability has no effect on wheel sources or WebView actions.
 
 Use one pointer type per request. Only touch supports multiple simultaneous
-pointers. Repeat the explicit mouse or pen type on each request, including the release.
-Apps can identify a stylus via `MotionEvent.TOOL_TYPE_STYLUS`.
+pointers. Use the same [button number](https://www.w3.org/TR/pointerevents/#the-button-property)
+for `pointerDown` and `pointerUp`. A missing `button` defaults to 0.
 
-Use `button: 0` for the pen tip. Android reports contact through the motion action
-and leaves `buttonState` at zero. Use `button: 2` for the barrel button. While held,
-it sets [`BUTTON_STYLUS_PRIMARY`](https://developer.android.com/reference/android/view/MotionEvent#BUTTON_STYLUS_PRIMARY)
-(32). Use the same [button number](https://www.w3.org/TR/pointerevents/#the-button-property)
-for `pointerDown` and `pointerUp`.
+- Use `button: 0` for a finger or pen tip. Android reports pen contact as
+  `MotionEvent.TOOL_TYPE_STYLUS` with `buttonState` 0.
+- Use `button: 2` for the pen barrel button. While held, it sets
+  [`BUTTON_STYLUS_PRIMARY`](https://developer.android.com/reference/android/view/MotionEvent#BUTTON_STYLUS_PRIMARY) (32).
 
-## Coordinates and Android extensions
+## Coordinates
 
-For portable actions, supply both `x` and `y` on every move and a `button` on
-every press and release. The Android driver accepts these shortcuts for compatibility.
+Start with a `pointerMove` to a viewport point or a native element. Supply both
+`x` and `y` in pixels for portable gestures.
 
-| Input | Behavior when omitted |
+| Move origin | Meaning of `x` and `y` |
 | --- | --- |
-| `pointerMove` with an element origin | Each missing offset defaults to zero. Omit both to target the center. |
-| `pointerMove` with `origin: "pointer"` | Each missing offset defaults to zero relative to the current position. |
-| `pointerMove` with `origin: "viewport"` or no origin | Both coordinates are required. |
-| `pointerDown` or `pointerUp` | A missing `button` defaults to 0. |
+| `viewport` or omitted | Absolute position from the top-left corner. Both coordinates are required. |
+| Native element reference | Offsets from the element's center. Each missing offset defaults to zero. |
+| `pointer` | Offsets from the pointer's current position. Each missing offset defaults to zero. |
 
-Use the standard `pressure` property for contact pressure. The Android-specific
-`size` property sets [MotionEvent size](https://developer.android.com/reference/android/view/MotionEvent#getSize()).
-It represents a normalized contact area, separate from WebDriver's `width` and
-`height`. Use values from 0 to 1 for both `pressure` and `size`.
+To drag 120 pixels to the right over 400 ms, replace the finger's pause in
+the first example with this move.
 
-For a single gesture such as `mobile: clickGesture` or `mobile: swipeGesture`,
-see [Execute Methods](../reference/execute-methods.md). These commands run
-separately from the Actions sequence.
+```json
+{"type": "pointerMove", "origin": "pointer", "x": 120, "y": 0, "duration": 400}
+```
 
-## Release and Android limitations
+On Android 8, the system can resample fast moves. For small targets, use a
+slower drag, aim near the center and check the resulting view state.
 
-Use `DELETE /session/{sessionId}/actions` (Release Actions) to lift held fingers,
-mouse buttons and pen contacts.
-A release can trigger a click. Use `pointerCancel` to interrupt a touch gesture.
-Android cancels all fingers in the same touch stream together. Pair each
-`keyDown` with a `keyUp` instead of relying on touch cleanup to release a key.
+Use `pressure` for contact pressure. The Android-specific `size` property sets
+[MotionEvent size](https://developer.android.com/reference/android/view/MotionEvent#getSize()),
+a normalized contact area separate from WebDriver's `width` and `height`.
+Use values from 0 to 1 for both `pressure` and `size`.
 
-If you skip server installation, check the version on the device. Older servers
-may lack the release endpoint or reject a pen release sent in a later request.
-This driver depends on `appium-uiautomator2-server` 11.10.16 or a compatible
-newer release. If you manage the server yourself, update it before enabling native
-pointer types.
+For `scroll`, supply `x`, `y`, `deltaX` and `deltaY` in pixels. Choose a point
+inside a scrollable view using a viewport or element origin. The maximum
+scroll duration is 60,000 ms.
 
-Android can resample fast moves. On Android 8, the coordinates delivered to
-the app can differ slightly from the requested point. Aim inside small targets,
-away from their edges, and check the resulting view state.
+## Release and Cancellation
 
-## Scroll an Android view
+To continue a gesture across requests, reuse the source ID and pointer type,
+including on `pointerUp`. A different ID cannot release the original contact.
+Use `pointerCancel` to interrupt a touch gesture. Android cancels all fingers
+in the same touch stream together.
 
-Use `wheel` with a `scroll` action. Supply both coordinates and both deltas in
-pixels. Choose a point inside a scrollable view on the selected display. The
-origin can be the viewport or an element. A scroll can last up to 60,000 ms.
-Android delivers `ACTION_SCROLL` and the view determines how far it moves.
-See [Mouse Wheel Scrolling](input-events.md#mouse-wheel-scrolling) for an
-example and [Android Input Events](input-events.md) for event sequences.
+Pair each `keyDown` with a `keyUp` using the same source ID. Send
+`DELETE /session/{sessionId}/actions` (Release Actions) to release held keys
+and pointers. Lifting a pointer can trigger a click.
+
+| UiAutomator2 server | Modifier keys | Release Actions |
+| --- | --- | --- |
+| 11.10.16 | A modifier applies only within the current request. Keep the modifier and gesture together. | Releases held keys before pointers. |
+| 11.10.17 and later | A held modifier also affects later requests until you release it. | Releases keys and pointers in reverse press order. |
+
+If you use [`appium:skipServerInstallation`](../reference/capabilities.md#skipserverinstallation),
+check the installed server version. Versions before 11.10.16 may lack Release
+Actions or reject a pen release sent in a later request.
+
+## Further Reading
+
+- [Android Input Events](input-events.md) explains how Android recognizes taps and other gestures.
+- [Mouse Wheel Scrolling](input-events.md#mouse-wheel-scrolling) shows a complete wheel request.
+- [Hybrid Applications](hybrid.md) explains how to switch between native and WebView contexts.

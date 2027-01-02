@@ -1974,9 +1974,8 @@ device screen coordinates
 
 ## Gestures
 
-For information about automating more complicated gestures than the ones listed below, refer to the
-[Automating Complex Gestures with the W3C Actions API](https://www.headspin.io/blog/automating-complex-gestures-with-the-w3c-actions-api)
-and [Android Input Events](../guides/input-events.md) guides.
+For more complex gestures, see [W3C Actions](../guides/actions.md) and
+[Android Input Events](../guides/input-events.md).
 
 ### `mobile: clickGesture`
 

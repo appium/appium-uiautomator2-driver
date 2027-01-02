@@ -61,6 +61,16 @@ describe('Actions commands', function () {
       sinon.assert.calledOnce(command);
     });
 
+    it('defaults only the missing type without changing extension parameters', async function () {
+      driver.opts.useNativePointerTypes = true;
+      const pointer = {type: 'pointer', id: 'p', parameters: {extra: true}, actions: []};
+      await driver.performActions([pointer]);
+      assert.deepEqual(pointer.parameters, {extra: true});
+      assert.deepEqual(command.firstCall.args[2].actions, [
+        {...pointer, parameters: {extra: true, pointerType: 'touch'}},
+      ]);
+    });
+
     it('preserves an explicit pen and its properties across requests', async function () {
       driver.opts.useNativePointerTypes = true;
       const pen = {type: 'pointer', id: 'stylus', parameters: {pointerType: 'pen', extra: true}};

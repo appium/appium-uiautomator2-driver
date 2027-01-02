@@ -7,6 +7,9 @@ import {util} from 'appium/support.js';
 import {retry} from 'asyncbox';
 
 import {bidiEventMap} from './bidi-event-map.js';
+import UIAUTOMATOR2_CONSTRAINTS, {type Uiautomator2Constraints} from './capabilities/constraints.js';
+import {validateSessionCapabilities} from './capabilities/session.js';
+import type {Uiautomator2DriverCaps, Uiautomator2DriverOpts, W3CUiautomator2DriverCaps} from './capabilities/types.js';
 import {
   mobileGetActionHistory,
   mobileScheduleAction,
@@ -94,18 +97,10 @@ import {
   mobileViewportElementRect,
 } from './commands/viewport.js';
 import {mobileListWindows, mobileListDisplays} from './commands/windows.js';
-import UIAUTOMATOR2_CONSTRAINTS, {type Uiautomator2Constraints} from './constraints.js';
 import {executeMethodMap} from './execute-method-map.js';
 import {newMethodMap} from './method-map.js';
 import {sessionClaimHandler} from './session-claim-handler.js';
-import type {
-  Uiautomator2Settings,
-  Uiautomator2DeviceDetails,
-  Uiautomator2DriverCaps,
-  Uiautomator2DriverOpts,
-  Uiautomator2StartSessionOpts,
-  W3CUiautomator2DriverCaps,
-} from './types.js';
+import type {Uiautomator2Settings, Uiautomator2DeviceDetails, Uiautomator2StartSessionOpts} from './types.js';
 import type {UiAutomator2Server} from './uiautomator2-server/core.js';
 import {
   allocateMjpegServerPort,
@@ -320,7 +315,11 @@ class AndroidUiautomator2Driver
   }
 
   override validateDesiredCaps(caps: any): caps is Uiautomator2DriverCaps {
-    return super.validateDesiredCaps(caps);
+    if (!super.validateDesiredCaps(caps)) {
+      return false;
+    }
+    validateSessionCapabilities(caps as Uiautomator2DriverCaps);
+    return true;
   }
 
   override async createSession(w3cCapabilities: W3CUiautomator2DriverCaps): Promise<any> {
@@ -330,13 +329,6 @@ class AndroidUiautomator2Driver
         this,
         w3cCapabilities,
       )) as DefaultCreateSessionResult<Uiautomator2Constraints>;
-
-      const {systemPort, mjpegServerPort} = this.opts;
-      if (systemPort && systemPort === mjpegServerPort) {
-        throw new Error(
-          `appium:systemPort and appium:mjpegServerPort must use different ports. Both were set to ${systemPort}.`,
-        );
-      }
 
       const startSessionOpts: Uiautomator2StartSessionOpts = {
         ...caps,
@@ -548,16 +540,15 @@ class AndroidUiautomator2Driver
     }
   }
 
+  // The screenrecord based recording is discarded by the parent class
   private async stopRecordingsAndStreams(): Promise<void> {
     const stopTasks = [
       async () => {
-        if (this._screenRecordingProperties) {
-          await this.stopRecordingScreen();
-        }
-      },
-      async () => {
-        if (await this.mobileIsMediaProjectionRecordingRunning()) {
-          await this.mobileStopMediaProjectionRecording();
+        const isSupported = (await this.adb.getApiLevel()) >= 29;
+        if (isSupported && (await this.mobileIsMediaProjectionRecordingRunning())) {
+          // The video stays on the device until the next recording starts, there is no need to pull it here
+          await this.settingsApp.makeMediaProjectionRecorder().stop();
+          this.log.info('The media projection recording has been stopped');
         }
       },
       async () => {
@@ -571,7 +562,9 @@ class AndroidUiautomator2Driver
         (async () => {
           try {
             await task();
-          } catch {}
+          } catch (err) {
+            this.log.warn(`Unable to stop a recording or stream: ${(err as Error).message}`);
+          }
         })(),
       ),
     );

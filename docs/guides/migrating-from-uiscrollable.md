@@ -294,8 +294,8 @@ yourself, for example by looking for the element after each swipe.
   by the system for the back or home gesture. Gestures on elements keep a 10% margin, but a gesture
   on an area does not: keep the area inside of the screen. An area that covers the whole display is
   clamped to its last pixel, which is still an edge.
-- **Animations.** A click right after a scroll can miss if the list is still moving. Keep
-  [`disableWindowAnimation`](../reference/capabilities.md#disablewindowanimation) enabled or wait for the
+- **Animations.** A click right after a scroll can miss if the list is still moving. Set
+  [`disableWindowAnimation`](../reference/capabilities.md#disablewindowanimation) to `true` or wait for the
   element to stop moving.
 - **Direction.** `down` and `right` move towards the end of the content, like `scrollForward()`. The
   finger moves the other way.

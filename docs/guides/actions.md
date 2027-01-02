@@ -91,14 +91,17 @@ separately from the Actions sequence.
 
 ## Release and Android limitations
 
-Use `DELETE /session/{sessionId}/actions` (Release Actions) to lift held fingers.
+Use `DELETE /session/{sessionId}/actions` (Release Actions) to lift held fingers,
+mouse buttons and pen contacts.
 A release can trigger a click. Use `pointerCancel` to interrupt a touch gesture.
 Android cancels all fingers in the same touch stream together. Pair each
 `keyDown` with a `keyUp` instead of relying on touch cleanup to release a key.
 
 If you skip server installation, check the version on the device. Older servers
 may lack the release endpoint or reject a pen release sent in a later request.
-Server 11.10.9, for example, rejects a separate pen `pointerUp`.
+This driver depends on `appium-uiautomator2-server` 11.10.16 or a compatible
+newer release. If you manage the server yourself, update it before enabling native
+pointer types.
 
 Android can resample fast moves. On Android 8, the coordinates delivered to
 the app can differ slightly from the requested point. Aim inside small targets,

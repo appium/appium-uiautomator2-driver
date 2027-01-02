@@ -211,6 +211,7 @@ describe('native W3C pointer state', function () {
 
   describe('with useNativePointerTypes', function () {
     useSession(true);
+    const pen = {type: 'pointer', id: 'stylus', parameters: {pointerType: 'pen'}} as const;
 
     it('keeps an omitted pointer type touch-based', async function () {
       const move = await point('input_check');
@@ -224,13 +225,20 @@ describe('native W3C pointer state', function () {
       await assertNativeTap(move, 'mouse', 1);
     });
 
+    it('releases a held pen tip exactly once', async function () {
+      const move = await point('input_check');
+      await driver.performActions([{...pen, actions: [move, {...down, pressure: 0.5}]}]);
+      await driver.releaseActions();
+      await driver.releaseActions();
+      await assertNativeTap(move, 'pen');
+    });
+
     for (const [name, button, mask] of [
       ['tip', 0, 0],
       ['barrel button', 2, 0x20],
     ] as const) {
       it(`delivers the pen ${name} across commands`, async function () {
         const move = await point('input_check');
-        const pen = {type: 'pointer', id: 'stylus', parameters: {pointerType: 'pen'}} as const;
         await driver.performActions([{...pen, actions: [move, {...down, button, pressure: 0.5}]}]);
         await driver.performActions([{...pen, actions: [{...up, button}]}]);
         await assertNativeTap(move, 'pen', mask);

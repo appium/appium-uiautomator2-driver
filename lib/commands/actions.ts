@@ -78,7 +78,7 @@ export async function performActions(this: AndroidUiautomator2Driver, actions: S
     if (action?.type !== 'pointer') {
       return action;
     }
-    // Some clients send mouse for finger gestures. Preserve that behavior unless the session opts in.
+    // Some clients use mouse for finger gestures. Only opt-in sessions use the supplied type.
     if (!this.opts.useNativePointerTypes) {
       return {...action, parameters: {pointerType: 'touch'}};
     }
@@ -86,13 +86,15 @@ export async function performActions(this: AndroidUiautomator2Driver, actions: S
     if (!parameters || typeof parameters !== 'object' || Array.isArray(parameters)) {
       throw new errors.InvalidArgumentError('Pointer parameters must be an object');
     }
-    const {pointerType = 'touch'} = parameters;
+    const {pointerType} = parameters;
+    if (pointerType === undefined) {
+      return {...action, parameters: {...parameters, pointerType: 'touch'}};
+    }
     if (!['touch', 'mouse', 'pen'].includes(pointerType)) {
       throw new errors.InvalidArgumentError('pointerType must be touch, mouse or pen');
     }
-    return {...action, parameters: {...parameters, pointerType}};
+    return action;
   });
-  this.log.debug(`Preprocessed actions: ${JSON.stringify(normalizedActions, null, '  ')}`);
   await this.uiautomator2.jwproxy.command('/actions', 'POST', {actions: normalizedActions});
 }
 

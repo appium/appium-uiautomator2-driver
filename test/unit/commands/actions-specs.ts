@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {describe, it, beforeEach, afterEach} from 'node:test';
 
+import {errors} from 'appium/driver.js';
 import sinon from 'sinon';
 
 import {AndroidUiautomator2Driver} from '../../../lib/driver.js';
@@ -21,6 +22,49 @@ describe('Actions commands', function () {
   });
 
   describe('performActions', function () {
+    it('rejects malformed action lists and sources before forwarding', async function () {
+      for (const invalid of [
+        null,
+        {},
+        'actions',
+        1,
+        [null],
+        [false],
+        [[]],
+        [{type: 'key', id: 'k', actions: []}, null],
+      ]) {
+        await assert.rejects(driver.performActions(invalid as never), errors.InvalidArgumentError);
+      }
+      sinon.assert.notCalled(command);
+    });
+
+    it('rejects invalid pointer parameters before converting to touch', async function () {
+      for (const parameters of [false, null, [], 'mouse', {pointerType: null}, {pointerType: 'stylus'}]) {
+        await assert.rejects(
+          driver.performActions([{type: 'pointer', id: 'p', parameters, actions: []}]),
+          errors.InvalidArgumentError,
+        );
+      }
+      sinon.assert.notCalled(command);
+    });
+
+    it('keeps native touch conversion for all valid pointer types and omitted defaults', async function () {
+      const pointer = {type: 'pointer', id: 'p', actions: []};
+      for (const extra of [
+        {},
+        {parameters: {}},
+        ...['mouse', 'pen', 'touch'].map((pointerType) => ({parameters: {pointerType}})),
+      ]) {
+        await driver.performActions([{...pointer, ...extra}]);
+        assert.deepEqual(command.lastCall.args[2].actions, [{...pointer, parameters: {pointerType: 'touch'}}]);
+      }
+    });
+
+    it('forwards an empty list', async function () {
+      await driver.performActions([]);
+      sinon.assert.calledOnceWithExactly(command, '/actions', 'POST', {actions: []});
+    });
+
     it('should force the touch pointer type on pointer actions only', async function () {
       const keyAction = {type: 'key', id: 'k', actions: []};
       const pointerAction = {type: 'pointer', id: 'p', parameters: {pointerType: 'mouse'}, actions: []};

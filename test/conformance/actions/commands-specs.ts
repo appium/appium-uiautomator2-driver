@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import {before, describe, it} from 'node:test';
 
 import {loadActionsCorpus} from './corpus.js';
-import {ACTION_IDS, compareResponse, selectActionCases, type ActionCase} from './protocol.js';
+import {caseIds, compareResponse, selectActionCases, type ActionCase} from './protocol.js';
 import {createSessionOpener} from './session.js';
 
 describe('Accepted W3C Actions corpus (HTTP only)', {concurrency: false}, () => {
+  const selected = caseIds(process.env.APPIUM_ACTIONS_CASE);
   let cases: ActionCase[];
   let identity: string;
   let server: string;
@@ -17,7 +18,7 @@ describe('Accepted W3C Actions corpus (HTTP only)', {concurrency: false}, () => 
     const reader = process.env.APPIUM_ACTIONS_READER;
     assert.ok(reader, 'Set APPIUM_ACTIONS_READER to the reviewed standalone reader');
     const corpus = await loadActionsCorpus(directory, reader);
-    cases = selectActionCases(corpus.vectors);
+    cases = selectActionCases(corpus.vectors, selected);
     identity = corpus.identity;
     context.diagnostic(`${identity} | content and acceptance validated, Git history unchecked`);
 
@@ -31,28 +32,37 @@ describe('Accepted W3C Actions corpus (HTTP only)', {concurrency: false}, () => 
     assert.equal((status.body as {value?: {ready?: boolean}})?.value?.ready, true, 'Appium is not ready');
   });
 
-  for (const [index, id] of ACTION_IDS.entries()) {
+  for (const [index, id] of selected.entries()) {
     it(id, async (context) => {
       const vector = cases[index]!;
       context.diagnostic(vector.description);
 
-      const sessionPath = await openSession(id, context);
+      const sessionPath = await openSession(id, context, Boolean(vector.setup) || vector.observe);
       const currentContext = await http(server, 'GET', `${sessionPath}/context`);
       assert.equal(currentContext.status, 200, `${id}: context preflight failed`);
       assert.equal((currentContext.body as {value?: unknown})?.value, 'NATIVE_APP', `${id}: expected native context`);
 
-      const {request, response} = vector;
-      const actual = await http(
-        server,
-        request.method,
-        `${sessionPath}/actions`,
-        request.method === 'POST' ? request.body : undefined,
-      );
-      const differences = compareResponse(response, actual.status, actual.body);
-      assert.ok(!differences.length, `${id} | ${identity}\n${differences.join('\n')}`);
-      context.diagnostic(
-        `HTTP ${actual.status} ${response.kind === 'error' ? response.error : JSON.stringify(response.value)}`,
-      );
+      const endpoint = `${sessionPath}/actions`;
+      if (vector.setup) {
+        const setup = await http(server, 'POST', endpoint, vector.setup);
+        assert.equal(setup.status, 200, `${id}: input setup failed`);
+        assert.equal((setup.body as {value?: unknown})?.value, null, `${id}: unexpected setup result`);
+      }
+      for (const [stepIndex, {request, response}] of vector.steps.entries()) {
+        const actual = await http(server, request.method, endpoint, request.body);
+        const value = (actual.body as {value?: {error?: string}})?.value;
+        const outcome = value === null ? 'null' : (value?.error ?? 'other value');
+        context.diagnostic(`${id} step ${stepIndex + 1}: HTTP ${actual.status} ${outcome}`);
+        if (response) {
+          const differences = compareResponse(response, actual.status, actual.body);
+          assert.ok(!differences.length, `${id} step ${stepIndex + 1} | ${identity}\n${differences.join('\n')}`);
+        } else if (actual.status >= 400) {
+          break;
+        }
+      }
+      if (vector.observe) {
+        context.skip('Replayed for observation only. No HTTP verdict.');
+      }
     });
   }
 });
@@ -63,8 +73,8 @@ async function http(
   path: string,
   body?: unknown,
 ): Promise<{status: number; body: unknown}> {
-  // Leave time for the native session to start and for teardown within the 300 s case budget.
-  const timeout = method === 'POST' && path === '/session' ? 120_000 : 45_000;
+  // Budget for creation, context, setup, three commands, release and teardown.
+  const timeout = method === 'POST' && path === '/session' ? 120_000 : 20_000;
   let response: Response;
   let text: string;
   try {

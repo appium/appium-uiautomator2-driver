@@ -130,18 +130,15 @@ including on `pointerUp`. A different ID cannot release the original contact.
 Use `pointerCancel` to interrupt a touch gesture. Android cancels all fingers
 in the same touch stream together.
 
-Pair each `keyDown` with a `keyUp` using the same source ID. Send
+Pair each `keyDown` with a `keyUp` using the same source ID. A held modifier
+also affects later requests until you release it. Send
 `DELETE /session/{sessionId}/actions` (Release Actions) to release held keys
-and pointers. Lifting a pointer can trigger a click.
-
-| UiAutomator2 server | Modifier keys | Release Actions |
-| --- | --- | --- |
-| 11.10.16 | A modifier applies only within the current request. Keep the modifier and gesture together. | Releases held keys before pointers. |
-| 11.10.17 and later | A held modifier also affects later requests until you release it. | Releases keys and pointers in reverse press order. |
+and pointers in reverse press order. Lifting a pointer can trigger a click.
 
 If you use [`appium:skipServerInstallation`](../reference/capabilities.md#skipserverinstallation),
-check the installed server version. Versions before 11.10.16 may lack Release
-Actions or reject a pen release sent in a later request.
+keep the installed server up to date. Older servers may apply modifiers only
+within a single request, release keys before pointers or reject a pen release
+in a later request.
 
 ## Further Reading
 

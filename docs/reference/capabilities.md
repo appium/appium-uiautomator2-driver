@@ -57,14 +57,11 @@ Specifies the Appium driver to use. Must be set to `UiAutomator2` (case-insensit
 | -- | -- | -- |
 | `appium:useNativePointerTypes` | `boolean` | `false` |
 
-By default, the driver converts every native W3C pointer source to touch, including
-explicit `mouse` and `pen` sources. Set this capability to `true` to use an Android
-mouse or stylus. An omitted `pointerType` still uses touch. Wheel actions and
-WebView input are unaffected. See [Pointer Types](../guides/actions.md#pointer-types).
+Whether to use an Android mouse or stylus for W3C pointer sources that specify
+`mouse` or `pen`. By default, the driver converts all native pointer sources to touch.
 
-If you use [`appium:skipServerInstallation`](#skipserverinstallation), install
-UiAutomator2 server 11.10.16 or later. Older servers may reject a pen release in
-a subsequent request. See [Release and Cancellation](../guides/actions.md#release-and-cancellation).
+An omitted `pointerType` still uses touch. Wheel actions and WebView input are unaffected.
+See [W3C Pointer Types](../guides/actions.md#pointer-types) for details.
 
 ## Device Under Test
 

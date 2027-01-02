@@ -6,34 +6,36 @@ The checks cover status, success value and specified error fields. The corpus le
 applicability unassessed. This run provides no evidence about logical events, state, timing,
 OS events or full W3C conformance.
 
-## Retrieve the pinned data once
+## Prepare the reader and data
 
-From a clean driver checkout, run the following in a POSIX shell. Git and network access
-are needed only for this retrieval and normal dependency installation. The driver test
-reads the separately versioned [lock](actions.lock.json).
+Use the [standalone reader](https://github.com/appium/appium/blob/99de91ae6051a5546f73623aab42156e199dbea0/packages/driver-conformance/scripts/consumer.mjs)
+from [Appium's conformance package](https://github.com/appium/appium/pull/23471).
+Keep a reviewed copy outside the export. The suite verifies the reader's SHA-256
+before importing its bytes. It also pins the [lock](actions.lock.json) independently.
+Of the two test commands, only the explicit fetch contacts GitHub. It needs Git and tar.
+
+If you already have the reader commit locally, extract the file with the following
+command in the test terminal. Otherwise save the raw reader from the link above.
 
 ```sh
-set -eu
-export APPIUM_ACTIONS_WORK="$(mktemp -d)"
-export APPIUM_ACTIONS_EXPORT="$APPIUM_ACTIONS_WORK/actions"
-distribution=d7b0d38b3d4fe444be5ee6a93882cf94f0ff4512
-git init -q "$APPIUM_ACTIONS_WORK/source"
-git -C "$APPIUM_ACTIONS_WORK/source" remote add origin https://github.com/appium/appium.git
-git -C "$APPIUM_ACTIONS_WORK/source" fetch --no-tags --depth=1 --filter=blob:none origin "$distribution"
-test "$(git -C "$APPIUM_ACTIONS_WORK/source" rev-parse FETCH_HEAD)" = "$distribution"
-git -C "$APPIUM_ACTIONS_WORK/source" archive --format=tar \
-  --output="$APPIUM_ACTIONS_WORK/actions.tar" \
-  "$distribution:packages/driver-conformance/w3c/actions"
-mkdir "$APPIUM_ACTIONS_EXPORT"
-tar -xf "$APPIUM_ACTIONS_WORK/actions.tar" -C "$APPIUM_ACTIONS_EXPORT"
+export APPIUM_ACTIONS_READER="$(mktemp -d)/consumer.mjs"
+git -C /path/to/appium show 99de91ae6051a5546f73623aab42156e199dbea0:packages/driver-conformance/scripts/consumer.mjs > "$APPIUM_ACTIONS_READER"
 ```
 
-Keep the export outside the checkout. For offline reruns, set `APPIUM_ACTIONS_EXPORT`
-to that retained directory. The suite validates it on every run, including the full file
-manifest, separate review ledger and acceptance metadata. Setup fails if validation fails.
-The distribution SHA above identifies the retrieval source. The lock names the acceptance
-commit, `2376fd976209a95ad8c5c9cb092b18c345b2f3c9`. Content validation leaves Git history
-unchecked.
+Build the checkout using the dependencies below. In the test terminal, set these
+variables once and run the fetch command with a new destination.
+
+```sh
+export APPIUM_ACTIONS_READER="${APPIUM_ACTIONS_READER:-/absolute/path/to/consumer.mjs}"
+export APPIUM_ACTIONS_EXPORT="$(mktemp -d)/actions"
+npm run fetch:actions-conformance
+```
+
+The command checks distribution commit `d7b0d38b3d4fe444be5ee6a93882cf94f0ff4512`
+and verifies the complete export before selecting the 12 cases. The lock identifies
+acceptance commit `2376fd976209a95ad8c5c9cb092b18c345b2f3c9`. Keep both paths set for
+offline reruns. Every run rechecks the manifest, ledger, acceptance chain and references.
+The offline check cannot establish where the copy was obtained or audit Git history.
 
 ## Run against a local driver
 
@@ -52,10 +54,9 @@ npx --no-install appium driver install --source=local "$PWD"
 npx --no-install appium --address 127.0.0.1 --port 4723
 ```
 
-In another terminal in the same checkout, run the strict suite.
+In the test terminal with both paths still set, run the strict suite.
 
 ```sh
-export APPIUM_ACTIONS_EXPORT=/absolute/path/to/actions
 export APPIUM_ACTIONS_UDID=emulator-5580
 export APPIUM_ACTIONS_URL=http://127.0.0.1:4723
 npm run e2e-test:actions-conformance
@@ -64,11 +65,13 @@ npm run e2e-test:actions-conformance
 The output names each stable vector ID and reports the corpus identity. A conformance
 difference gives the expected and actual response fields and a nonzero exit. A failed
 setup, HTTP transport error or session failure also gives a nonzero exit with the failing
-operation. The suite serializes cases and deletes each created session. Stop the Appium
-server and shut down your disposable emulator after the run.
+operation. The suite runs serially. HTTP mismatches allow the next case to run after
+cleanup. Uncertain session creation or deletion blocks further sessions on the device.
+Stop the Appium server and shut down your disposable emulator after the run.
 
 ## Update the pin intentionally
 
+Review reader changes separately and update the reader hash in `corpus.ts` only after review.
 Review the replacement corpus and its acceptance first. Copy the reviewed lock byte for
 byte, update its SHA-256 and the immutable distribution commit in the consumer, and update
 this example. Recheck the specification identity and each selected vector's applicability

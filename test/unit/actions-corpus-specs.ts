@@ -1,90 +1,60 @@
 import assert from 'node:assert/strict';
-import {createHash} from 'node:crypto';
-import {mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync} from 'node:fs';
-import {tmpdir} from 'node:os';
-import {join} from 'node:path';
-import {describe, it, type TestContext} from 'node:test';
+import {describe, it} from 'node:test';
 
-import {
-  loadActionsCorpus,
-  SPECIFICATION_URL,
-  validateActionsExport,
-  type Vector,
-} from '../conformance/actions/corpus.js';
+import {loadActionsCorpus, readLock, type Vector} from '../conformance/actions/corpus.js';
 import {ACTION_IDS, compareResponse, selectActionCases} from '../conformance/actions/protocol.js';
+import {createSessionOpener} from '../conformance/actions/session.js';
 
 describe('Actions corpus consumer', () => {
-  it('accepts the complete manifest, ledger, records and cross-references', (t) => {
-    const fixture = makeExport(t);
-    assert.deepEqual(validateActionsExport(fixture.directory, fixture.lock), [fixture.vector]);
-    assert.throws(() => loadActionsCorpus(fixture.directory), /SHA-256 mismatch/);
+  it('checks the reviewed lock and rejects unrelated reader bytes before import', async () => {
+    assert.equal(readLock().corpusRevision, 'actions-draft-3');
+    await assert.rejects(loadActionsCorpus('unused', import.meta.filename), /reader SHA-256 mismatch/);
   });
 
-  it('rejects changes to bytes, extra files, missing files and the separate ledger', (t) => {
-    const {directory, lock, write, files} = makeExport(t);
-    write('README.md', 'different bytes\n');
-    assert.throws(() => validateActionsExport(directory, lock), /manifest SHA-256 mismatch/);
-    write('README.md', files['README.md']);
-    write('extra.txt', '');
-    assert.throws(() => validateActionsExport(directory, lock), /manifest SHA-256 mismatch/);
-    rmSync(join(directory, 'extra.txt'));
-    rmSync(join(directory, 'README.md'));
-    assert.throws(() => validateActionsExport(directory, lock), /manifest SHA-256 mismatch/);
-    write('README.md', files['README.md']);
-    write('review/review-status.json', '{}');
-    assert.throws(() => validateActionsExport(directory, lock), /ledger SHA-256 mismatch/);
-    rmSync(join(directory, 'review/review-status.json'));
-    assert.throws(() => validateActionsExport(directory, lock), /Missing review\/review-status.json/);
+  it('stops creating sessions after an ambiguous creation failure', async (t) => {
+    let calls = 0;
+    const open = createSessionOpener('emulator-5580', async () => {
+      calls++;
+      throw new Error('response lost');
+    });
+    await assert.rejects(open('first', t), /response lost/);
+    await assert.rejects(open('second', t), /session state uncertain/);
+    assert.equal(calls, 1);
   });
 
-  it('rejects symlinks and nonportable paths even with an unchanged manifest', (t) => {
-    const {directory, lock} = makeExport(t);
-    symlinkSync('README.md', join(directory, 'link'));
-    assert.throws(() => validateActionsExport(directory, lock), /regular corpus file/);
-    rmSync(join(directory, 'link'));
-    mkdirSync(join(directory, 'nonportable\n'));
-    assert.throws(() => validateActionsExport(directory, lock), /Nonportable corpus path/);
-  });
-
-  it('checks the specification, review links, coverage, status and references after hashing', (t) => {
-    const {directory, lock, files, ledger, vector, write, seal} = makeExport(t);
-    const check = (path: string, data: unknown, error: RegExp) => {
-      write(path, JSON.stringify(data));
-      assert.throws(() => validateActionsExport(directory, seal()), error);
-      write(path, files[path as keyof typeof files]);
-      assert.deepEqual(seal(), lock);
-    };
-
-    check('specification.json', {url: 'https://example.test/', sha256: ledger.sha256}, /Specification URL/);
-    check('review/review-status.json', {...ledger, corpusRevision: 'other'}, /Review corpus revision/);
-    check('review/review-status.json', {...ledger, status: 'draft'}, /not accepted/);
-    check(
-      'review/review-status.json',
-      {
-        ...ledger,
-        decisions: [ledger.decisions[0], {...ledger.decisions[1], previous: null}],
-      },
-      /Broken review decision link/,
-    );
-    check(
-      'review/review-status.json',
-      {
-        ...ledger,
-        decisions: [ledger.decisions[0], {...ledger.decisions[1], reviewer: ledger.decisions[0]!.reviewer}],
-      },
-      /distinct reviewers/,
-    );
-    check(
-      'review/review-status.json',
-      {
-        ...ledger,
-        decisions: [ledger.decisions[0], {...ledger.decisions[1], coveredIds: [vector.id]}],
-      },
-      /coverage mismatch/,
-    );
-    check('expected/example.json', [{...vector, status: 'draft'}], /record is not accepted/);
-    check('expected/example.json', [vector, vector], /Duplicate requirement or vector ID/);
-    check('expected/example.json', [{...vector, requirements: ['R-missing']}], /unknown requirement/);
+  it('requires confirmed cleanup before advancing to the next case', async () => {
+    for (const status of [200, 500]) {
+      const calls: string[] = [];
+      let cleanup: () => Promise<unknown>;
+      const diagnostics: string[] = [];
+      const context = {
+        diagnostic(message: string) {
+          diagnostics.push(message);
+        },
+        after(fn: () => unknown) {
+          cleanup = async () => fn();
+        },
+      };
+      const open = createSessionOpener('emulator-5580', async (method) => {
+        calls.push(method);
+        if (method === 'POST') {
+          return {status: 200, body: {value: {sessionId: 'example'}}};
+        }
+        return {status, body: {value: null}};
+      });
+      assert.equal(await open('first', context), '/session/example');
+      if (status === 500) {
+        await assert.rejects(cleanup!(), /deleting native session failed/);
+        assert.match(diagnostics[0]!, /first: cleanup failed: .*HTTP 500/);
+        await assert.rejects(open('second', context), /session state uncertain/);
+        assert.deepEqual(calls, ['POST', 'DELETE']);
+      } else {
+        await cleanup!();
+        await open('second', context);
+        await cleanup!();
+        assert.deepEqual(calls, ['POST', 'DELETE', 'POST', 'DELETE']);
+      }
+    }
   });
 
   it('selects exactly the requested IDs and keeps the raw request shapes', () => {
@@ -155,72 +125,4 @@ function makeVector(id: string, body: unknown): Vector {
     initial: {sources: {}, cancel: []},
     steps: [{request: {method: 'POST', body}, response: {kind: 'success', status: 200, value: null}}],
   };
-}
-
-function makeExport(t: TestContext) {
-  const directory = mkdtempSync(join(tmpdir(), 'uia2-actions-corpus-'));
-  t.after(() => rmSync(directory, {recursive: true, force: true}));
-  mkdirSync(join(directory, 'expected'));
-  mkdirSync(join(directory, 'review'));
-  const vector = makeVector('T-example', {});
-  const identity = {specification: SPECIFICATION_URL, sha256: hash('specification'), corpusRevision: 'fixture'};
-  const decision = {...identity, coveredIds: ['R-example', 'T-example']};
-  const ledger = {
-    ...identity,
-    status: 'accepted',
-    lifecycle: ['draft', 'independently-reviewed', 'accepted'],
-    decisions: [
-      {
-        ...decision,
-        id: 'review',
-        previous: null,
-        from: 'draft',
-        to: 'independently-reviewed',
-        role: 'independent-reviewer',
-        reviewer: {codexSessionId: 'reviewer'},
-      },
-      {
-        ...decision,
-        id: 'accept',
-        previous: 'review',
-        from: 'independently-reviewed',
-        to: 'accepted',
-        role: 'acceptor',
-        reviewer: {codexSessionId: 'acceptor'},
-      },
-    ],
-  };
-  // Keep this in ASCII sort order so the fixture seal has its own fixed manifest order.
-  const files = {
-    'README.md': 'Fixture\n',
-    'expected/example.json': JSON.stringify([vector]),
-    'requirements.json': JSON.stringify([{id: 'R-example', status: 'accepted'}]),
-    'specification.json': JSON.stringify({url: identity.specification, sha256: identity.sha256}),
-    'review/review-status.json': JSON.stringify(ledger),
-  };
-  const written = new Map<string, string>();
-  const write = (path: string, bytes: string) => {
-    written.set(path, bytes);
-    writeFileSync(join(directory, path), bytes);
-  };
-  for (const [path, bytes] of Object.entries(files)) {
-    write(path, bytes);
-  }
-  const seal = () => ({
-    format: 'appium-corpus-v1',
-    corpusRevision: identity.corpusRevision,
-    specificationSha256: identity.sha256,
-    acceptanceCommit: 'a'.repeat(40),
-    corpusSha256: hash(
-      ['README.md', 'expected/example.json', 'requirements.json', 'specification.json']
-        .map((path) => `${hash(written.get(path)!)}  ${path}\n`)
-        .join(''),
-    ),
-    ledgerSha256: hash(written.get('review/review-status.json')!),
-  });
-  return {directory, write, vector, files, lock: seal(), ledger, seal};
-}
-
-function hash(value: string): string {
-  return createHash('sha256').update(value).digest('hex');
 }

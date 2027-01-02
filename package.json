@@ -45,6 +45,7 @@
     "build": "tsc -b",
     "clean": "npm run build -- --clean",
     "dev": "npm run build -- --watch",
+    "fetch:actions-conformance": "node build/test/conformance/actions/fetch.js",
     "e2e-test:actions-conformance": "node --test --test-concurrency=1 --test-timeout=300000 build/test/conformance/actions/commands-specs.js",
     "e2e-test:commands": "node --test --test-concurrency=1 --test-timeout=600000 \"build/test/functional/commands/*-e2e-specs.js\"",
     "e2e-test:commands:find": "node --test --test-concurrency=1 --test-timeout=600000 \"build/test/functional/commands/find/*-e2e-specs.js\"",

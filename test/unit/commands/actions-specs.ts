@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {describe, it, beforeEach, afterEach} from 'node:test';
 
+import {errors} from 'appium/driver.js';
 import sinon from 'sinon';
 
 import {AndroidUiautomator2Driver} from '../../../lib/driver.js';
@@ -13,7 +14,6 @@ describe('Actions commands', function () {
     driver = new AndroidUiautomator2Driver();
     command = sinon.stub().resolves(undefined);
     driver.uiautomator2 = {jwproxy: {command}} as any;
-    sinon.stub(driver.log, 'debug');
   });
 
   afterEach(function () {
@@ -21,6 +21,69 @@ describe('Actions commands', function () {
   });
 
   describe('performActions', function () {
+    it('passes the action sources to a server with pointer policy support unchanged', async function () {
+      driver.uiautomator2 = {jwproxy: {command}, supportsActionsPointerPolicy: true} as any;
+      const actions = [
+        {type: 'pointer', id: 'mouse', parameters: {pointerType: 'mouse'}, actions: []},
+        {type: 'pointer', id: 'pen', parameters: {pointerType: 'pen'}, actions: []},
+        {type: 'pointer', id: 'default', actions: []},
+        {type: 'pointer', id: 'invalid', parameters: null, actions: []},
+        null,
+      ];
+      await driver.performActions(actions as never);
+      sinon.assert.calledOnceWithExactly(command, '/actions', 'POST', {actions});
+      assert.equal(command.firstCall.args[2].actions, actions);
+    });
+
+    it('passes a null actions value through to a server with pointer policy support', async function () {
+      driver.uiautomator2 = {jwproxy: {command}, supportsActionsPointerPolicy: true} as any;
+      await driver.performActions(null as never);
+      sinon.assert.calledOnceWithExactly(command, '/actions', 'POST', {actions: null});
+    });
+
+    it('keeps malformed action lists and sources off the legacy server', async function () {
+      for (const actions of [
+        null,
+        {},
+        'actions',
+        1,
+        [null],
+        [false],
+        [[]],
+        [{type: 'key', id: 'k', actions: []}, null],
+      ]) {
+        await assert.rejects(driver.performActions(actions as never), errors.InvalidArgumentError);
+      }
+      sinon.assert.notCalled(command);
+    });
+
+    it('rejects invalid pointer parameters before the legacy touch conversion', async function () {
+      for (const parameters of [false, null, [], 'mouse', {pointerType: null}, {pointerType: 'stylus'}]) {
+        await assert.rejects(
+          driver.performActions([{type: 'pointer', id: 'p', parameters, actions: []}]),
+          errors.InvalidArgumentError,
+        );
+      }
+      sinon.assert.notCalled(command);
+    });
+
+    it('maps all valid pointer types and omitted defaults to touch on legacy servers', async function () {
+      const pointer = {type: 'pointer', id: 'p', actions: []};
+      for (const extra of [
+        {},
+        {parameters: {}},
+        ...['mouse', 'pen', 'touch'].map((pointerType) => ({parameters: {pointerType}})),
+      ]) {
+        await driver.performActions([{...pointer, ...extra}]);
+        assert.deepEqual(command.lastCall.args[2].actions, [{...pointer, parameters: {pointerType: 'touch'}}]);
+      }
+    });
+
+    it('forwards an empty list', async function () {
+      await driver.performActions([]);
+      sinon.assert.calledOnceWithExactly(command, '/actions', 'POST', {actions: []});
+    });
+
     it('should force the touch pointer type on pointer actions only', async function () {
       const keyAction = {type: 'key', id: 'k', actions: []};
       const pointerAction = {type: 'pointer', id: 'p', parameters: {pointerType: 'mouse'}, actions: []};

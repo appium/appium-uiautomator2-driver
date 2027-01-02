@@ -47,6 +47,7 @@ type RequiredKeysOf<T> = {
 interface ServerStatus {
   ready?: boolean;
   supportsTouchRelease?: boolean;
+  supportsActionsPointerPolicy?: boolean;
   build?: {version?: string};
 }
 
@@ -90,6 +91,7 @@ export class UiAutomator2Server {
   public readonly proxyCommand: typeof UIA2Proxy.prototype.command;
 
   private touchReleaseSupported = false;
+  private actionsPointerPolicySupported = false;
   private startupHint?: string;
   private readonly host!: string;
   private readonly systemPort!: number;
@@ -103,6 +105,11 @@ export class UiAutomator2Server {
 
   get supportsTouchRelease(): boolean {
     return this.touchReleaseSupported;
+  }
+
+  /** Whether the device server validates Actions and applies the session's pointer policy. */
+  get supportsActionsPointerPolicy(): boolean {
+    return this.actionsPointerPolicySupported;
   }
 
   constructor(log: AppiumLogger, opts: UiAutomator2ServerOptions) {
@@ -246,7 +253,9 @@ export class UiAutomator2Server {
     }
   }
 
+  /** Starts the device server and creates a session with the supported capabilities. */
   async startSession(caps: StringRecord): Promise<void> {
+    this.actionsPointerPolicySupported = false;
     await this.cleanupAutomationLeftovers();
     if (caps.skipServerInstallation) {
       this.log.info(`'skipServerInstallation' is set. Attempting to use UIAutomator2 server from the device`);
@@ -282,6 +291,7 @@ export class UiAutomator2Server {
         }
         if (status && !this.jwproxy.didInstrumentationExit) {
           this.touchReleaseSupported = status.supportsTouchRelease === true;
+          this.actionsPointerPolicySupported = status.supportsActionsPointerPolicy === true;
           this.logServerVersion(status);
         }
       }
@@ -311,9 +321,18 @@ export class UiAutomator2Server {
     this.log.debug(
       `The initialization of the instrumentation process took ` + `${timer.getDuration().asMilliSeconds.toFixed(0)}ms`,
     );
+    const {useNativePointerTypes, ...deviceCaps} = caps;
+    if (this.supportsActionsPointerPolicy) {
+      deviceCaps.useNativePointerTypes = useNativePointerTypes === true;
+    } else if (useNativePointerTypes === true) {
+      await this.stopServer();
+      throw new errors.SessionNotCreatedError(
+        'appium:useNativePointerTypes requires a UiAutomator2 server that advertises supportsActionsPointerPolicy',
+      );
+    }
     await this.jwproxy.command('/session', 'POST', {
       capabilities: {
-        firstMatch: [caps],
+        firstMatch: [deviceCaps],
         alwaysMatch: {},
       },
     });
@@ -334,14 +353,7 @@ export class UiAutomator2Server {
     // without waiting for them to properly quit on their own.
     // This may cause unexpected error reports in device logs though.
     await this._waitForTermination();
-
-    try {
-      await this.stopInstrumentationProcess();
-    } catch (err: any) {
-      this.log.warn(`Could not stop the instrumentation process. Original error: ${err.message}`);
-    }
-
-    await Promise.allSettled([this.adb.forceStop(SERVER_PACKAGE_ID), this.adb.forceStop(SERVER_TEST_PACKAGE_ID)]);
+    await this.stopServer();
   }
 
   private readonly captureStartupHint = (line: string): void => {
@@ -498,6 +510,16 @@ export class UiAutomator2Server {
       ? new Promise<void>((resolve) => child.once('close', () => resolve()))
       : undefined;
     await started;
+  }
+
+  private async stopServer(): Promise<void> {
+    try {
+      await this.stopInstrumentationProcess();
+    } catch (err: any) {
+      this.log.warn(`Could not stop the instrumentation process. Original error: ${err.message}`);
+    }
+
+    await Promise.allSettled([this.adb.forceStop(SERVER_PACKAGE_ID), this.adb.forceStop(SERVER_TEST_PACKAGE_ID)]);
   }
 
   private async stopInstrumentationProcess(): Promise<void> {

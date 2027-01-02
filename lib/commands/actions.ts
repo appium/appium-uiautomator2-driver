@@ -1,5 +1,6 @@
 import type {StringRecord} from '@appium/types';
 import {errors} from 'appium/driver.js';
+import {util} from 'appium/support.js';
 
 import type {AndroidUiautomator2Driver} from '../driver.js';
 import type {ActionResult} from './types.js';
@@ -71,7 +72,10 @@ export async function mobileUnscheduleAction(this: AndroidUiautomator2Driver, na
 
 /**
  * Performs a sequence of actions.
- * @param actions - Pointer sources default to touch even when native pointer types are enabled.
+ * @param actions - The driver converts all pointer sources to touch unless
+ * `useNativePointerTypes` is enabled. An omitted pointer type always defaults to touch.
+ * @throws {errors.InvalidArgumentError} If native types are enabled and pointer
+ * parameters are malformed or the pointer type is unknown.
  */
 export async function performActions(this: AndroidUiautomator2Driver, actions: StringRecord[]): Promise<void> {
   const normalizedActions = actions.map((action) => {
@@ -83,14 +87,14 @@ export async function performActions(this: AndroidUiautomator2Driver, actions: S
       return {...action, parameters: {pointerType: 'touch'}};
     }
     const {parameters = {}} = action;
-    if (!parameters || typeof parameters !== 'object' || Array.isArray(parameters)) {
+    if (!util.isPlainObject(parameters)) {
       throw new errors.InvalidArgumentError('Pointer parameters must be an object');
     }
     const {pointerType} = parameters;
     if (pointerType === undefined) {
       return {...action, parameters: {...parameters, pointerType: 'touch'}};
     }
-    if (!['touch', 'mouse', 'pen'].includes(pointerType)) {
+    if (pointerType !== 'touch' && pointerType !== 'mouse' && pointerType !== 'pen') {
       throw new errors.InvalidArgumentError('pointerType must be touch, mouse or pen');
     }
     return action;

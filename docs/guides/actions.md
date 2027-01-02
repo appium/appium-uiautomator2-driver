@@ -109,10 +109,15 @@ the first example with this move.
 On Android 8, the system can resample fast moves. For small targets, use a
 slower drag, aim near the center and check the resulting view state.
 
-Use `pressure` for contact pressure. The Android-specific `size` property sets
-[MotionEvent size](https://developer.android.com/reference/android/view/MotionEvent#getSize()),
-a normalized contact area separate from WebDriver's `width` and `height`.
-Use values from 0 to 1 for both `pressure` and `size`.
+Use `pressure` for contact pressure and Android's
+[`size`](https://developer.android.com/reference/android/view/MotionEvent#getSize())
+for contact area. Both range from 0 to 1. The server reads `size` only on
+`pointerMove`, independently of WebDriver's `width` and `height`.
+`pointerDown` and `pointerUp` can override `pressure` but ignore `size`.
+
+Each `pointerMove` resets any omitted value to 1. To drag with pressure 0.5
+and size 0.2, set both on the initial move before `pointerDown` and repeat
+them on every move during the drag.
 
 For `scroll`, supply `x`, `y`, `deltaX` and `deltaY` in pixels. Choose a point
 inside a scrollable view using a viewport or element origin. The maximum

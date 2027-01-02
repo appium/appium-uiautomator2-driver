@@ -49,7 +49,7 @@ describe('Actions commands', function () {
     }
 
     it('rejects invalid pointer parameters only when native types are enabled', async function () {
-      const invalid = [null, [], 'pen', {pointerType: null}, {pointerType: 'stylus'}];
+      const invalid = [null, [], 'pen', new Date(0), {pointerType: 0}, {pointerType: null}, {pointerType: 'stylus'}];
       const pointers = invalid.map((parameters, i) => ({type: 'pointer', id: String(i), parameters, actions: []}));
       await driver.performActions(pointers);
       const expected = pointers.map((source) => ({...source, parameters: {pointerType: 'touch'}}));

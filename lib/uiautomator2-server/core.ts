@@ -311,9 +311,14 @@ export class UiAutomator2Server {
     this.log.debug(
       `The initialization of the instrumentation process took ` + `${timer.getDuration().asMilliSeconds.toFixed(0)}ms`,
     );
+    // Session options also include the original capabilities under desired.
+    const deviceCaps = withoutPointerOption(caps);
+    if (caps.desired && typeof caps.desired === 'object' && !Array.isArray(caps.desired)) {
+      deviceCaps.desired = withoutPointerOption(caps.desired);
+    }
     await this.jwproxy.command('/session', 'POST', {
       capabilities: {
-        firstMatch: [caps],
+        firstMatch: [deviceCaps],
         alwaysMatch: {},
       },
     });
@@ -579,4 +584,11 @@ export class UiAutomator2Server {
       );
     }
   }
+}
+
+function withoutPointerOption(caps: StringRecord): StringRecord {
+  const result = {...caps};
+  delete result.useNativePointerTypes;
+  delete result['appium:useNativePointerTypes'];
+  return result;
 }

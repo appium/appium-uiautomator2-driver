@@ -63,7 +63,7 @@ the start of tick 3, before the wait.
 ## Pointer Types
 
 Some clients send `mouse` for finger gestures. By default, the driver converts
-all native pointer sources to touch. Set
+explicit `mouse` and `pen` sources to touch and preserves extra parameters. Set
 [`appium:useNativePointerTypes`](../reference/capabilities.md#usenativepointertypes)
 to `true` when creating the session to use an Android mouse or stylus.
 
@@ -74,9 +74,12 @@ to `true` when creating the session to use an Android mouse or stylus.
 | `mouse` | Mouse | Touch | Mouse | Mouse |
 | `pen` | Pen | Touch | Stylus | Stylus |
 
-The driver treats a client-supplied `mouse` as explicit. With the capability
-enabled, malformed `parameters` or an unsupported `pointerType` produce an
-`invalid argument` error before dispatch. Direct server requests bypass the
+The server validates sources and defaults omitted pointer types to touch.
+Malformed `parameters` or an unsupported `pointerType` produce an
+`invalid argument` error before dispatch. If a client previously sent
+`parameters: null` for a finger, omit `parameters` instead.
+
+The driver keeps the capability local. Direct server requests bypass the
 driver. The capability has no effect on wheel sources or WebView actions.
 
 Use one pointer type per request. Only touch supports multiple simultaneous
@@ -136,7 +139,8 @@ also affects later requests until you release it. Send
 and pointers in reverse press order. Lifting a pointer can trigger a click.
 
 If you use [`appium:skipServerInstallation`](../reference/capabilities.md#skipserverinstallation),
-keep the installed server up to date. Older servers may apply modifiers only
+install the server version bundled with the driver. Older servers may treat
+`parameters: null` as a valid touch and dispatch a tap. They may apply modifiers only
 within a single request, release keys before pointers or reject a pen release
 in a later request.
 

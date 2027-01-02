@@ -233,6 +233,18 @@ describe('UiAutomator2Server', function () {
       assert.equal(server.supportsTouchRelease, false);
     });
 
+    it('keeps the native pointer option local to the driver', async function () {
+      const flags = {useNativePointerTypes: true, 'appium:useNativePointerTypes': true};
+      const caps = {...flags, desired: {...flags, platformName: 'Android'}};
+      const original = structuredClone(caps);
+      command.withArgs('/status').resolves({ready: true});
+      await server.startSession(caps);
+      sinon.assert.calledWithExactly(command, '/session', 'POST', {
+        capabilities: {firstMatch: [{desired: {platformName: 'Android'}}], alwaysMatch: {}},
+      });
+      assert.deepEqual(caps, original);
+    });
+
     it('reports the running version once the server is ready', async function () {
       const status = command.withArgs('/status');
       status.onFirstCall().resolves({ready: false, build: {version: 'pending'}});

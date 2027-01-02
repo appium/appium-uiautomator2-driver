@@ -1,6 +1,4 @@
 import type {StringRecord} from '@appium/types';
-import {errors} from 'appium/driver.js';
-import {util} from 'appium/support.js';
 
 import type {AndroidUiautomator2Driver} from '../driver.js';
 import type {ActionResult} from './types.js';
@@ -72,34 +70,20 @@ export async function mobileUnscheduleAction(this: AndroidUiautomator2Driver, na
 
 /**
  * Performs a sequence of actions.
- * @param actions - The driver converts all pointer sources to touch unless
- * `useNativePointerTypes` is enabled. An omitted pointer type always defaults to touch.
- * @throws {errors.InvalidArgumentError} If native types are enabled and pointer
- * parameters are malformed or the pointer type is unknown.
+ * @param actions - The driver converts explicit mouse and pen sources to touch unless
+ * `useNativePointerTypes` is enabled. The server validates sources and defaults missing types to touch.
  */
 export async function performActions(this: AndroidUiautomator2Driver, actions: StringRecord[]): Promise<void> {
-  const normalizedActions = actions.map((action) => {
-    if (action?.type !== 'pointer') {
+  if (this.opts.useNativePointerTypes !== true && Array.isArray(actions)) {
+    actions = actions.map((action) => {
+      const type = action?.parameters?.pointerType;
+      if (action?.type === 'pointer' && (type === 'mouse' || type === 'pen')) {
+        return {...action, parameters: {...action.parameters, pointerType: 'touch'}};
+      }
       return action;
-    }
-    // Some clients use mouse for finger gestures. Only opt-in sessions use the supplied type.
-    if (!this.opts.useNativePointerTypes) {
-      return {...action, parameters: {pointerType: 'touch'}};
-    }
-    const {parameters = {}} = action;
-    if (!util.isPlainObject(parameters)) {
-      throw new errors.InvalidArgumentError('Pointer parameters must be an object');
-    }
-    const {pointerType} = parameters;
-    if (pointerType === undefined) {
-      return {...action, parameters: {...parameters, pointerType: 'touch'}};
-    }
-    if (pointerType !== 'touch' && pointerType !== 'mouse' && pointerType !== 'pen') {
-      throw new errors.InvalidArgumentError('pointerType must be touch, mouse or pen');
-    }
-    return action;
-  });
-  await this.uiautomator2.jwproxy.command('/actions', 'POST', {actions: normalizedActions});
+    });
+  }
+  await this.uiautomator2.jwproxy.command('/actions', 'POST', {actions});
 }
 
 /**

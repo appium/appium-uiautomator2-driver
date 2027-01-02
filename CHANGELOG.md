@@ -1,3 +1,9 @@
+## [10.14.0](https://github.com/appium/appium-uiautomator2-driver/compare/v10.13.5...v10.14.0) (2027-01-02)
+
+### Features
+
+* opt into native mouse and pen input with useNativePointerTypes ([#1158](https://github.com/appium/appium-uiautomator2-driver/issues/1158)) ([236e63c](https://github.com/appium/appium-uiautomator2-driver/commit/236e63c04810e615890dda05b5306412107f0416))
+
 ## [10.13.5](https://github.com/appium/appium-uiautomator2-driver/compare/v10.13.4...v10.13.5) (2027-01-01)
 
 ### Bug Fixes

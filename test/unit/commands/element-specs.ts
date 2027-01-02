@@ -48,6 +48,11 @@ describe('Element commands', function () {
     assert.strictEqual(await driver.getAttribute('contentSize', 'e1'), '12');
   });
 
+  it('should return null for an attribute which has no value', async function () {
+    command.resolves(null);
+    assert.strictEqual(await driver.getAttribute('hint', 'e1'), null);
+  });
+
   describe('setValueImmediate', function () {
     it('should join the keys and not replace the current value', async function () {
       await driver.setValueImmediate(['a', 'b', 'c'], 'e1');

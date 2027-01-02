@@ -28,14 +28,15 @@ export async function active(this: AndroidUiautomator2Driver): Promise<AppiumEle
  * Gets an element attribute value.
  * @param attribute - Name of the attribute to retrieve.
  * @param elementId - ID of the element.
- * @returns The attribute value as a string.
+ * @returns The attribute value as a string, or `null` if the element has no value for it.
  */
 export async function getAttribute(
   this: AndroidUiautomator2Driver,
   attribute: string,
   elementId: string,
-): Promise<string> {
-  return String(await this.uiautomator2.jwproxy.command(`/element/${elementId}/attribute/${attribute}`, 'GET', {}));
+): Promise<string | null> {
+  const value = await this.uiautomator2.jwproxy.command(`/element/${elementId}/attribute/${attribute}`, 'GET', {});
+  return value == null ? null : String(value);
 }
 
 /**

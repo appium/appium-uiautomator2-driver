@@ -1,4 +1,5 @@
 import type {StringRecord} from '@appium/types';
+import {errors} from 'appium/driver.js';
 
 import type {AndroidUiautomator2Driver} from '../driver.js';
 import type {ActionResult} from './types.js';
@@ -90,11 +91,25 @@ export async function releaseActions(this: AndroidUiautomator2Driver): Promise<v
 }
 
 function toLegacyTouchActions(actions: StringRecord[]): StringRecord[] {
+  // Remove this fallback once the minimum supported server advertises the Actions pointer policy.
   if (!Array.isArray(actions)) {
-    return actions;
+    throw new errors.InvalidArgumentError('actions must be an array');
   }
-  // Older servers need pointer sources mapped to touch for clients that default to mouse.
-  return actions.map((action) =>
-    action?.type === 'pointer' ? {...action, parameters: {pointerType: 'touch'}} : action,
-  );
+  return actions.map((action, index) => {
+    if (!action || typeof action !== 'object' || Array.isArray(action)) {
+      throw new errors.InvalidArgumentError(`actions[${index}] must be an object`);
+    }
+    if (action.type !== 'pointer') {
+      return action;
+    }
+    // Check the fields that the legacy touch mapping would otherwise discard.
+    const {parameters = {}} = action;
+    if (!parameters || typeof parameters !== 'object' || Array.isArray(parameters)) {
+      throw new errors.InvalidArgumentError(`actions[${index}].parameters must be an object`);
+    }
+    if (Object.hasOwn(parameters, 'pointerType') && !['mouse', 'pen', 'touch'].includes(parameters.pointerType)) {
+      throw new errors.InvalidArgumentError(`actions[${index}].parameters.pointerType must be mouse, pen or touch`);
+    }
+    return {...action, parameters: {pointerType: 'touch'}};
+  });
 }
